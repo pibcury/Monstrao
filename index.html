@@ -2855,6 +2855,36 @@
   .ins-yc .ins-tch{color:var(--yc);font-size:18px;}
   .ins-ycs{font:600 13px 'Inter',sans-serif;color:var(--ink);margin-top:-2px;}
   .ins-ycf{margin-top:auto;font:700 12px 'Inter',sans-serif;color:#8DB6FF;}
+  /* Today's row, last 7 days: a tone (good, watch, neutral) tints the icon, the figures and the picture */
+  .ins-tc.tw{--tw:#8DB6FF;gap:6px;min-height:178px;background:radial-gradient(110% 70% at 100% 0%, color-mix(in srgb, var(--tw) 13%, transparent), transparent 62%), var(--surface);}
+  .ins-tc.tw.tone-g{--tw:#4ADE80;} .ins-tc.tw.tone-w{--tw:#FFB46B;}
+  .ins-tc.tw .ins-k{display:flex;align-items:center;gap:6px;} .ins-tc.tw .ins-k .li{width:14px;height:14px;color:var(--tw);}
+  .ins-tc.tw .ins-tch{font-size:16px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;} .ins-tc.tw .ins-tch b{color:var(--tw);}
+  .tw-sub{font:500 12.5px/1.35 'Inter',sans-serif;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .tw-viz{margin-top:auto;padding-top:6px;display:block;}
+  .tw-bars{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;align-items:end;}
+  .tw-bars span{display:flex;flex-direction:column;align-items:center;gap:4px;}
+  .tw-bars i{display:block;width:100%;height:34px;border-radius:4px;background:linear-gradient(to top, rgba(244,245,250,.22) var(--h), rgba(244,245,250,.05) var(--h));}
+  .tw-bars span.on i, .tw-bars.all i{background:linear-gradient(to top, var(--tw) var(--h), rgba(244,245,250,.05) var(--h));} .tw-bars.all i{opacity:.75;}
+  .tw-bars em,.tw-dots em{font:600 9.5px 'Inter',sans-serif;font-style:normal;color:var(--muted);} .tw-bars span.on em{color:var(--tw);}
+  .tw-dots{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;}
+  .tw-dots span{display:flex;flex-direction:column;align-items:center;gap:5px;}
+  .tw-dots i{width:16px;height:16px;border-radius:50%;border:1.5px dashed rgba(244,245,250,.18);}
+  .tw-dots .y i{border:0;background:#4ADE80;} .tw-dots .n i{border:0;background:rgba(255,180,107,.85);}
+  .tw-vs{display:grid;gap:6px;}
+  .tw-vs > div{display:grid;grid-template-columns:62px 1fr auto;align-items:center;gap:8px;font:600 11px 'Inter',sans-serif;color:var(--muted);}
+  .tw-vs i{height:8px;border-radius:4px;background:rgba(244,245,250,.06);overflow:hidden;} .tw-vs u{display:block;height:100%;width:var(--w);border-radius:4px;background:var(--tw);}
+  .tw-vs .u u{background:rgba(244,245,250,.28);} .tw-vs b{color:var(--ink);font-variant-numeric:tabular-nums;} .tw-vs .u b{color:var(--muted);}
+  .tw-time{position:relative;height:30px;margin:14px 6px 0;border-top:2px solid rgba(244,245,250,.12);}
+  .tw-time i{position:absolute;top:-7px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--tw);box-shadow:0 0 0 3px var(--surface);}
+  .tw-time i.u{background:rgba(244,245,250,.45);}
+  .tw-time em{position:absolute;top:-21px;left:50%;transform:translateX(-50%);white-space:nowrap;font:700 9.5px 'Inter',sans-serif;font-style:normal;color:var(--tw);}
+  .tw-time i.u em{top:15px;color:var(--muted);}
+  .tw-mix{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px;}
+  .tw-mixl{display:flex;justify-content:space-between;margin-top:6px;font:700 10.5px 'Inter',sans-serif;}
+  .tw-line{display:block;width:100%;height:38px;overflow:visible;} .tw-line polyline{fill:none;stroke:var(--tw);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round;} .tw-line circle{fill:var(--tw);}
+  .tw-linel{display:flex;justify-content:space-between;font:600 9.5px 'Inter',sans-serif;color:var(--muted);margin-top:3px;}
+
 
   /* the "?" and its floating card */
   .qm{flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;padding:0;margin:0 0 0 6px;border-radius:50%;border:1px solid rgba(244,245,250,.22);background:none;color:var(--muted);font:800 11px/1 Inter,sans-serif;cursor:pointer;vertical-align:middle;position:relative;letter-spacing:0;text-transform:none;}
@@ -13401,6 +13431,204 @@ function openYesterdayRecap(){
   const x = daySummaryData(yesterdayStr()), ins = daySummaryInsights(x);
   showRecap([recapDayCard(x, { good: ins.good.slice(0, 2), watch: ins.watch.slice(0, 2) }, recapReminders())], {});
 }
+// ---- Today's row: the last seven days, close up ----
+// Highlights and lowlights from the last seven full days (yesterday back), each set against the three
+// weeks before: the biggest meal and food, the best-built and the richest meal, foods that add up and
+// foods that carry the protein, snacks, late nights, dinner time, days on plan, calories, protein,
+// weight, steps and workouts. Every candidate gets a score for how notable it is; the six best make the
+// row: at most three about food, two about the plan, two about movement and one about weight, no more
+// than two warnings, and good news first. Near-ties fall differently each day, so the row changes daily.
+function weekBits(){
+  const end = yesterdayStr(), cal7 = []; for(let i = 6; i >= 0; i--) cal7.push(wtAddDays(end, -i));
+  const cur = insDays(7), prev = insDays(21, 7);
+  if(cur.length < 4) return [];
+  const out = [], gw = userGoals.weightGoal || 'lose', lose = gw !== 'gain', b = (t) => `<b>${t}</b>`, esc = escapeHtml;
+  const dname = (d) => (d === end ? 'Yesterday' : parseISO(d).toLocaleDateString(undefined, { weekday: 'long' }));
+  const dshort = (d) => parseISO(d).toLocaleDateString(undefined, { weekday: 'narrow' });
+  const short = (s, n = 28) => { s = String(s || 'A food').trim(); return s.length > n ? s.slice(0, n - 1).trim() + '…' : s; };
+  const clock = (m) => { const z = new Date(2000, 0, 1, Math.floor(m / 60), Math.round(m % 60)); return z.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); };
+  const seed = (s) => { let h = 2166136261; for(const ch of todayStr() + s){ h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return ((h >>> 0) % 1000) / 1000; };
+  const add = (c) => { c.score += seed(c.id) * 8; out.push(c); };
+  const perWeek = (n, days) => (days ? n / days * 7 : null);
+  // the little pictures at the foot of each card
+  const bars = (vals, hi) => { const mx = Math.max(...vals.map((v) => v || 0), 1); return `<div class="tw-bars${hi ? '' : ' all'}">${cal7.map((d, i) => `<span class="${d === hi ? 'on' : ''}"><i style="--h:${vals[i] ? Math.max(8, vals[i] / mx * 100).toFixed(0) : 0}%"></i><em>${dshort(d)}</em></span>`).join('')}</div>`; };
+  const vs = (a, u, f) => { const mx = Math.max(a, u, 1); return `<div class="tw-vs"><div><span>Last 7 days</span><i><u style="--w:${(a / mx * 100).toFixed(0)}%"></u></i><b>${f(a)}</b></div><div class="u"><span>Usual</span><i><u style="--w:${(u / mx * 100).toFixed(0)}%"></u></i><b>${f(u)}</b></div></div>`; };
+  const mix = (p, c, f) => { const P = (p || 0) * 4, C = (c || 0) * 4, F = (f || 0) * 9, K = P + C + F; if(!K) return '';
+    return `<div class="tw-mix"><i style="flex:${P};background:${MACRO_COLOR.protein}"></i><i style="flex:${C};background:${MACRO_COLOR.carbs}"></i><i style="flex:${F};background:${MACRO_COLOR.fat}"></i></div><div class="tw-mixl"><span style="color:${MACRO_COLOR.protein}">Protein ${Math.round(P / K * 100)}%</span><span style="color:${MACRO_COLOR.carbs}">Carbs ${Math.round(C / K * 100)}%</span><span style="color:${MACRO_COLOR.fat}">Fat ${Math.round(F / K * 100)}%</span></div>`; };
+  // an evening from 5 pm to 11 pm, with this week's time and the usual one marked
+  const evening = (a, u) => { const x = (m) => Math.max(0, Math.min(100, (m - 1020) / 360 * 100)).toFixed(1);
+    return `<div class="tw-time"><i class="u" style="left:${x(u)}%"><em>Usual</em></i><i style="left:${x(a)}%"><em>Last 7 days</em></i></div><div class="tw-linel"><span>5 pm</span><span>8 pm</span><span>11 pm</span></div>`; };
+  const dots = (st) => `<div class="tw-dots">${cal7.map((d, i) => `<span class="${st[i] || ''}"><i></i><em>${dshort(d)}</em></span>`).join('')}</div>`;
+  const line = (vals, from = '2 weeks ago') => { const v = vals.filter((x) => x != null); if(v.length < 2) return ''; const lo = Math.min(...v), hi = Math.max(...v), r = hi - lo || 1;
+    const pts = vals.map((x, i) => (x == null ? null : `${(i / (vals.length - 1) * 100).toFixed(1)},${(26 - (x - lo) / r * 22).toFixed(1)}`)).filter(Boolean);
+    return `<svg class="tw-line" viewBox="0 0 100 30" preserveAspectRatio="none"><polyline points="${pts.join(' ')}"/><circle cx="${pts[pts.length - 1].split(',')[0]}" cy="${pts[pts.length - 1].split(',')[1]}" r="2.6"/></svg><div class="tw-linel"><span>${from}</span><span>Yesterday</span></div>`; };
+
+  // ---- food ----
+  const meals = []; cur.forEach((x) => { const by = {}; x.items.forEach((it) => { const k = itemMealKey(it); if(!k) return; const g = MEAL_GROUPS.find((q) => q.keys.includes(k));
+    const m = by[g.k] = by[g.k] || { d: x.d, g, items: [], cal: 0, p: 0, c: 0, f: 0 }; m.items.push(it); m.cal += it.cal || 0; m.p += it.protein || 0; m.c += it.carbs || 0; m.f += it.fat || 0; }); Object.values(by).forEach((m) => meals.push(m)); });
+  const mname = (m) => (m.d === end ? `Yesterday’s ${m.g.label.toLowerCase()}` : `${dname(m.d)} ${m.g.label.toLowerCase()}`);
+  const foods = (m) => m.items.slice().sort((a, c) => (c.cal || 0) - (a.cal || 0)).slice(0, 2).map((it) => esc(short(it.desc, 24))).join(' · ');
+  const main = meals.filter((m) => m.g.k !== 'snacks');
+  const big = main.slice().sort((a, c) => c.cal - a.cal)[0];
+  if(big && big.cal >= 500){
+    const usual = insAvg(prev.map((x) => (x.meals && x.meals.by[big.g.k] ? x.meals.by[big.g.k].cal : null))), r = usual ? big.cal / usual : 1;
+    add({ id: 'bigMeal', cat: 'food', tone: r >= 1.5 ? 'w' : 'n', score: 48 + Math.min(40, (r - 1) * 60), icon: big.g.ic, kicker: 'Biggest meal',
+      head: `${mname(big)}, ${b(fmtN(big.cal) + ' kcal')}`, sub: usual && r >= 1.15 ? (r >= 1.95 ? `${(Math.round(r * 2) / 2).toString()}× your usual ${big.g.label.toLowerCase()}` : `${Math.round((r - 1) * 100)}% above your usual ${big.g.label.toLowerCase()}`) : foods(big),
+      viz: bars(cal7.map((d) => { const m = main.find((q) => q.d === d && q.g.k === big.g.k); return m ? m.cal : 0; }), big.d), day: big.d, ref: big.d + big.g.k });
+  }
+  const items = []; cur.forEach((x) => x.items.forEach((it) => { if(typeof it.cal === 'number' && it.cal > 0) items.push({ it, d: x.d, x }); }));
+  const top = items.slice().sort((a, c) => c.it.cal - a.it.cal)[0];
+  if(top && top.it.cal >= 350 && !(big && big.d === top.d && top.it.cal >= big.cal * 0.8)){
+    const sh = top.it.cal / top.x.cal, mk = itemMealKey(top.it), ml = mk && MEAL_BY_KEY[mk] ? ' ' + MEAL_BY_KEY[mk].label.toLowerCase() : '';
+    add({ id: 'bigItem', cat: 'food', tone: sh >= 0.35 ? 'w' : 'n', score: 42 + sh * 60, icon: 'fork', kicker: 'Biggest single food',
+      head: `${esc(short(top.it.desc))}, ${b(fmtN(top.it.cal) + ' kcal')}`, sub: `${dname(top.d)}${ml} · ${Math.round(sh * 100)}% of the day`,
+      viz: mix(top.it.protein, top.it.carbs, top.it.fat), day: top.d, ref: mk ? top.d + MEAL_GROUPS.find((q) => q.keys.includes(mk)).k : null });
+  }
+  // best-built: the most protein for its calories, without much fat; richest: the most fat
+  const built = main.filter((m) => m.cal >= 300 && m.p > 0).map((m) => ({ m, ps: m.p * 4 / m.cal, fs: m.f * 9 / m.cal })).map((o) => Object.assign(o, { q: o.ps - Math.max(0, o.fs - 0.35) * 1.5 })).sort((a, c) => c.q - a.q)[0];
+  if(built && built.ps >= 0.25){
+    add({ id: 'built', cat: 'food', tone: 'g', score: 42 + (built.ps - 0.25) * 120, icon: 'heart', kicker: 'Best-built meal',
+      head: `${b(fmtN(built.m.p) + ' g protein')} in ${fmtN(built.m.cal)} kcal`, sub: `${mname(built.m)} · ${foods(built.m)}`, viz: mix(built.m.p, built.m.c, built.m.f), day: built.m.d, ref: built.m.d + built.m.g.k });
+  }
+  const rich = main.filter((m) => m.cal >= 450 && m.f > 0 && (!built || m !== built.m)).map((m) => ({ m, fs: m.f * 9 / m.cal })).sort((a, c) => c.m.f - a.m.f)[0];
+  if(rich && rich.fs >= 0.4){
+    add({ id: 'rich', cat: 'food', tone: 'w', score: 38 + (rich.fs - 0.4) * 150, icon: 'flame', kicker: 'Richest meal',
+      head: `${b(fmtN(rich.m.f) + ' g fat')}, ${Math.round(rich.fs * 100)}% of its calories`, sub: `${mname(rich.m)} · ${foods(rich.m)}`, viz: mix(rich.m.p, rich.m.c, rich.m.f), day: rich.m.d, ref: rich.m.d + rich.m.g.k });
+  }
+  // the same food, again and again
+  const byFood = {}; items.forEach(({ it, d }) => { const k = String(it.desc || '').trim().toLowerCase(); if(!k) return; const f = byFood[k] = byFood[k] || { name: it.desc, n: 0, days: new Set(), cal: 0, p: 0, per: {} };
+    f.n++; f.days.add(d); f.cal += it.cal; (f.items = f.items || []).push(it); f.p += it.protein || 0; f.per[d] = (f.per[d] || 0) + it.cal; f.perP = f.perP || {}; f.perP[d] = (f.perP[d] || 0) + (it.protein || 0); });
+  const reps = Object.values(byFood).filter((f) => f.days.size >= 2);
+  const hero = reps.filter((f) => f.p >= 40 && f.p * 4 / f.cal >= 0.25).sort((a, c) => c.p - a.p)[0];
+  if(hero) add({ id: 'hero', cat: 'food', tone: 'g', score: 30 + Math.min(30, hero.p / 5), icon: 'dumbbell', kicker: 'Protein hero',
+    head: `${esc(short(hero.name))}: ${b(fmtN(hero.p) + ' g protein')}`, sub: `${hero.n} times on ${hero.days.size} days`, viz: bars(cal7.map((d) => hero.perP[d] || 0)) });
+  const snackish = (f) => f.cal / f.n <= 400 && f.p * 4 / f.cal < 0.15 && f.items.filter((it) => ['amsnack', 'pmsnack', 'late'].includes(itemMealKey(it))).length >= f.n / 2;
+  const adds = reps.filter((f) => f.cal >= 400 && snackish(f) && f !== hero).sort((a, c) => c.cal - a.cal)[0];
+  if(adds) add({ id: 'adds', cat: 'food', tone: 'w', score: 30 + Math.min(35, adds.cal / 30), icon: 'pmsnack', kicker: 'Adds up',
+    head: `${esc(short(adds.name))}: ${b(fmtN(adds.cal) + ' kcal')}`, sub: `${adds.n} times this week, about ${fmtN(Math.round(adds.cal / 7 / 10) * 10)} kcal a day`, viz: bars(cal7.map((d) => adds.per[d] || 0)) });
+  // variety
+  if(cur.length >= 5 && prev.length >= 10){
+    const n = Object.keys(byFood).length, pw = []; for(let w = 0; w < 3; w++){ const s = new Set(); prev.filter((x) => { const k = wtDiff(end, x.d) - 7; return k >= w * 7 && k < (w + 1) * 7; }).forEach((x) => x.items.forEach((it) => s.add(String(it.desc || '').trim().toLowerCase()))); if(s.size) pw.push(s.size); }
+    const u = insAvg(pw);
+    if(u && n >= u * 1.2 && n - u >= 4) add({ id: 'variety', cat: 'food', tone: 'g', score: 24 + (n / u - 1) * 40, icon: 'spark', kicker: 'Variety', head: `${b(n + ' different foods')} this week`, sub: 'More variety than usual', viz: vs(n, Math.round(u), (v) => fmtN(v)) });
+  }
+  // snacks, late nights, dinner time
+  const mealDays = cur.filter((x) => x.meals), mealPrev = prev.filter((x) => x.meals);
+  if(mealDays.length >= 4 && mealPrev.length >= 7){
+    const a = insAvg(mealDays.map((x) => (x.meals.by.snacks ? x.meals.by.snacks.cal : 0))), u = insAvg(mealPrev.map((x) => (x.meals.by.snacks ? x.meals.by.snacks.cal : 0)));
+    if(u >= 60 && Math.abs(a - u) >= 60 && Math.abs(a / u - 1) >= 0.25){ const pct = Math.round((a / u - 1) * 100);
+      add({ id: 'snacks', cat: 'food', tone: (pct < 0) === lose ? 'g' : 'w', score: 34 + Math.min(30, Math.abs(pct) / 2), icon: 'pmsnack', kicker: 'Snacking',
+        head: `Snacks ${b((pct < 0 ? 'down ' : 'up ') + Math.abs(pct) + '%')}`, sub: `${fmtN(a)} kcal a day, against your usual ${fmtN(u)}`, viz: vs(a, u, (v) => fmtN(v) + ' kcal') }); }
+  }
+  const lateOn = (x) => x.items.some((it) => { if(typeof it.ts !== 'number') return false; const t = new Date(it.ts); return toISO(t) === x.d && (t.getHours() >= 21); });
+  const tsDays = cur.filter((x) => x.items.some((it) => typeof it.ts === 'number')), tsPrev = prev.filter((x) => x.items.some((it) => typeof it.ts === 'number'));
+  if(tsDays.length >= 4 && tsPrev.length >= 7){
+    const n = tsDays.filter(lateOn).length, u = perWeek(tsPrev.filter(lateOn).length, tsPrev.length);
+    const st = cal7.map((d) => { const x = tsDays.find((q) => q.d === d); return x ? (lateOn(x) ? 'n' : 'y') : ''; });
+    if(n >= u + 2) add({ id: 'late', cat: 'food', tone: 'w', score: 30 + (n - u) * 6, icon: 'late', kicker: 'Late nights', head: `Eating after 9 pm on ${b(n + ' nights')}`, sub: `Usually ${Math.round(u)} a week`, viz: dots(st) });
+    else if(n === 0 && u >= 1.5) add({ id: 'late', cat: 'food', tone: 'g', score: 34, icon: 'late', kicker: 'Late nights', head: `${b('No late-night eating')} this week`, sub: `Usually ${Math.round(u)} nights a week`, viz: dots(st) });
+    const din = (x) => { const t = x.items.filter((it) => typeof it.ts === 'number' && itemMealKey(it) === 'dinner').map((it) => new Date(it.ts)).filter((z) => toISO(z) === x.d).map((z) => z.getHours() * 60 + z.getMinutes()).sort((p, q) => p - q)[0]; return t == null ? null : t; };
+    const med = (a) => { const v = a.filter((x) => x != null).sort((p, q) => p - q); return v.length >= 3 ? v[Math.floor(v.length / 2)] : null; };
+    const dA = med(tsDays.map(din)), dU = med(tsPrev.map(din));
+    if(dA != null && dU != null && Math.abs(dA - dU) >= 40){ const later = dA > dU, mins = Math.round(Math.abs(dA - dU) / 5) * 5;
+      add({ id: 'dinner', cat: 'food', tone: later ? 'w' : 'g', score: 26 + Math.abs(dA - dU) / 4, icon: 'dinner', kicker: 'Dinner time',
+        head: `Dinner ${b(mins >= 60 ? (Math.round(mins / 30) / 2) + (mins >= 90 ? ' hours' : ' hour') : mins + ' min')} ${later ? 'later' : 'earlier'}`, sub: `Around ${clock(dA)}, usually ${clock(dU)}`, viz: evening(dA, dU) }); }
+  }
+
+  // ---- the plan ----
+  const judged = cur.filter((x) => insOnPlan(x) != null), pj = prev.filter((x) => insOnPlan(x) != null);
+  if(judged.length >= 4){
+    const k = judged.filter(insOnPlan).length, r = k / judged.length, ur = pj.length >= 7 ? pj.filter(insOnPlan).length / pj.length : null;
+    const st = cal7.map((d) => { const x = judged.find((q) => q.d === d); return x ? (insOnPlan(x) ? 'y' : 'n') : ''; });
+    const tone = (ur != null && r >= ur + 0.15) || r >= 0.7 ? 'g' : (ur != null && r <= ur - 0.2) || r <= 0.3 ? 'w' : 'n';
+    add({ id: 'onPlan', cat: 'plan', tone, score: 30 + (ur != null ? Math.abs(r - ur) * 60 : 0), icon: 'flag', kicker: 'On plan',
+      head: `${b(k + ' of ' + judged.length)} days on plan`, sub: ur != null ? `Usually about ${Math.round(ur * 7)} of 7` : 'Calories in against your plan', viz: dots(st) });
+    const vsPlan = (x) => (lose ? 1 : -1) * (x.net - x.plan), best = judged.slice().sort((a, c) => vsPlan(a) - vsPlan(c))[0];
+    if(best && vsPlan(best) <= -150) add({ id: 'bestDay', cat: 'plan', tone: 'g', score: 28 + Math.min(20, -vsPlan(best) / 40), icon: 'calendar', kicker: 'Best day',
+      head: `${b(dname(best.d))}, ${fmtN(-vsPlan(best))} kcal ${lose ? 'under' : 'past'} plan`, sub: `${fmtN(best.cal)} kcal eaten${best.burn != null ? `, ${fmtN(best.burn)} burned` : ''}`,
+      viz: bars(cal7.map((d) => { const x = cur.find((q) => q.d === d); return x ? x.cal : 0; }), best.d), day: best.d });
+  }
+  if(prev.length >= 7){
+    const a = insAvg(cur.map((x) => x.cal)), u = insAvg(prev.map((x) => x.cal)), dlt = a - u;
+    if(Math.abs(dlt) >= 150 && Math.abs(dlt) / u >= 0.07) add({ id: 'kcal', cat: 'plan', tone: (dlt < 0) === lose ? 'g' : 'w', score: 32 + Math.min(30, Math.abs(dlt) / u * 150), icon: 'fork', kicker: 'Calories',
+      head: `Eating ${b(fmtN(Math.round(Math.abs(dlt) / 10) * 10) + ' kcal a day ' + (dlt > 0 ? 'more' : 'less'))}`, sub: 'than in the three weeks before', viz: vs(a, u, (v) => fmtN(v)) });
+  }
+  if(userGoals.trackProtein !== false){
+    const tg = (x) => (x.t ? macroTarget('protein', x.t) : null), pd = cur.filter((x) => x.mac.p != null && tg(x)), pp = prev.filter((x) => x.mac.p != null && tg(x));
+    if(pd.length >= 4){ const hit = (x) => x.mac.p >= tg(x) * 0.95, k = pd.filter(hit).length, ur = pp.length >= 7 ? pp.filter(hit).length / pp.length : null, r = k / pd.length;
+      const st = cal7.map((d) => { const x = pd.find((q) => q.d === d); return x ? (hit(x) ? 'y' : 'n') : ''; });
+      if((ur != null && Math.abs(r - ur) >= 0.2) || r >= 0.85 || r <= 0.3) add({ id: 'protein', cat: 'plan', tone: r >= 0.7 || (ur != null && r >= ur + 0.2 && r >= 0.4) ? 'g' : r <= 0.3 || (ur != null && r <= ur - 0.2) ? 'w' : 'n', score: 28 + (ur != null ? Math.abs(r - ur) * 60 : 10), icon: 'dumbbell', kicker: 'Protein',
+        head: `Protein goal hit on ${b(k + ' of ' + pd.length)} days`, sub: ur != null ? `Usually about ${Math.round(ur * 7)} of 7` : `Goal: ${fmtN(tg(pd[pd.length - 1]))} g a day`, viz: dots(st) }); }
+  }
+
+  // ---- weight ----
+  const W = wtDays(), unit = weightUnit(), lb = unit === 'kg' ? 0.4536 : 1;
+  const a7 = wtAvg7(W, end), p7 = wtAvg7(W, wtAddDays(end, -7));
+  const inWeek = cal7.filter((d) => W[d]), wPrev = Object.keys(W).filter((k) => k < cal7[0] && k >= wtAddDays(cal7[0], -21));
+  if(a7 != null && p7 != null && inWeek.length){
+    const ch = a7 - p7, toward = gw === 'gain' ? ch : gw === 'maintain' ? -Math.abs(ch) : -ch;
+    const past = [1, 2, 3].map((w) => { const x = wtAvg7(W, wtAddDays(end, -7 * w)), y = wtAvg7(W, wtAddDays(end, -7 * (w + 1))); return x != null && y != null ? (gw === 'gain' ? x - y : -(x - y)) : null; }).filter((v) => v != null);
+    const bestWeek = gw !== 'maintain' && toward > 0.1 * lb && past.length >= 2 && past.every((v) => toward > v);
+    const series = []; for(let i = 13; i >= 0; i--) series.push(wtAvg7(W, wtAddDays(end, -i)));
+    add({ id: 'wWeek', cat: 'weight', tone: gw === 'maintain' ? (Math.abs(ch) <= 0.5 * lb ? 'g' : 'w') : toward >= 0.1 * lb ? 'g' : toward <= -0.3 * lb ? 'w' : 'n',
+      score: 38 + Math.min(30, Math.abs(ch) / lb * 20) + (bestWeek ? 15 : 0), icon: 'scale', kicker: 'Weight',
+      head: Math.abs(ch) < 0.1 * lb ? `${b('Steady')} this week` : `${ch < 0 ? 'Down' : 'Up'} ${b(Math.abs(ch).toFixed(1) + ' ' + unit)} this week`,
+      sub: bestWeek ? 'Your best week in a month' : `7-day average ${wtFmt(a7)} ${unit}`, viz: line(series) });
+  }
+  if(inWeek.length && gw !== 'gain'){
+    const lo = inWeek.slice().sort((a, c) => W[a].v - W[c].v)[0], earlier = Object.keys(W).filter((k) => k < lo);
+    const lower = earlier.filter((k) => W[k].v <= W[lo].v).sort().pop();
+    const since = lower ? wtDiff(lo, lower) : null;
+    if(earlier.length >= 5 && (since == null || since >= 30)) add({ id: 'wLow', cat: 'weight', tone: 'g', score: 62, icon: 'scale', kicker: 'New low',
+      head: `${b(wtFmt(W[lo].v) + ' ' + unit)} on ${dname(lo).replace('Yesterday', 'yesterday')}`, sub: since == null ? 'Your lowest since you started' : `Your lowest in ${since >= 60 ? Math.round(since / 30) + ' months' : since + ' days'}`, viz: line(cal7.map((d) => (W[d] ? W[d].v : null)), '7 days ago') });
+  }
+  if(!inWeek.length && wPrev.length >= 4) add({ id: 'wNone', cat: 'weight', tone: 'w', score: 26, icon: 'scale', kicker: 'Weight', head: `${b('No weigh-ins')} this week`, sub: 'A few a week keep your trend accurate' });
+
+  // ---- movement ----
+  if(burnPath() !== 'manual'){
+    const st = cal7.map((d) => { const h = healthFor(d); return h && typeof h.steps === 'number' ? h.steps : null; });
+    const sp = []; for(let i = 7; i < 28; i++){ const h = healthFor(wtAddDays(end, -i)); if(h && typeof h.steps === 'number') sp.push(h.steps); }
+    const have = st.filter((v) => v != null);
+    if(have.length >= 4 && sp.length >= 7){
+      const a = insAvg(have), u = insAvg(sp), r = a / u;
+      if(Math.abs(r - 1) >= 0.1 && Math.abs(a - u) >= 500) add({ id: 'steps', cat: 'move', tone: r > 1 ? 'g' : 'w', score: 34 + Math.min(30, Math.abs(r - 1) * 80), icon: 'steps', kicker: 'Steps',
+        head: `${b(signedN(Math.round((a - u) / 100) * 100))} steps a day`, sub: `${fmtN(a)} a day, against your usual ${fmtN(u)}`, viz: bars(st) });
+      const mx = Math.max(...have), md = cal7[st.indexOf(mx)];
+      let since = 0; for(let i = 1; i <= 120; i++){ const h = healthFor(wtAddDays(md, -i)); if(h && typeof h.steps === 'number' && h.steps > mx) break; since = i; }
+      if(mx >= u * 1.25 && mx >= 8000) add({ id: 'stepDay', cat: 'move', tone: 'g', score: 30 + Math.min(20, (mx / u - 1) * 40) + (since >= 30 ? 15 : 0), icon: 'shoe', kicker: 'Most steps',
+        head: `${dname(md)}, ${b(fmtN(mx) + ' steps')}`, sub: since >= 30 ? `Your most in ${since >= 60 ? Math.round(since / 30) + ' months' : since + ' days'}` : `${Math.round((mx / u - 1) * 100)}% above your usual day`, viz: bars(st, md), day: md });
+    }
+  }
+  const woOf = (d) => { const h = healthFor(d) || {}; const hk = Array.isArray(h.workouts) ? h.workouts.map((w) => ({ name: w.name, min: w.min, kcal: w.kcal || 0, d })) : [];
+    return dayWorkouts(d).map((w) => ({ name: WORKOUT_BY_KEY[w.type] ? WORKOUT_BY_KEY[w.type].n : 'Workout', min: w.min, kcal: workoutKcal(w).kcal || 0, d })).concat(hk); };
+  const wo7 = cal7.map(woOf), n7 = wo7.reduce((s, a) => s + a.length, 0);
+  let nPrev = 0; for(let i = 7; i < 28; i++) nPrev += woOf(wtAddDays(end, -i)).length;
+  const uW = nPrev / 3, usualWo = uW < 0.5 ? 'None in the three weeks before' : `Usually ${Math.round(uW)} a week`, wst = wo7.map((a) => (a.length ? 'y' : ''));
+  if(n7 >= 2 && n7 >= uW + 1) add({ id: 'wo', cat: 'move', tone: 'g', score: 30 + Math.min(25, (n7 - uW) * 8), icon: 'dumbbell', kicker: 'Workouts', head: `${b(n7 + ' workouts')} this week`, sub: usualWo, viz: dots(wst) });
+  else if(n7 === 0 && uW >= 2) add({ id: 'wo', cat: 'move', tone: 'w', score: 30, icon: 'dumbbell', kicker: 'Workouts', head: `${b('No workouts')} this week`, sub: `Usually ${Math.round(uW)} a week`, viz: dots(wst) });
+  const bw = [].concat(...wo7).sort((a, c) => c.kcal - a.kcal)[0];
+  if(bw && bw.kcal >= 250) add({ id: 'bigWo', cat: 'move', tone: 'n', score: 22 + bw.kcal / 40, icon: 'bolt', kicker: 'Biggest workout',
+    head: `${esc(bw.name)}, ${b(fmtN(bw.kcal) + ' kcal')}`, sub: `${dname(bw.d)}${bw.min ? ` · ${Math.round(bw.min)} min` : ''}`, viz: bars(wo7.map((a) => a.reduce((t, w) => t + w.kcal, 0)), bw.d), day: bw.d });
+
+  // ---- the six ----
+  weekBits.all = out;   // every candidate, for checks
+  const caps = { food: 3, plan: 2, move: 2, weight: 1 }, used = {}, pick = []; let warn = 0;
+  out.sort((a, c) => c.score - a.score).forEach((c) => {
+    if(pick.length >= 6 || (used[c.cat] || 0) >= caps[c.cat] || (c.tone === 'w' && warn >= 2) || pick.some((q) => q.id === c.id || (c.ref && q.ref === c.ref))) return;
+    pick.push(c); used[c.cat] = (used[c.cat] || 0) + 1; if(c.tone === 'w') warn++;
+  });
+  const gi = pick.findIndex((c) => c.tone === 'g'); if(gi > 0) pick.unshift(pick.splice(gi, 1)[0]);
+  return pick;
+}
+function weekBitHTML(c){
+  return `<button type="button" class="ins-tc tw tone-${c.tone}" ${c.day ? `data-wk-day="${c.day}"` : 'data-wk-more'} data-wk-id="${c.id}"><span class="ins-k">${LI(c.icon)}${c.kicker}</span><span class="ins-tch">${c.head}</span>${c.sub ? `<span class="tw-sub">${c.sub}</span>` : ''}${c.viz ? `<span class="tw-viz">${c.viz}</span>` : ''}</button>`;
+}
+// any day's recap, from a card about that day
+function openDayRecap(d){
+  if(d === yesterdayStr()) return openYesterdayRecap();
+  const x = daySummaryData(d), ins = daySummaryInsights(x);
+  showRecap([recapDayCard(x, { good: ins.good.slice(0, 2), watch: ins.watch.slice(0, 2) }, [])], {});
+}
 function renderInsightsTeaser(){
   const t = document.getElementById('insTeaser'); if(!t) return;
   const D = insightsData(28), yc = yesterdayTeaserHTML();
@@ -13409,12 +13637,17 @@ function renderInsightsTeaser(){
     t.hidden = false; t.innerHTML = `<div class="ins-th"><span>${LI('calendar')}Yesterday</span></div><div class="ins-tr" data-no-swipe>${yc}</div>`; return;
   }
   t.hidden = false;
+  const wk = weekBits();
+  if(wk.length >= 3){
+    t.innerHTML = `<div class="ins-th"><span>${LI('bulb')}Insights · last 7 days</span><button type="button" data-wk-more>See more</button></div><div class="ins-tr" data-no-swipe>${yc}${wk.map(weekBitHTML).join('')}</div>`;
+    return;
+  }
   const tmp = document.createElement('div'); tmp.innerHTML = insightsHTML(28).html;
   // a different six, in a different order, each time the app opens (the same six while it stays open)
   const all = [...tmp.querySelectorAll('.ins-card')].map((c, i) => ({ i, k: c.querySelector('.ins-k').textContent, h: c.querySelector('.ins-h').innerHTML }));
   if(!window.__insOrder || window.__insOrder.n !== all.length){ const o = all.map((x) => x.i); for(let j = o.length - 1; j > 0; j--){ const r = Math.floor(Math.random() * (j + 1)); [o[j], o[r]] = [o[r], o[j]]; } window.__insOrder = { n: all.length, o }; }
   const cards = window.__insOrder.o.slice(0, 6).map((i) => all[i]).map((x) => `<button type="button" class="ins-tc" data-ins-open="${x.i}"><span class="ins-k">${x.k}</span><span class="ins-tch">${x.h}</span></button>`);
-  t.innerHTML = `<div class="ins-th"><span>${LI('bulb')}Insights · last 4 weeks</span><button type="button" data-ins-open="0">See all</button></div><div class="ins-tr" data-no-swipe>${yc}${cards.join('')}</div>`;
+  t.innerHTML = `<div class="ins-th"><span>${LI('bulb')}Insights · last 4 weeks</span><button type="button" data-ins-open="0">See more</button></div><div class="ins-tr" data-no-swipe>${yc}${cards.join('')}</div>`;
 }
 function openInsightsPage(i){
   if(window.setView) window.setView('insights');
@@ -13424,6 +13657,8 @@ document.addEventListener('click', (ev) => {
   const w = ev.target.closest('[data-ins-win]'); if(w){ haptic(); insWindow = +w.dataset.insWin; renderInsights(); return; }
   const o = ev.target.closest('[data-ins-open]'); if(o){ haptic(); openInsightsPage(+o.dataset.insOpen); return; }
   if(ev.target.closest('[data-recap-open]')){ haptic(); openYesterdayRecap(); return; }
+  const wd = ev.target.closest('[data-wk-day]'); if(wd){ haptic(); openDayRecap(wd.dataset.wkDay); return; }
+  if(ev.target.closest('[data-wk-more]')){ haptic(); insWindow = 7; openInsightsPage(0); return; }
 });
 document.body.classList.add('ins-tab');
 

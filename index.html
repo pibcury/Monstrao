@@ -13467,7 +13467,7 @@ function weekBits(){
   const perWeek = (n, days) => (days ? n / days * 7 : null);
   // the little pictures at the foot of each card
   const bars = (vals, hi) => { const mx = Math.max(...vals.map((v) => v || 0), 1); return `<div class="tw-bars${hi ? '' : ' all'}">${cal7.map((d, i) => `<span class="${d === hi ? 'on' : ''}"><i style="--h:${vals[i] ? Math.max(8, vals[i] / mx * 100).toFixed(0) : 0}%"></i><em>${dshort(d)}</em></span>`).join('')}</div>`; };
-  const vs = (a, u, f) => { const mx = Math.max(a, u, 1); return `<div class="tw-vs"><div><span>Last 7 days</span><i><u style="--w:${(a / mx * 100).toFixed(0)}%"></u></i><b>${f(a)}</b></div><div class="u"><span>Usual</span><i><u style="--w:${(u / mx * 100).toFixed(0)}%"></u></i><b>${f(u)}</b></div></div>`; };
+  const vs = (a, u, f, la = 'Last 7 days', lu = 'Usual') => { const mx = Math.max(Math.abs(a), Math.abs(u), 1e-9); return `<div class="tw-vs"><div><span>${la}</span><i><u style="--w:${(Math.abs(a) / mx * 100).toFixed(0)}%"></u></i><b>${f(a)}</b></div><div class="u"><span>${lu}</span><i><u style="--w:${(Math.abs(u) / mx * 100).toFixed(0)}%"></u></i><b>${f(u)}</b></div></div>`; };
   const mix = (p, c, f) => { const P = (p || 0) * 4, C = (c || 0) * 4, F = (f || 0) * 9, K = P + C + F; if(!K) return '';
     return `<div class="tw-mix"><i style="flex:${P};background:${MACRO_COLOR.protein}"></i><i style="flex:${C};background:${MACRO_COLOR.carbs}"></i><i style="flex:${F};background:${MACRO_COLOR.fat}"></i></div><div class="tw-mixl"><span style="color:${MACRO_COLOR.protein}">Protein ${Math.round(P / K * 100)}%</span><span style="color:${MACRO_COLOR.carbs}">Carbs ${Math.round(C / K * 100)}%</span><span style="color:${MACRO_COLOR.fat}">Fat ${Math.round(F / K * 100)}%</span></div>`; };
   // an evening from 5 pm to 11 pm, with this week's time and the usual one marked
@@ -13691,7 +13691,7 @@ function weekBits(){
     const band = (f, l, cls, label) => { const x = (m) => Math.max(0, Math.min(100, (m - 300) / 1140 * 100)); return f == null || l == null ? '' : `<div class="tw-band ${cls}"><span>${label}</span><i><u style="left:${x(f).toFixed(1)}%;width:${(x(l) - x(f)).toFixed(1)}%"></u></i></div>`; };
     if(wA != null && wU != null && Math.abs(wA - wU) >= 45) add({ id: 'window', cat: 'food', tone: wA < wU ? 'g' : 'n', score: 24 + Math.abs(wA - wU) / 5, icon: 'clock', kicker: 'Eating window',
       head: `Eating window ${b((Math.round(wA / 30) / 2) + ' hours')}`, sub: `${Math.round(Math.abs(wA - wU) / 15) * 15} min ${wA < wU ? 'shorter' : 'longer'} than usual, first to last bite`,
-      viz: `${band(fA, lA, '', 'Last 7 days')}${band(fU2, lU, 'u', 'Usual')}<div class="tw-tl">${[['5 am', 300], ['noon', 720], ['6 pm', 1080], ['midnight', 1440]].map(([t, m]) => `<span style="left:${((m - 300) / 1140 * 100).toFixed(1)}%">${t}</span>`).join('')}</div>` });
+      viz: `${band(fA, lA, '', 'Last 7 days')}${band(fU2, lU, 'u', 'Usual')}<div class="tw-tl">${[['5 am', 300], ['noon', 720], ['midnight', 1440]].map(([t, m]) => `<span style="left:${((m - 300) / 1140 * 100).toFixed(1)}%">${t}</span>`).join('')}</div>` });
     const blocks = [['Morning', 300, 660], ['Midday', 660, 840], ['Afternoon', 840, 1020], ['Evening', 1020, 1260], ['Night', 1260, 1740]], bk = blocks.map(() => 0);
     tsDays.forEach((x) => tsOf(x).forEach((o) => { let m = mins(o.t); if(m < 300) m += 1440; const i = blocks.findIndex(([, a, z]) => m >= a && m < z); if(i >= 0) bk[i] += o.it.cal || 0; }));
     const tot = bk.reduce((s, v) => s + v, 0), mi = bk.indexOf(Math.max(...bk));
@@ -13700,7 +13700,8 @@ function weekBits(){
       viz: `<div class="tw-bars all" style="grid-template-columns:repeat(5,1fr)">${bk.map((v, i) => `<span class="${i === mi ? 'on' : ''}"><i style="--h:${v ? Math.max(8, v / Math.max(...bk) * 100).toFixed(0) : 0}%"></i><em>${['AM', 'Noon', 'PM', 'Eve', 'Night'][i]}</em></span>`).join('')}</div>` });
     const lb = [].concat(...tsDays.map((x) => tsOf(x).map((o) => ({ ...o, d: x.d, m: mins(o.t) < 300 ? mins(o.t) + 1440 : mins(o.t) })))).sort((a, c) => c.m - a.m)[0];
     if(lb && lb.m >= 1290) add({ id: 'lateBite', cat: 'food', tone: 'n', score: 22 + (lb.m - 1290) / 6, icon: 'late', kicker: 'Latest bite',
-      head: `${b(clock(lb.m % 1440))} on ${dname(lb.d).replace('Yesterday', 'yesterday')}`, sub: `${esc(short(lb.it.desc, 26))}, ${fmtN(lb.it.cal)} kcal`, day: lb.d });
+      head: `${b(clock(lb.m % 1440))} on ${dname(lb.d).replace('Yesterday', 'yesterday')}`, sub: `${esc(short(lb.it.desc, 26))}, ${fmtN(lb.it.cal)} kcal`, day: lb.d,
+      viz: `<div class="tw-time"><i style="left:${Math.max(0, Math.min(100, (lb.m - 1080) / 480 * 100)).toFixed(1)}%"><em>${clock(lb.m % 1440)}</em></i></div><div class="tw-linel"><span>6 pm</span><span>10 pm</span><span>2 am</span></div>` });
   }
   // the meals' share of the week, and the macro mix against usual
   if(mealDays.length >= 4){
@@ -13734,7 +13735,8 @@ function weekBits(){
   if(eb.length >= 5 && a7 != null && p7 != null){ const pred = eb.reduce((s, x) => s + (x.cal - x.burn), 0) / eb.length * 7 / (unit === 'kg' ? 7700 : 3500), got = a7 - p7;
     if(Math.abs(pred) >= 0.2 * lb) add({ id: 'wMath', cat: 'weight', tone: Math.abs(got - pred) <= 0.6 * lb ? 'g' : 'n', score: 30, icon: 'trends', kicker: 'Scale vs. logs',
       head: Math.abs(got - pred) <= 0.6 * lb ? `${b('Scale and logs agree')}` : `Scale ${b((got < 0 ? 'down ' : 'up ') + Math.abs(got).toFixed(1) + ' ' + unit)}, logs said ${(pred < 0 ? '−' : '+') + Math.abs(pred).toFixed(1)}`,
-      sub: Math.abs(got - pred) <= 0.6 * lb ? `Logs: ${(pred < 0 ? '−' : '+') + Math.abs(pred).toFixed(1)} ${unit}; scale average: ${(got < 0 ? '−' : '+') + Math.abs(got).toFixed(1)} ${unit}` : 'Water and timing can hide a week; Learning sorts it out over time' }); }
+      sub: Math.abs(got - pred) <= 0.6 * lb ? 'Your logs predicted this week’s change' : 'Water and timing can hide a week; Learning sorts it out over time',
+      viz: vs(got, pred, (v) => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(1) + ' ' + unit, 'Scale', 'Your logs') }); }
   // movement: a streak, the distance, the steps as food, the week in numbers
   if(burnPath() !== 'manual'){
     const sday = (d) => { const h = healthFor(d); return h && typeof h.steps === 'number' ? h.steps : null; };

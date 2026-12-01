@@ -2880,6 +2880,13 @@
   .tw-time i.u{background:rgba(244,245,250,.45);}
   .tw-time em{position:absolute;top:-21px;left:50%;transform:translateX(-50%);white-space:nowrap;font:700 9.5px 'Inter',sans-serif;font-style:normal;color:var(--tw);}
   .tw-time i.u em{top:15px;color:var(--muted);}
+  .tw-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;}
+  .tw-grid div{display:flex;flex-direction:column;gap:1px;} .tw-grid b{font:600 15px 'Sora',sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;} .tw-grid span{font:600 10.5px 'Inter',sans-serif;color:var(--muted);}
+  .tw-band{display:grid;grid-template-columns:62px 1fr;align-items:center;gap:8px;margin-bottom:6px;font:600 11px 'Inter',sans-serif;color:var(--muted);}
+  .tw-band i{position:relative;height:10px;border-radius:5px;background:rgba(244,245,250,.06);} .tw-band u{position:absolute;top:0;bottom:0;border-radius:5px;background:var(--tw);} .tw-band.u u{background:rgba(244,245,250,.3);}
+  .tw-tl{position:relative;height:14px;margin-left:70px;font:600 9.5px 'Inter',sans-serif;color:var(--muted);} .tw-tl span{position:absolute;transform:translateX(-50%);white-space:nowrap;} .tw-tl span:first-child{transform:none;} .tw-tl span:last-child{transform:translateX(-100%);}
+  .tw-pills{display:flex;flex-wrap:wrap;gap:6px;} .tw-pills span{font:600 11.5px 'Inter',sans-serif;color:var(--ink);padding:5px 9px;border-radius:999px;background:color-mix(in srgb, var(--tw) 16%, transparent);border:1px solid color-mix(in srgb, var(--tw) 35%, transparent);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;} .tw-pills .more{color:var(--muted);background:none;}
+  .tw-tokens{display:flex;flex-wrap:wrap;gap:5px;align-items:center;} .tw-tokens i{width:14px;height:14px;border-radius:50%;background:var(--tw);opacity:.85;} .tw-tokens em{font:700 11px 'Inter',sans-serif;font-style:normal;color:var(--tw);margin-left:2px;}
   .tw-mix{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px;}
   .tw-mixl{display:flex;justify-content:space-between;margin-top:6px;font:700 10.5px 'Inter',sans-serif;}
   .tw-line{display:block;width:100%;height:38px;overflow:visible;} .tw-line polyline{fill:none;stroke:var(--tw);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round;} .tw-line circle{fill:var(--tw);}
@@ -5052,6 +5059,7 @@ const LI_PATHS = {
   lunch: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',
   pmsnack: '<path d="M20.4 12.6A8.5 8.5 0 1 1 11.4 3.6a2.8 2.8 0 0 0 3.6 3.4 2.8 2.8 0 0 0 5.4 5.6Z"/><circle cx="8.6" cy="10.4" r=".9" class="f"/><circle cx="12" cy="15.4" r=".9" class="f"/><circle cx="15.8" cy="13.6" r=".9" class="f"/><circle cx="8.2" cy="15" r=".9" class="f"/>',
   dinner: '<path d="M3.5 17.5h17M5 17.5a7 7 0 0 1 14 0M12 10.5V8.6M10.4 8.6h3.2M5 20.5h14"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   late: '<path d="M19.5 14.6A7.6 7.6 0 1 1 9.4 4.5a6 6 0 0 0 10.1 10.1Z"/>',
   camera: '<path d="M4 8.6A1.6 1.6 0 0 1 5.6 7h2.1l1.6-2.2h5.4L16.3 7h2.1A1.6 1.6 0 0 1 20 8.6v8.8a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 17.4Z"/><circle cx="12" cy="12.8" r="3.4"/>',
   scale: '<rect x="3.5" y="4" width="17" height="16" rx="4"/><path d="M8.5 9.5a4.5 4.5 0 0 1 7 0M12 9.6l1.4-1.9"/>',
@@ -13433,12 +13441,20 @@ function openYesterdayRecap(){
 }
 // ---- Today's row: the last seven days, close up ----
 // Highlights and lowlights from the last seven full days (yesterday back), each set against the three
-// weeks before: the biggest meal and food, the best-built and the richest meal, foods that add up and
-// foods that carry the protein, snacks, late nights, dinner time, days on plan, calories, protein,
-// weight, steps and workouts. Every candidate gets a score for how notable it is; the six best make the
-// row: at most three about food, two about the plan, two about movement and one about weight, no more
-// than two warnings, and good news first. Near-ties fall differently each day, so the row changes daily.
+// weeks before: around 40 kinds of card about meals and foods, drinks and sweets, habits and timing,
+// the plan, energy balance, weight, steps and workouts, with a few playful ones (distance as marathons,
+// steps as food). Every candidate gets a score for how notable it is. Each time the app opens, six are
+// drawn at random, the more notable more likely: at most three about food, two about the plan, two about
+// movement, one about weight and one week summary, no more than two warnings, good news first.
+// one random draw per app open: the row keeps its cards while the app is open, and draws again when it's
+// opened afresh or comes back after 10 minutes away
+let wkDraw = Math.floor(Math.random() * 2 ** 31), wkAway = 0;
+document.addEventListener('visibilitychange', () => {
+  if(document.hidden){ wkAway = Date.now(); return; }
+  if(wkAway && Date.now() - wkAway >= 600000){ wkDraw = Math.floor(Math.random() * 2 ** 31); try { renderInsightsTeaser(); } catch(e){} }
+});
 function weekBits(){
+  let rs = wkDraw >>> 0; const rng = () => { rs = (rs + 0x6D2B79F5) >>> 0; let t = rs; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const end = yesterdayStr(), cal7 = []; for(let i = 6; i >= 0; i--) cal7.push(wtAddDays(end, -i));
   const cur = insDays(7), prev = insDays(21, 7);
   if(cur.length < 4) return [];
@@ -13447,8 +13463,7 @@ function weekBits(){
   const dshort = (d) => parseISO(d).toLocaleDateString(undefined, { weekday: 'narrow' });
   const short = (s, n = 28) => { s = String(s || 'A food').trim(); return s.length > n ? s.slice(0, n - 1).trim() + '…' : s; };
   const clock = (m) => { const z = new Date(2000, 0, 1, Math.floor(m / 60), Math.round(m % 60)); return z.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); };
-  const seed = (s) => { let h = 2166136261; for(const ch of todayStr() + s){ h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return ((h >>> 0) % 1000) / 1000; };
-  const add = (c) => { c.score += seed(c.id) * 8; out.push(c); };
+  const add = (c) => { out.push(c); };
   const perWeek = (n, days) => (days ? n / days * 7 : null);
   // the little pictures at the foot of each card
   const bars = (vals, hi) => { const mx = Math.max(...vals.map((v) => v || 0), 1); return `<div class="tw-bars${hi ? '' : ' all'}">${cal7.map((d, i) => `<span class="${d === hi ? 'on' : ''}"><i style="--h:${vals[i] ? Math.max(8, vals[i] / mx * 100).toFixed(0) : 0}%"></i><em>${dshort(d)}</em></span>`).join('')}</div>`; };
@@ -13611,9 +13626,140 @@ function weekBits(){
     head: `${esc(bw.name)}, ${b(fmtN(bw.kcal) + ' kcal')}`, sub: `${dname(bw.d)}${bw.min ? ` · ${Math.round(bw.min)} min` : ''}`, viz: bars(wo7.map((a) => a.reduce((t, w) => t + w.kcal, 0)), bw.d), day: bw.d });
 
   // ---- the six ----
+  // ---- more cards (Dec 1): habits, rhythms, drinks and sweets, streaks, energy balance, fun equivalents ----
+  const kw = (re) => (it) => re.test(String(it.desc || ''));
+  const isDrink = kw(/\b(latte|cappuccino|mocha|frappuccino|macchiato|coffee|tea|juice|smoothie|soda|coke|cola|pepsi|sprite|lemonade|beer|ipa|lager|wine|prosecco|champagne|cocktail|margarita|mojito|spritz|whiskey|whisky|vodka|gin|rum|tequila|sake|kombucha|milkshake|shake)\b/i);
+  const isBooze = kw(/\b(beer|ipa|lager|wine|prosecco|champagne|cocktail|margarita|mojito|spritz|whiskey|whisky|vodka|gin|rum|tequila|sake)\b/i);
+  const isSweet = kw(/\b(cake|cookies?|ice cream|gelato|chocolate|candy|donuts?|doughnuts?|brownies?|pastr(y|ies)|croissants?|muffins?|cupcakes?|pie|tart|pudding|cheesecake|churros?|waffles?|pancakes?|dessert|sweets?|m&m'?s|skittles|nutella)\b/i);
+  const isPlant = kw(/\b(salad|spinach|kale|broccoli|carrots?|tomato(es)?|cucumber|peppers?|zucchini|asparagus|green beans|beans|lentils|chickpeas|veg(etables?|gies)?|cauliflower|cabbage|mushrooms?|apples?|bananas?|berr(y|ies)|blueberr(y|ies)|strawberr(y|ies)|raspberr(y|ies)|oranges?|grapes?|mango|pineapple|kiwi|pears?|peach(es)?|melon|watermelon|avocado|fruit)\b/i);
+  const itemsOf = (pred) => items.filter(({ it }) => pred(it));
+  const tsOf = (x) => x.items.filter((it) => typeof it.ts === 'number').map((it) => ({ it, t: new Date(it.ts) })).filter((o) => toISO(o.t) === x.d);
+  const mins = (t) => t.getHours() * 60 + t.getMinutes();
+
+  // drinks: what they added up to
+  const dr = itemsOf(isDrink), drCal = dr.reduce((s, o) => s + o.it.cal, 0);
+  if(dr.length >= 3 && drCal >= 300){
+    const top = Object.entries(dr.reduce((m, o) => { const k = short(o.it.desc, 18); m[k] = (m[k] || 0) + 1; return m; }, {})).sort((a, c) => c[1] - a[1]).slice(0, 2).map(([k, n]) => `${esc(k)} ×${n}`).join(', ');
+    add({ id: 'drinks', cat: 'food', tone: drCal / 7 >= 250 ? 'w' : 'n', score: 26 + Math.min(30, drCal / 60), icon: 'spark', kicker: 'In your glass',
+      head: `Drinks added ${b(fmtN(drCal) + ' kcal')}`, sub: top, viz: bars(cal7.map((d) => dr.filter((o) => o.d === d).reduce((s, o) => s + o.it.cal, 0))) });
+  }
+  const bz = itemsOf(isBooze);
+  if(bz.length >= 3){ const c = bz.reduce((s, o) => s + o.it.cal, 0), days = new Set(bz.map((o) => o.d)).size;
+    add({ id: 'booze', cat: 'food', tone: bz.length >= 7 ? 'w' : 'n', score: 24 + bz.length * 3, icon: 'late', kicker: 'Cheers',
+      head: `${b(bz.length + ' drinks')} on ${days} ${days === 1 ? 'day' : 'days'}`, sub: `${fmtN(c)} kcal, about ${(c / 285).toFixed(1)} slices of pizza' worth`, viz: dots(cal7.map((d) => (bz.some((o) => o.d === d) ? 'n' : ''))) }); }
+  // sweets
+  const sw = itemsOf(isSweet);
+  if(sw.length >= 3){ const c = sw.reduce((s, o) => s + o.it.cal, 0), days = new Set(sw.map((o) => o.d)).size;
+    add({ id: 'sweets', cat: 'food', tone: days >= 5 ? 'w' : 'n', score: 25 + days * 4, icon: 'spark', kicker: 'Sweet tooth',
+      head: `Something sweet on ${b(days + ' of 7 days')}`, sub: `${fmtN(c)} kcal · ${esc(short(sw.slice().sort((a, x) => x.it.cal - a.it.cal)[0].it.desc, 22))} was the biggest`, viz: dots(cal7.map((d) => (sw.some((o) => o.d === d) ? 'n' : ''))) }); }
+  // fruit and vegetables
+  const pl = itemsOf(isPlant);
+  if(pl.length >= 5){ const days = new Set(pl.map((o) => o.d)).size;
+    add({ id: 'plants', cat: 'food', tone: days >= 5 ? 'g' : 'n', score: 24 + pl.length * 1.5, icon: 'heart', kicker: 'Fruit and veg',
+      head: `Fruit or veg ${b(pl.length + ' times')} this week`, sub: `On ${days} of 7 days`, viz: dots(cal7.map((d) => (pl.some((o) => o.d === d) ? 'y' : ''))) }); }
+  // new foods, and the go-to food
+  if(prev.length >= 7){
+    const seen = new Set(); insDays(53, 7).forEach((x) => x.items.forEach((it) => seen.add(String(it.desc || '').trim().toLowerCase())));
+    const fresh = [...new Set(items.map(({ it }) => String(it.desc || '').trim()).filter((s) => s && !seen.has(s.toLowerCase())))];
+    if(fresh.length >= 3) add({ id: 'newFoods', cat: 'food', tone: 'g', score: 24 + fresh.length * 3, icon: 'spark', kicker: 'Something new',
+      head: `${b(fresh.length + ' new foods')} this week`, sub: 'Not in your log the two months before',
+      viz: `<div class="tw-pills">${fresh.slice(0, 4).map((s) => `<span>${esc(short(s, 22))}</span>`).join('')}${fresh.length > 4 ? `<span class="more">+${fresh.length - 4}</span>` : ''}</div>` });
+  }
+  const goto = Object.values(byFood).filter((f) => f.n >= 4).sort((a, c) => c.n - a.n)[0];
+  if(goto && goto !== hero) add({ id: 'goto', cat: 'food', tone: 'n', score: 22 + goto.n * 2, icon: 'fork', kicker: 'Your go-to',
+    head: `${esc(short(goto.name))}, ${b(goto.n + ' times')}`, sub: `${fmtN(Math.round(goto.cal / goto.n))} kcal each, ${fmtN(goto.cal)} in all`, viz: dots(cal7.map((d) => (goto.days.has(d) ? 'y' : ''))) });
+  // weekend against weekdays
+  const we = cur.filter((x) => [0, 6].includes(parseISO(x.d).getDay())), wd = cur.filter((x) => ![0, 6].includes(parseISO(x.d).getDay()));
+  if(we.length >= 1 && wd.length >= 3){ const a = insAvg(we.map((x) => x.cal)), u = insAvg(wd.map((x) => x.cal)), dl = a - u;
+    if(Math.abs(dl) >= 250) add({ id: 'weekend', cat: 'food', tone: dl > 0 ? 'w' : 'g', score: 26 + Math.min(30, Math.abs(dl) / 25), icon: 'calendar', kicker: 'Weekend',
+      head: `Weekend days ran ${b(fmtN(Math.abs(Math.round(dl / 10) * 10)) + ' kcal ' + (dl > 0 ? 'higher' : 'lower'))}`, sub: `${fmtN(a)} kcal on weekends, ${fmtN(u)} on weekdays`,
+      viz: bars(cal7.map((d) => { const x = cur.find((q) => q.d === d); return x ? x.cal : 0; }), cal7.find((d) => [0, 6].includes(parseISO(d).getDay()))) }); }
+  // breakfast
+  if(mealDays.length >= 5){ const k = mealDays.filter((x) => x.meals.by.breakfast).length, ur = mealPrev.length >= 7 ? mealPrev.filter((x) => x.meals.by.breakfast).length / mealPrev.length : null;
+    const st = cal7.map((d) => { const x = mealDays.find((q) => q.d === d); return x ? (x.meals.by.breakfast ? 'y' : 'n') : ''; });
+    if(ur != null && Math.abs(k / mealDays.length - ur) >= 0.25) add({ id: 'breakfast', cat: 'food', tone: k / mealDays.length > ur ? 'g' : 'n', score: 26 + Math.abs(k / mealDays.length - ur) * 40, icon: 'breakfast', kicker: 'Breakfast',
+      head: `Breakfast on ${b(k + ' of ' + mealDays.length + ' days')}`, sub: `Usually about ${Math.round(ur * 7)} of 7`, viz: dots(st) }); }
+  // first bite, the eating window, when the calories come, the latest bite
+  if(tsDays.length >= 4 && tsPrev.length >= 7){
+    const first = (x) => { const v = tsOf(x).map((o) => mins(o.t)); return v.length ? Math.min(...v) : null; }, last = (x) => { const v = tsOf(x).map((o) => mins(o.t)); return v.length ? Math.max(...v) : null; };
+    const med = (a) => { const v = a.filter((x) => x != null).sort((p, q) => p - q); return v.length >= 3 ? v[Math.floor(v.length / 2)] : null; };
+    const fA = med(tsDays.map(first)), fU = med(tsPrev.map(first));
+    if(fA != null && fU != null && Math.abs(fA - fU) >= 40) add({ id: 'firstBite', cat: 'food', tone: 'n', score: 24 + Math.abs(fA - fU) / 4, icon: 'breakfast', kicker: 'First bite',
+      head: `First bite ${b(Math.round(Math.abs(fA - fU) / 5) * 5 + ' min ' + (fA > fU ? 'later' : 'earlier'))}`, sub: `Around ${clock(fA)}, usually ${clock(fU)}` });
+    const win = (x) => { const f = first(x), l = last(x); return f != null && l != null && l > f ? l - f : null; }, wA = med(tsDays.map(win)), wU = med(tsPrev.map(win));
+    const lA = med(tsDays.map(last)), lU = med(tsPrev.map(last)), fU2 = fU;
+    const band = (f, l, cls, label) => { const x = (m) => Math.max(0, Math.min(100, (m - 300) / 1140 * 100)); return f == null || l == null ? '' : `<div class="tw-band ${cls}"><span>${label}</span><i><u style="left:${x(f).toFixed(1)}%;width:${(x(l) - x(f)).toFixed(1)}%"></u></i></div>`; };
+    if(wA != null && wU != null && Math.abs(wA - wU) >= 45) add({ id: 'window', cat: 'food', tone: wA < wU ? 'g' : 'n', score: 24 + Math.abs(wA - wU) / 5, icon: 'clock', kicker: 'Eating window',
+      head: `Eating window ${b((Math.round(wA / 30) / 2) + ' hours')}`, sub: `${Math.round(Math.abs(wA - wU) / 15) * 15} min ${wA < wU ? 'shorter' : 'longer'} than usual, first to last bite`,
+      viz: `${band(fA, lA, '', 'Last 7 days')}${band(fU2, lU, 'u', 'Usual')}<div class="tw-tl">${[['5 am', 300], ['noon', 720], ['6 pm', 1080], ['midnight', 1440]].map(([t, m]) => `<span style="left:${((m - 300) / 1140 * 100).toFixed(1)}%">${t}</span>`).join('')}</div>` });
+    const blocks = [['Morning', 300, 660], ['Midday', 660, 840], ['Afternoon', 840, 1020], ['Evening', 1020, 1260], ['Night', 1260, 1740]], bk = blocks.map(() => 0);
+    tsDays.forEach((x) => tsOf(x).forEach((o) => { let m = mins(o.t); if(m < 300) m += 1440; const i = blocks.findIndex(([, a, z]) => m >= a && m < z); if(i >= 0) bk[i] += o.it.cal || 0; }));
+    const tot = bk.reduce((s, v) => s + v, 0), mi = bk.indexOf(Math.max(...bk));
+    if(tot) add({ id: 'rhythm', cat: 'food', tone: mi >= 3 && bk[mi] / tot >= 0.45 ? 'w' : 'n', score: 22 + (bk[mi] / tot) * 30, icon: 'clock', kicker: 'Your rhythm',
+      head: `${b(Math.round(bk[mi] / tot * 100) + '%')} of calories ${['in the morning', 'at midday', 'in the afternoon', 'in the evening', 'at night'][mi]}`, sub: 'When the week’s calories came',
+      viz: `<div class="tw-bars all" style="grid-template-columns:repeat(5,1fr)">${bk.map((v, i) => `<span class="${i === mi ? 'on' : ''}"><i style="--h:${v ? Math.max(8, v / Math.max(...bk) * 100).toFixed(0) : 0}%"></i><em>${['AM', 'Noon', 'PM', 'Eve', 'Night'][i]}</em></span>`).join('')}</div>` });
+    const lb = [].concat(...tsDays.map((x) => tsOf(x).map((o) => ({ ...o, d: x.d, m: mins(o.t) < 300 ? mins(o.t) + 1440 : mins(o.t) })))).sort((a, c) => c.m - a.m)[0];
+    if(lb && lb.m >= 1290) add({ id: 'lateBite', cat: 'food', tone: 'n', score: 22 + (lb.m - 1290) / 6, icon: 'late', kicker: 'Latest bite',
+      head: `${b(clock(lb.m % 1440))} on ${dname(lb.d).replace('Yesterday', 'yesterday')}`, sub: `${esc(short(lb.it.desc, 26))}, ${fmtN(lb.it.cal)} kcal`, day: lb.d });
+  }
+  // the meals' share of the week, and the macro mix against usual
+  if(mealDays.length >= 4){
+    const sh = MEAL_GROUPS.map((g) => mealDays.reduce((s, x) => s + (x.meals.by[g.k] ? x.meals.by[g.k].cal : 0), 0)), tot = sh.reduce((s, v) => s + v, 0), mi = sh.indexOf(Math.max(...sh));
+    if(tot) add({ id: 'mealShare', cat: 'food', tone: 'n', score: 20 + (sh[mi] / tot) * 25, icon: MEAL_GROUPS[mi].ic, kicker: 'Where calories go',
+      head: `${MEAL_GROUPS[mi].label} was ${b(Math.round(sh[mi] / tot * 100) + '%')} of the week`, sub: MEAL_GROUPS.map((g, i) => `${g.label} ${Math.round(sh[i] / tot * 100)}%`).join(' · '),
+      viz: `<div class="tw-mix">${MEAL_GROUPS.map((g, i) => `<i style="flex:${sh[i]};background:${g.c}"></i>`).join('')}</div>` });
+  }
+  const mixOf = (arr) => { const P = arr.reduce((s, x) => s + (x.mac.p || 0) * 4, 0), C = arr.reduce((s, x) => s + (x.mac.c || 0) * 4, 0), F = arr.reduce((s, x) => s + (x.mac.f || 0) * 9, 0), K = P + C + F; return K ? { p: P / K, c: C / K, f: F / K, P, C, F } : null; };
+  const mA = mixOf(cur.filter((x) => x.mac.p != null)), mU = prev.length >= 7 ? mixOf(prev.filter((x) => x.mac.p != null)) : null;
+  if(mA && mU){ const sh = [['carbs', 'c'], ['fat', 'f'], ['protein', 'p']].map(([n, k]) => ({ n, d: mA[k] - mU[k], a: mA[k], u: mU[k] })).sort((x, y) => Math.abs(y.d) - Math.abs(x.d))[0];
+    if(Math.abs(sh.d) >= 0.05) add({ id: 'mixShift', cat: 'food', tone: sh.n === 'protein' ? (sh.d > 0 ? 'g' : 'w') : sh.n === 'fat' && sh.d > 0 ? 'w' : 'n', score: 24 + Math.abs(sh.d) * 200, icon: 'trends', kicker: 'Macro mix',
+      head: `${sh.n[0].toUpperCase() + sh.n.slice(1)} ${b((sh.d > 0 ? 'up to ' : 'down to ') + Math.round(sh.a * 100) + '%')} of calories`, sub: `Usually ${Math.round(sh.u * 100)}%`, viz: mix(mA.P / 4, mA.C / 4, mA.F / 9) }); }
+  // a logging streak, the highest-protein day, the day closest to plan, the week's energy balance
+  { const logged = new Set(insDays(120).map((x) => x.d)); let n = 0; for(let d = end; logged.has(d); d = wtAddDays(d, -1)) n++;
+    if(n >= 5) add({ id: 'streak', cat: 'plan', tone: 'g', score: 22 + Math.min(30, n), icon: 'flame', kicker: 'Streak', head: `${b(n + ' days')} logged in a row`, sub: n >= 30 ? 'Over a month without a gap' : 'Every day counts toward the Learning', viz: dots(cal7.map((d) => (logged.has(d) ? 'y' : ''))) }); }
+  const pTop = cur.filter((x) => x.mac.p != null).sort((a, c) => c.mac.p - a.mac.p)[0];
+  if(pTop && pTop.mac.p >= 100) add({ id: 'pDay', cat: 'plan', tone: 'g', score: 22 + pTop.mac.p / 12, icon: 'dumbbell', kicker: 'Protein peak', head: `${dname(pTop.d)}, ${b(fmtN(pTop.mac.p) + ' g protein')}`, sub: 'Your highest-protein day this week',
+    viz: bars(cal7.map((d) => { const x = cur.find((q) => q.d === d); return x && x.mac.p ? x.mac.p : 0; }), pTop.d), day: pTop.d });
+  const near = judged.slice().sort((a, c) => Math.abs(a.net - a.plan) - Math.abs(c.net - c.plan))[0];
+  if(near && Math.abs(near.net - near.plan) <= 60) add({ id: 'bullseye', cat: 'plan', tone: 'g', score: 30, icon: 'flag', kicker: 'Bullseye', head: `${dname(near.d)}: within ${b(fmtN(Math.max(5, Math.round(Math.abs(near.net - near.plan) / 5) * 5)) + ' kcal')} of plan`, sub: 'Your closest day to the plan', day: near.d });
+  const eb = cur.filter((x) => x.burn != null);
+  if(eb.length >= 5){ const bal = eb.reduce((s, x) => s + (x.burn - x.cal), 0), perUnit = unit === 'kg' ? 7700 : 3500, eq = Math.abs(bal) / perUnit;
+    if(eq >= (unit === 'kg' ? 0.1 : 0.2)) add({ id: 'balance', cat: 'plan', tone: (bal > 0) === lose ? 'g' : (gw === 'maintain' ? 'n' : 'w'), score: 30 + Math.min(25, eq * (unit === 'kg' ? 30 : 15)), icon: 'flame', kicker: 'Energy balance',
+      head: `${bal > 0 ? 'Deficit' : 'Surplus'} of ${b(fmtN(Math.abs(Math.round(bal / 10) * 10)) + ' kcal')}`, sub: `About ${eq.toFixed(1)} ${unit} worth, by your logs (${eb.length} days)`,
+      viz: bars(cal7.map((d) => { const x = eb.find((q) => q.d === d); return x ? Math.abs(x.burn - x.cal) : 0; })) }); }
+  // weight: how many weigh-ins, the scale's swing, the scale against the logs
+  if(inWeek.length >= 5) add({ id: 'wCount', cat: 'weight', tone: 'g', score: 24 + inWeek.length * 2, icon: 'scale', kicker: 'Weigh-ins', head: `Weighed in on ${b(inWeek.length + ' of 7 days')}`, sub: 'Plenty for an accurate trend', viz: dots(cal7.map((d) => (W[d] ? 'y' : ''))) });
+  if(inWeek.length >= 3){ const v = inWeek.map((d) => W[d].v), sw2 = Math.max(...v) - Math.min(...v);
+    if(sw2 >= 1.5 * lb) add({ id: 'wSwing', cat: 'weight', tone: 'n', score: 30 + sw2 / lb * 4, icon: 'scale', kicker: 'Scale swing', head: `Your weight swung ${b(sw2.toFixed(1) + ' ' + unit)} this week`, sub: 'Mostly water and food in transit, not fat', viz: line(cal7.map((d) => (W[d] ? W[d].v : null)), '7 days ago') }); }
+  if(eb.length >= 5 && a7 != null && p7 != null){ const pred = eb.reduce((s, x) => s + (x.cal - x.burn), 0) / eb.length * 7 / (unit === 'kg' ? 7700 : 3500), got = a7 - p7;
+    if(Math.abs(pred) >= 0.2 * lb) add({ id: 'wMath', cat: 'weight', tone: Math.abs(got - pred) <= 0.6 * lb ? 'g' : 'n', score: 30, icon: 'trends', kicker: 'Scale vs. logs',
+      head: Math.abs(got - pred) <= 0.6 * lb ? `${b('Scale and logs agree')}` : `Scale ${b((got < 0 ? 'down ' : 'up ') + Math.abs(got).toFixed(1) + ' ' + unit)}, logs said ${(pred < 0 ? '−' : '+') + Math.abs(pred).toFixed(1)}`,
+      sub: Math.abs(got - pred) <= 0.6 * lb ? `Logs: ${(pred < 0 ? '−' : '+') + Math.abs(pred).toFixed(1)} ${unit}; scale average: ${(got < 0 ? '−' : '+') + Math.abs(got).toFixed(1)} ${unit}` : 'Water and timing can hide a week; Learning sorts it out over time' }); }
+  // movement: a streak, the distance, the steps as food, the week in numbers
+  if(burnPath() !== 'manual'){
+    const sday = (d) => { const h = healthFor(d); return h && typeof h.steps === 'number' ? h.steps : null; };
+    let run = 0; for(let d = end; (sday(d) || 0) >= 8000; d = wtAddDays(d, -1)) run++;
+    if(run >= 3) add({ id: 'stepStreak', cat: 'move', tone: 'g', score: 26 + run * 3, icon: 'shoe', kicker: 'On a roll', head: `${b(run + ' days')} of 8,000+ steps in a row`, sub: run >= 7 ? 'The whole week, and counting' : 'Through yesterday', viz: bars(cal7.map(sday)) });
+    const tot = cal7.reduce((s, d) => s + (sday(d) || 0), 0);
+    if(tot >= 20000){ const stride = userProfile.heightIn ? userProfile.heightIn * 2.54 / 100 * 0.414 : 0.76, km = tot * stride / 1000, metric = unit === 'kg', dist = metric ? km : km / 1.609;
+      const eq = km >= 42.2 * 0.8 ? `${(km / 42.2).toFixed(1)} marathons` : `${(km / 5).toFixed(0)} 5k runs`;
+      add({ id: 'distance', cat: 'move', tone: 'n', score: 24 + Math.min(20, km / 5), icon: 'steps', kicker: 'Distance', head: `About ${b(fmtN(Math.round(dist)) + (metric ? ' km' : ' miles'))} on foot`, sub: `${fmtN(tot)} steps, roughly ${eq}`, viz: bars(cal7.map(sday)) });
+      const kc = cal7.reduce((s, d) => s + walkKcal(sday(d) || 0), 0), foodsEq = [['slices of pizza', 285], ['glazed donuts', 250], ['bananas', 105], ['croissants', 230], ['cans of soda', 140]];
+      const [fn, fk] = foodsEq[Math.floor(rng() * foodsEq.length)];
+      if(kc >= 500) add({ id: 'stepFood', cat: 'move', tone: 'g', score: 22 + Math.min(20, kc / 150), icon: 'steps', kicker: 'Steps, in food', head: `Your steps burned ${b(fmtN(Math.round(kc / 10) * 10) + ' kcal')}`, sub: `About ${Math.round(kc / fk)} ${fn}`,
+        viz: `<div class="tw-tokens">${Array.from({ length: Math.min(24, Math.round(kc / fk)) }, () => '<i></i>').join('')}${Math.round(kc / fk) > 24 ? `<em>+${Math.round(kc / fk) - 24}</em>` : ''}</div>` });
+    }
+  }
+  { const nIt = items.length, nFood = Object.keys(byFood).length, stp = cal7.reduce((s, d) => { const h = healthFor(d); return s + (h && h.steps ? h.steps : 0); }, 0);
+    const stat = (v, l) => `<div><b>${v}</b><span>${l}</span></div>`;
+    add({ id: 'numbers', cat: 'week', tone: 'n', score: 22, icon: 'bulb', kicker: 'The week in numbers', head: `${b(fmtN(nIt) + ' foods')} logged`, sub: `${cur.length} days, ${nFood} different foods`,
+      viz: `<div class="tw-grid">${stat(fmtN(Math.round(insAvg(cur.map((x) => x.cal)))), 'kcal a day')}${stat(insAvg(cur.filter((x) => x.mac.p != null).map((x) => x.mac.p)) ? fmtN(Math.round(insAvg(cur.filter((x) => x.mac.p != null).map((x) => x.mac.p)))) + ' g' : '—', 'protein a day')}${stat(stp ? fmtN(Math.round(stp / 7 / 100) * 100) : '—', 'steps a day')}${stat(n7, n7 === 1 ? 'workout' : 'workouts')}</div>` });
+  }
+
   weekBits.all = out;   // every candidate, for checks
-  const caps = { food: 3, plan: 2, move: 2, weight: 1 }, used = {}, pick = []; let warn = 0;
-  out.sort((a, c) => c.score - a.score).forEach((c) => {
+  // the six: drawn at random, more notable cards more likely (weighted by score), within the mix rules
+  const caps = { food: 3, plan: 2, move: 2, weight: 1, week: 1 }, used = {}, pick = []; let warn = 0;
+  out.filter((c) => c.score >= 18).map((c) => Object.assign(c, { draw: Math.pow(rng(), 1 / Math.pow(c.score, 1.6)) })).sort((a, c) => c.draw - a.draw).forEach((c) => {
     if(pick.length >= 6 || (used[c.cat] || 0) >= caps[c.cat] || (c.tone === 'w' && warn >= 2) || pick.some((q) => q.id === c.id || (c.ref && q.ref === c.ref))) return;
     pick.push(c); used[c.cat] = (used[c.cat] || 0) + 1; if(c.tone === 'w') warn++;
   });

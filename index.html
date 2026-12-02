@@ -1596,6 +1596,68 @@
   .bc-tag.learning{background:rgba(244,183,64,0.15);color:#F4B740;}
   .bc-tag.learned{background:rgba(74,222,128,0.15);color:var(--deficit);}
   .bc-main small.bc-learn{color:#C9A24E;}
+  /* Snap a Menu */
+  .mn-entry[hidden], .mn-pro[hidden]{display:none;}
+  .mn-entry{display:flex;align-items:center;gap:10px;width:100%;margin-top:12px;padding:11px 13px;border-radius:14px;background:rgba(244,245,250,.04);border:1px dashed rgba(141,182,255,.45);font:600 13.5px 'Inter',sans-serif;color:var(--ink);text-align:left;cursor:pointer;}
+  .mn-entry > svg{width:18px;height:18px;color:#8DB6FF;flex:none;} .mn-entry > span{flex:1;min-width:0;} .mn-entry small{display:block;font:500 12px 'Inter',sans-serif;color:var(--muted);margin-top:1px;}
+  .mn-entry:active{background:rgba(76,141,255,.12);}
+  .mn-pro{flex:none;display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:linear-gradient(90deg,#F5C542,#FFB46B);color:#2a1a00;font:800 9.5px 'Inter',sans-serif;letter-spacing:.06em;text-transform:uppercase;font-style:normal;}
+  .mn-pro svg{width:10px;height:10px;}
+  .mn-sheet{max-height:calc(100dvh - 40px);overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 22px);}
+  .mn-head{display:flex;align-items:flex-start;gap:10px;} .mn-head > div:first-child{flex:1;min-width:0;}
+  .mn-close{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--rule);background:rgba(244,245,250,.04);color:var(--muted);font:400 20px/1 'Inter',sans-serif;cursor:pointer;}
+  .mn-meals{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:2px -16px 12px;padding:0 16px;} .mn-meals::-webkit-scrollbar{display:none;}
+  .mn-meals button{flex:none;display:flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;border:1px solid var(--rule);background:rgba(244,245,250,.03);color:var(--muted);font:600 12.5px 'Inter',sans-serif;cursor:pointer;}
+  .mn-meals button .li{width:14px;height:14px;} .mn-meals button.on{color:#fff;background:rgba(76,141,255,.22);border-color:rgba(76,141,255,.55);}
+  .mn-tiles{display:flex;gap:8px;margin:0 0 8px;} .mn-tiles div{flex:1;min-width:0;padding:10px 11px;border-radius:14px;background:rgba(244,245,250,.04);border:1px solid rgba(244,245,250,.07);}
+  .mn-tiles b{display:block;font:700 17px 'Sora',sans-serif;font-variant-numeric:tabular-nums;} .mn-tiles span{font:600 10.5px 'Inter',sans-serif;color:var(--muted);}
+  .mn-keep{font:500 12px/1.4 'Inter',sans-serif;color:var(--muted);margin:0 2px 10px;}
+  .mn-seg{display:flex;gap:6px;margin:4px 0 12px;} .mn-seg button{flex:1;padding:8px 0;border-radius:11px;font:600 12.5px 'Inter',sans-serif;color:var(--muted);background:rgba(244,245,250,.04);border:1px solid rgba(244,245,250,.06);cursor:pointer;}
+  .mn-seg button.on{color:#fff;background:rgba(76,141,255,.22);border-color:rgba(76,141,255,.55);}
+  .mn-sec{display:flex;justify-content:space-between;font:700 11px 'Inter',sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:14px 2px 8px;}
+  .mn-dish{display:block;width:100%;text-align:left;color:var(--ink);padding:13px 14px 12px;border-radius:16px;background:rgba(244,245,250,.035);border:1px solid rgba(244,245,250,.07);margin-bottom:9px;cursor:pointer;font:inherit;}
+  .mn-dish.best{background:linear-gradient(180deg, rgba(74,222,128,.10), rgba(74,222,128,.02) 70%);border-color:rgba(74,222,128,.32);}
+  .mn-dt{display:flex;align-items:flex-start;gap:10px;} .mn-rank{flex:none;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 12px 'Sora',sans-serif;background:rgba(244,245,250,.08);margin-top:1px;}
+  .mn-dish.best .mn-rank{background:#4ADE80;color:#06210f;}
+  .mn-dn{flex:1;min-width:0;} .mn-dn b{display:block;font:600 15px 'Sora',sans-serif;line-height:1.25;} .mn-dn small{display:block;font:500 12px 'Inter',sans-serif;color:var(--muted);margin-top:2px;}
+  .mn-k{text-align:right;font:700 16px 'Sora',sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;} .mn-k small{display:block;font:600 10.5px 'Inter',sans-serif;color:var(--muted);}
+  .mn-mac{display:flex;gap:12px;margin:9px 0 0 34px;font:700 12px 'Inter',sans-serif;} .mn-mac i{font-style:normal;color:var(--muted);font-weight:600;}
+  .mn-why{display:flex;gap:7px;align-items:flex-start;margin:9px 0 0 34px;font:500 12.5px/1.35 'Inter',sans-serif;color:var(--muted);} .mn-why .li{flex:none;width:14px;height:14px;margin-top:1px;color:#8DB6FF;}
+  .mn-row2{display:flex;align-items:center;justify-content:space-between;margin:10px 0 0 34px;}
+  .mn-tag{display:inline-flex;padding:3px 8px;border-radius:999px;font:700 10.5px 'Inter',sans-serif;letter-spacing:.04em;text-transform:uppercase;}
+  .mn-tag.g{background:rgba(74,222,128,.14);color:#4ADE80;} .mn-tag.w{background:rgba(255,180,107,.14);color:#FFB46B;} .mn-tag.n{background:rgba(141,182,255,.14);color:#8DB6FF;}
+  .mn-open{font:700 12px 'Inter',sans-serif;color:#8DB6FF;}
+  .mn-note,.mn-err{font:500 13px/1.45 'Inter',sans-serif;color:var(--muted);margin:4px 2px 12px;}
+  .mn-photo{position:relative;margin:6px auto 0;width:min(240px,70%);aspect-ratio:3/4;border-radius:14px;overflow:hidden;transform:rotate(-2deg);box-shadow:0 20px 50px rgba(0,0,0,.5);}
+  .mn-photo img{width:100%;height:100%;object-fit:cover;display:block;}
+  .mn-scan{position:absolute;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,#8DB6FF,transparent);box-shadow:0 0 18px 4px rgba(141,182,255,.55);animation:mnScan 2.4s ease-in-out infinite alternate;}
+  @keyframes mnScan{from{top:8%}to{top:90%}}
+  .mn-steps{margin:24px 4px 6px;display:grid;gap:12px;}
+  .mn-step{display:flex;align-items:center;gap:12px;font:600 14px 'Inter',sans-serif;} .mn-step small{display:block;font:500 12px 'Inter',sans-serif;color:var(--muted);margin-top:2px;}
+  .mn-step i{flex:none;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(74,222,128,.16);color:#4ADE80;} .mn-step i .li{width:14px;height:14px;}
+  .mn-step.now i{background:rgba(141,182,255,.16);} .mn-step.todo{color:var(--muted);} .mn-step.todo i{background:rgba(244,245,250,.06);}
+  .mn-spin{width:14px;height:14px;border-radius:50%;border:2px solid rgba(141,182,255,.3);border-top-color:#8DB6FF;animation:spin .8s linear infinite;}
+  .mn-tiles.four div{padding:9px 10px;} .mn-tiles.four b{font-size:16px;}
+  .mn-swap{display:flex;align-items:center;gap:11px;width:100%;margin:4px 0 0;padding:11px 12px;border-radius:14px;border:1px solid rgba(74,222,128,.3);background:rgba(74,222,128,.06);color:var(--ink);text-align:left;cursor:pointer;font:inherit;}
+  .mn-swap i{flex:none;width:22px;height:22px;border-radius:7px;border:1.5px solid rgba(74,222,128,.6);display:flex;align-items:center;justify-content:center;color:#06210f;} .mn-swap.on i{background:#4ADE80;border-color:#4ADE80;} .mn-swap i .li{width:14px;height:14px;}
+  .mn-swap b{display:block;font:600 13.5px 'Inter',sans-serif;} .mn-swap small{display:block;font:500 12px 'Inter',sans-serif;color:#4ADE80;margin-top:1px;}
+  .mn-fit{margin:12px 0 0;padding:12px 14px;border-radius:14px;background:rgba(244,245,250,.04);border:1px solid rgba(244,245,250,.07);}
+  .mn-fit .t{display:flex;justify-content:space-between;font:600 12px 'Inter',sans-serif;color:var(--muted);margin-bottom:8px;} .mn-fit .t b{color:#4ADE80;} .mn-fit .t b.over{color:#FFB46B;}
+  .mn-bar{height:12px;border-radius:6px;background:rgba(244,245,250,.07);overflow:hidden;display:flex;} .mn-bar i{display:block;height:100%;}
+  .mn-fit .l{display:flex;justify-content:space-between;margin-top:6px;font:600 11px 'Inter',sans-serif;color:var(--muted);}
+  .mn-items{margin-top:12px;border-radius:14px;border:1px solid rgba(244,245,250,.07);overflow:hidden;}
+  .mn-it{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:10px;align-items:center;padding:9px 12px;border-top:1px solid rgba(244,245,250,.06);} .mn-it:first-child{border-top:0;}
+  .mn-it > b{text-align:right;font:700 13px 'Inter',sans-serif;font-variant-numeric:tabular-nums;} .mn-it.off .lg-bnm{text-decoration:line-through;color:var(--muted);}
+  .mn-tip{display:flex;gap:9px;margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(141,182,255,.07);border:1px solid rgba(141,182,255,.18);font:500 12.5px/1.4 'Inter',sans-serif;} .mn-tip .li{flex:none;width:15px;height:15px;color:#8DB6FF;margin-top:1px;}
+  .mn-sheet .mn-meals{margin-top:14px;}
+  .mn-cta{display:block;width:100%;margin-top:4px;padding:15px;border:0;border-radius:16px;font:700 15px 'Sora',sans-serif;color:#fff;background:#3D7BFF;box-shadow:0 10px 30px -10px rgba(61,123,255,.8);cursor:pointer;}
+  .mn-btns{display:grid;gap:8px;margin-top:8px;}
+  .mn-go{display:block;width:100%;padding:14px;border:0;border-radius:14px;font:700 14px 'Sora',sans-serif;color:#2a1a00;background:linear-gradient(90deg,#F5C542,#FFB46B);cursor:pointer;}
+  .mn-btns .mn-go{color:#fff;background:#3D7BFF;}
+  .mn-x{display:block;width:100%;padding:12px;border:0;background:none;color:var(--muted);font:600 13.5px 'Inter',sans-serif;cursor:pointer;}
+  .mn-lockwrap{position:relative;min-height:420px;} .mn-decoy{filter:blur(5px);opacity:.5;pointer-events:none;}
+  .mn-lock{position:absolute;left:0;right:0;top:60px;padding:20px 18px 10px;border-radius:20px;background:linear-gradient(180deg,#1d2230,#171a24);border:1px solid rgba(245,197,66,.35);box-shadow:0 30px 60px rgba(0,0,0,.55);text-align:center;}
+  .mn-lock .mn-pro{font-size:11px;padding:5px 11px;} .mn-lock h3{font:700 19px 'Sora',sans-serif;margin:10px 0 6px;} .mn-lock p{font:500 13px/1.45 'Inter',sans-serif;color:var(--muted);margin:0 0 14px;}
   .bc-wos{display:flex;flex-direction:column;gap:6px;}
   .wo-missed{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:rgba(255,180,107,.10);border:1px solid rgba(255,180,107,.28);font:500 12.5px/1.4 'Inter',sans-serif;color:var(--ink);}
   .wo-missed .li{flex:none;width:16px;height:16px;color:#FFB46B;margin-top:1px;}
@@ -3224,8 +3286,10 @@
             <button class="cmp-go" id="aiEstimateBtn" type="button"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="#icoSpark"/></svg><span>Estimate</span></button>
           </div>
           <input type="file" id="aiPhotoInput" accept="image/*">
+          <input type="file" id="menuPhotoInput" accept="image/*" hidden>
         </div>
 
+        <button type="button" class="mn-entry" id="menuBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Eating out? Snap the menu<small>Fera picks the dishes that fit your meal</small></span><em class="mn-pro" id="menuPro" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>Premium</em></button>
         <div class="ai-off-note" id="aiOffNote" hidden><span>AI features are off, so nothing is sent for estimates.</span><button type="button" data-ai-settings>Turn on</button></div>
         <div class="sugg" id="aiSugg"></div>
         <p class="status" id="aiStatus"></p>
@@ -5105,6 +5169,7 @@ const LI_PATHS = {
   fork: '<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16.5 21V3c-2 1-3.5 3.5-3.5 7 0 2 1.5 3 3.5 3"/>',
   flame: '<path d="M12 3c.6 3 4.8 4.9 4.8 9.8a4.8 4.8 0 0 1-9.6 0c0-2.3 1.1-3.8 2.4-4.9.2 1.7 1.1 2.8 2.3 3.1-.3-3-.6-5.4.1-8z"/>',
   calendar: '<rect x="3.6" y="5" width="16.8" height="15.4" rx="2.6"/><path d="M3.6 10h16.8M8.2 3v4M15.8 3v4"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   bulb: '<path d="M9.2 17.5h5.6M10.2 20.8h3.6M12 3.2a6.2 6.2 0 0 0-3.8 11.1c.8.6 1.2 1.4 1.2 2.2v1h5.2v-1c0-.8.4-1.6 1.2-2.2A6.2 6.2 0 0 0 12 3.2Z"/>',
   heart: '<path d="M12 20s-7.6-4.4-7.6-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.6 10c0 5.6-7.6 10-7.6 10Z"/><path d="M5 12.5h3.4l1.5-2.4 2.4 4.6 1.9-3.2H19"/>',
 };
@@ -8653,6 +8718,8 @@ function aiTurnedOff(){ return !aiConsented() && !!(userProfile && userProfile.a
 function renderAiState(){
   const off = aiTurnedOff();
   const note = document.getElementById('aiOffNote'); if(note) note.hidden = !off;
+  const mb = document.getElementById('menuBtn'); if(mb) mb.hidden = off;
+  const mp = document.getElementById('menuPro'); if(mp){ const pl = pwPlan(); mp.hidden = !(pl && pl.id === 'free'); }
   const st = document.getElementById('chatAiState');
   if(st) st.innerHTML = aiConsented() ? 'AI features: <b>On</b>' : off ? 'AI features: <b>Off</b>' : 'AI features';
   const cOff = document.getElementById('chatAiOff'); if(cOff) cOff.hidden = !off;
@@ -8792,6 +8859,51 @@ function wireYourDataExtras(){
   });
 }
 
+// ---------- Snap a Menu (Premium): the budget for a meal, and the dishes ranked against it ----------
+// What's left of the day goes to this meal minus what the person usually eats at the meals still to come
+// (ones not logged yet today), from their own last 4 weeks (typical shares until there are 7 days). Never
+// less than a third of what's left. Protein is shared out the same way.
+const MEAL_SHARE = { breakfast: 0.25, amsnack: 0.05, lunch: 0.30, pmsnack: 0.08, dinner: 0.30, late: 0.02 };
+function usualMealKcal(){
+  const days = insDays(28);
+  if(days.length < 7) return null;
+  const sum = {}; MEALS.forEach((m) => { sum[m.k] = 0; });
+  days.forEach((x) => x.items.forEach((it) => { const k = itemMealKey(it); if(k) sum[k] += it.cal || 0; }));
+  const out = {}; MEALS.forEach((m) => { out[m.k] = sum[m.k] / days.length; }); return out;
+}
+function mealBudget(d, meal){
+  const t = dayTargets(d); if(!t || !t.calorieTarget) return null;
+  const e = entries[d], eaten = consumedTotal(e) || 0, left = Math.round(t.calorieTarget - eaten);
+  const pLeft = t.proteinTarget ? Math.max(0, Math.round(t.proteinTarget - (consumedMacro(e, 'protein') || 0))) : null;
+  const order = MEALS.map((m) => m.k), i = order.indexOf(meal);
+  const logged = new Set(((e && e.items) || []).map((it) => itemMealKey(it)).filter(Boolean));
+  const usual = usualMealKcal();
+  const later = i < 0 ? [] : order.slice(i + 1).filter((k) => !logged.has(k)).map((k) => ({ k, kcal: Math.round(usual ? usual[k] : MEAL_SHARE[k] * t.calorieTarget) })).filter((x) => x.kcal >= 40);
+  const hold = later.reduce((s, x) => s + x.kcal, 0);
+  const budget = left <= 0 ? 0 : Math.max(Math.round(left / 3), left - hold);
+  const pBudget = pLeft == null ? null : left > 0 ? Math.round(pLeft * budget / left) : 0;
+  return { left, pLeft, budget, pBudget, later, hold: left - budget, eaten: Math.round(eaten), goal: Math.round(t.calorieTarget) };
+}
+// each dish against the meal's budget: a tag, a one-line reason, and a score for "Best fit"
+function menuFit(dish, B){
+  const k = dish.calories, p = dish.protein || 0, over = k - B.budget, sw = dish.swap;
+  const pGood = B.pBudget ? p >= B.pBudget * 0.6 : p * 4 / Math.max(1, k) >= 0.25;
+  const pScore = B.pBudget ? Math.min(1, p / Math.max(1, B.pBudget)) * 25 : Math.min(25, p * 4 / Math.max(1, k) * 80);
+  if(over <= 0){
+    const spare = -over;
+    return { tag: pGood ? 'great' : 'fits', score: 100 - Math.abs(B.budget * 0.85 - k) / Math.max(1, B.budget) * 40 + pScore,
+      why: `${fmtN(p)} g protein${B.pBudget ? ` of the ${fmtN(B.pBudget)} g for this meal` : ''}, ${spare >= 20 ? fmtN(spare) + ' kcal to spare' : 'right on budget'}.` };
+  }
+  if(sw && k + sw.calories <= B.budget) return { tag: 'swap', score: 70 + pScore, why: `${sw.text}: ${fmtN(-sw.calories)} kcal less${sw.protein ? `, ${sw.protein > 0 ? '+' : ''}${sw.protein} g protein` : ''}.` };
+  return { tag: 'over', over, score: 50 - over / Math.max(1, B.budget) * 100,
+    why: sw ? `${sw.text} saves ${fmtN(-sw.calories)} kcal, still ${fmtN(over + sw.calories)} over.` : dish.tip || `${fmtN(over)} kcal over this meal's budget.` };
+}
+function rankMenu(dishes, B, sort){
+  const r = dishes.map((d, i) => Object.assign({ i }, d, { fit: menuFit(d, B) }));
+  if(sort === 'protein') return r.sort((a, c) => (c.protein || 0) - (a.protein || 0) || a.calories - c.calories);
+  if(sort === 'light') return r.sort((a, c) => a.calories - c.calories);
+  return r.sort((a, c) => c.fit.score - a.fit.score);
+}
 async function requestCalorieEstimate(description, photo, opts){
   if(!(await ensureAiConsent())) throw new Error(AI_NOT_ALLOWED);
   await ensureAuth();
@@ -8811,8 +8923,10 @@ async function requestCalorieEstimate(description, photo, opts){
   if(!resp.ok){
     const err = new Error((body && body.error) ? body.error : `Estimate failed (${resp.status}).`);
     if(body && body.code === 'limit') err.limit = body;
+    if(body && body.code) err.code = body.code;
     throw err;
   }
+  if(opts && opts.mode === 'menu'){ if(!body || !Array.isArray(body.dishes)) throw new Error('Got an unusable response — try again.'); return body; }
   if(!body || typeof body.calories !== 'number' || !body.label){
     throw new Error('Got an unusable response — try again.');
   }
@@ -9554,6 +9668,144 @@ async function init(){
       }catch(e2){
         setAiStatus('Could not read that photo — try a different one.', 'error', 3000);
       }
+    }
+  });
+
+  // ---------- Snap a Menu: photo → reading → ranked for the chosen meal → one dish → logged ----------
+  const menuInput = document.getElementById('menuPhotoInput');
+  const mn = { step: null, photo: null, data: null, meal: null, sort: 'best', dish: null, f: null, swap: false, error: null, t0: 0 };
+  const isPremiumPlan = () => { const p = pwPlan(); return !p || p.id === 'premium' || p.id === 'owner'; };   // unknown yet: the server decides
+  function menuEl(){ let el = document.getElementById('menuSheet'); if(!el){ el = document.createElement('div'); el.id = 'menuSheet'; el.className = 'sheet-scrim'; el.innerHTML = '<div class="sheet mn-sheet" role="dialog" aria-label="Snap a Menu"></div>'; document.body.appendChild(el); } return el; }
+  function menuOpen(){ const el = menuEl(); renderMenu(); el.style.display = 'flex'; requestAnimationFrame(() => el.classList.add('open')); document.body.classList.add('sheet-open'); }
+  function menuClose(){ const el = document.getElementById('menuSheet'); if(!el) return; el.classList.remove('open'); document.body.classList.remove('sheet-open'); clearTimeout(mn.tick); setTimeout(() => { el.style.display = 'none'; }, 260); }
+  const crown = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>';
+  const tagHTML = (f) => ({ great: '<span class="mn-tag g">Great fit</span>', fits: '<span class="mn-tag n">Fits</span>', swap: '<span class="mn-tag g">Fits with a swap</span>' }[f.tag] || `<span class="mn-tag w">Over by ${fmtN(f.over)}</span>`);
+  function mealChips(){ return `<div class="mn-meals" role="group" aria-label="Which meal">${MEALS.map((m) => `<button type="button" class="${mn.meal === m.k ? 'on' : ''}" data-mn-meal="${m.k}">${m.e}${m.label}</button>`).join('')}</div>`; }
+  // a dish as it will be logged: its parts scaled, the swap applied
+  function dishNow(){
+    const d = mn.dish, parts = mn.f;
+    const n = { cal: 0, protein: 0, carbs: 0, fat: 0 };
+    if(d.items && d.items.length){ d.items.forEach((it, i) => { const share = it.calories && d.calories ? it.calories / d.calories : 1 / d.items.length;
+      n.cal += (it.calories || 0) * parts[i]; MACROS.forEach((m) => { n[m] += (typeof it[m] === 'number' ? it[m] : (d[m] || 0) * share) * parts[i]; }); });
+      // parts that don't add up to the dish (sauce, oil the model left out): the rest rides along unscaled
+      const rest = d.calories - d.items.reduce((s, it) => s + (it.calories || 0), 0); if(rest > 0) n.cal += rest; }
+    else { n.cal = d.calories * parts[0]; MACROS.forEach((m) => { n[m] = (d[m] || 0) * parts[0]; }); }
+    if(mn.swap && d.swap){ n.cal += d.swap.calories; MACROS.forEach((m) => { n[m] += d.swap[m] || 0; }); }
+    Object.keys(n).forEach((k) => { n[k] = Math.max(0, Math.round(n[k])); }); return n;
+  }
+  function renderMenu(){
+    const sh = menuEl().querySelector('.mn-sheet'); const d = selectedDate;
+    if(mn.step === 'locked'){
+      sh.innerHTML = `<div class="sheet-grab"></div><div class="mn-lockwrap"><div class="mn-decoy" aria-hidden="true">${['Grilled salmon, lemon quinoa', 'Chicken souvlaki plate', 'Harissa grain bowl', 'Steak frites'].map((n, i) => `<div class="mn-dish"><div class="mn-dt"><span class="mn-rank">${i + 1}</span><div class="mn-dn"><b>${n}</b><small>Mains</small></div><div class="mn-k">${[640, 610, 720, 1150][i]}<small>kcal</small></div></div></div>`).join('')}</div>
+        <div class="mn-lock"><span class="mn-pro">${crown}Premium</span><h3>Every dish, ranked for your meal</h3><p>Snap a Menu reads any menu, estimates each dish as the restaurant serves it, and shows what fits your calories and protein, with the swaps that save the most.</p>
+        <button type="button" class="mn-go" data-mn-premium>See Premium</button><button type="button" class="mn-x" data-mn-close>Not now</button></div></div>`;
+      return;
+    }
+    if(mn.step === 'reading'){
+      const s = (Date.now() - mn.t0) / 1000, st = (i) => (s >= [0, 5, 12][i] ? (s >= [5, 12, 1e9][i] ? 'done' : 'now') : 'todo');
+      const row = (i, t, sub) => `<div class="mn-step ${st(i)}"><i>${st(i) === 'done' ? LI('check') : st(i) === 'now' ? '<span class="mn-spin"></span>' : ''}</i><span>${t}<small>${sub}</small></span></div>`;
+      sh.innerHTML = `<div class="sheet-grab"></div><div class="sheet-title">Reading the menu</div><div class="sheet-sub">Usually 15 to 30 seconds</div>
+        ${mn.photo ? `<div class="mn-photo"><img src="${mn.photo.dataUrl}" alt="Your menu photo"><i class="mn-scan"></i></div>` : ''}
+        <div class="mn-steps">${row(0, 'Reading the dishes', 'Names, sections and what comes with each')}${row(1, 'Estimating each dish', 'Portions as this kind of restaurant serves them')}${row(2, `Ranking them for your ${MEAL_BY_KEY[mn.meal].label.toLowerCase()}`, 'Against what’s left of your day')}</div>`;
+      return;
+    }
+    if(mn.step === 'error'){
+      sh.innerHTML = `<div class="sheet-grab"></div><div class="sheet-title">Couldn’t read that menu</div><p class="mn-err">${escapeHtml(mn.error || 'Something went wrong.')}</p>
+        <div class="mn-btns"><button type="button" class="mn-go" data-mn-retake>Take another photo</button><button type="button" class="mn-x" data-mn-close>Close</button></div>`;
+      return;
+    }
+    const B = mealBudget(d, mn.meal);
+    if(mn.step === 'list'){
+      const ML = MEAL_BY_KEY[mn.meal].label, list = B ? rankMenu(mn.data.dishes, B, mn.sort) : mn.data.dishes.map((x, i) => Object.assign({ i }, x, { fit: { tag: 'fits', why: '', score: 0 } }));
+      const card = (x, r) => `<button type="button" class="mn-dish${x.fit.tag === 'great' || x.fit.tag === 'swap' ? ' best' : ''}" data-mn-dish="${x.i}"><div class="mn-dt"><span class="mn-rank">${r}</span><div class="mn-dn"><b>${escapeHtml(x.name)}</b><small>${escapeHtml(x.section || '')}</small></div><div class="mn-k">${fmtN(x.calories)}<small>kcal</small></div></div>
+        <div class="mn-mac"><span style="color:${MACRO_COLOR.protein}">${fmtN(x.protein)} g <i>protein</i></span><span style="color:${MACRO_COLOR.carbs}">${fmtN(x.carbs)} g <i>carbs</i></span><span style="color:${MACRO_COLOR.fat}">${fmtN(x.fat)} g <i>fat</i></span></div>
+        ${x.fit.why ? `<div class="mn-why">${LI('bulb')}<span>${escapeHtml(x.fit.why)}</span></div>` : ''}<div class="mn-row2">${B ? tagHTML(x.fit) : ''}<span class="mn-open">Details</span></div></button>`;
+      let body;
+      if(mn.sort === 'best' && B){ const ok = list.filter((x) => x.fit.tag !== 'over'), heavy = list.filter((x) => x.fit.tag === 'over');
+        body = ok.map((x, j) => card(x, j + 1)).join('') + (heavy.length ? `<div class="mn-sec"><span>Heavy for ${ML.toLowerCase()}</span><span>${heavy.length}</span></div>` + heavy.map((x, j) => card(x, ok.length + j + 1)).join('') : '');
+        if(!ok.length) body = `<p class="mn-note">Nothing here fits ${fmtN(B.budget)} kcal; the lightest options come first below.</p>` + body; }
+      else body = list.map((x, j) => card(x, j + 1)).join('');
+      const ln = (k) => { const l = MEAL_BY_KEY[k].label; return /^(AM|PM) /.test(l) ? l : l.toLowerCase(); }, names = B ? B.later.map((x) => ln(x.k)) : [];
+      const keep = B && B.later.length ? `<p class="mn-keep">Keeps about ${fmtN(B.hold)} kcal for your ${names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0]}, as you usually eat.</p>` : '';
+      sh.innerHTML = `<div class="sheet-grab"></div><div class="mn-head"><div><div class="sheet-title">Best for your ${ML.toLowerCase()}</div><div class="sheet-sub">${mn.data.restaurant ? escapeHtml(mn.data.restaurant) + ' · ' : ''}${mn.data.dishes.length} dishes, estimated</div></div><button type="button" class="mn-close" data-mn-close aria-label="Close">×</button></div>
+        ${mealChips()}
+        ${B ? `<div class="mn-tiles"><div><b>${fmtN(Math.max(0, B.budget))}</b><span>kcal for ${ML.toLowerCase()}</span></div>${B.pBudget != null ? `<div><b>${fmtN(B.pBudget)} g</b><span>protein to aim for</span></div>` : ''}<div><b>${fmtN(B.left)}</b><span>kcal left today</span></div></div>${keep}` : ''}
+        <div class="mn-seg" role="group" aria-label="Sort">${[['best', 'Best fit'], ['protein', 'Most protein'], ['light', 'Lightest']].map(([k, l]) => `<button type="button" class="${mn.sort === k ? 'on' : ''}" data-mn-sort="${k}">${l}</button>`).join('')}</div>
+        <div class="mn-list">${body}</div>`;
+      chipInView(sh); return;
+    }
+    if(mn.step === 'dish'){
+      const x = mn.dish, n = dishNow(), ML = MEAL_BY_KEY[mn.meal].label;
+      const parts = x.items && x.items.length ? x.items.map((it, i) => { const p = { name: it.name, qty: typeof it.qty === 'number' && it.unit ? it.qty : null, unit: it.unit || '', grams: it.grams || null, f: mn.f[i] };
+          return `<div class="mn-it${p.f === 0 ? ' off' : ''}"><span class="lg-bn"><span class="lg-bnm">${escapeHtml(it.name)}</span><small>${partLabel(p)}</small></span><span class="lg-bs"><button type="button" data-mn-step="-1" data-i="${i}" aria-label="Less ${escapeHtml(it.name)}"${p.f === 0 ? ' disabled' : ''}>−</button><button type="button" data-mn-step="1" data-i="${i}" aria-label="More ${escapeHtml(it.name)}">+</button></span><b>${fmtN(Math.round((it.calories || 0) * p.f))}</b></div>`; }).join('')
+        : `<div class="mn-it"><span class="lg-bn"><span class="lg-bnm">The dish</span><small>${partLabel({ qty: null, f: mn.f[0] })}</small></span><span class="lg-bs"><button type="button" data-mn-step="-1" data-i="0"${mn.f[0] === 0 ? ' disabled' : ''}>−</button><button type="button" data-mn-step="1" data-i="0">+</button></span><b>${fmtN(n.cal)}</b></div>`;
+      const fitBar = B ? (() => { const tot = Math.max(B.goal, B.eaten + n.cal), w = (v) => Math.max(0, v / tot * 100).toFixed(1), after = B.left - n.cal;
+        return `<div class="mn-fit"><div class="t"><span>Your day with this ${ML.toLowerCase()}</span><b class="${after < 0 ? 'over' : ''}">${after >= 0 ? fmtN(after) + ' kcal left' : fmtN(-after) + ' kcal over'}</b></div>
+          <div class="mn-bar"><i style="width:${w(B.eaten)}%;background:rgba(141,182,255,.55)"></i><i style="width:${w(n.cal)}%;background:${after < 0 ? '#FFB46B' : '#4ADE80'}"></i></div>
+          <div class="l"><span>Eaten ${fmtN(B.eaten)}</span><span>This ${fmtN(n.cal)}</span><span>Goal ${fmtN(B.goal)}</span></div></div>`; })() : '';
+      sh.innerHTML = `<div class="sheet-grab"></div><div class="mn-head"><button type="button" class="wo-back" data-mn-back aria-label="Back">‹</button><div style="flex:1;min-width:0"><div class="sheet-title">${escapeHtml(x.name)}</div><div class="sheet-sub">${mn.data.restaurant ? escapeHtml(mn.data.restaurant) + ' · ' : ''}estimated as the restaurant serves it</div></div></div>
+        <div class="mn-tiles four"><div><b>${fmtN(n.cal)}</b><span>kcal</span></div><div><b style="color:${MACRO_COLOR.protein}">${fmtN(n.protein)} g</b><span>protein</span></div><div><b style="color:${MACRO_COLOR.carbs}">${fmtN(n.carbs)} g</b><span>carbs</span></div><div><b style="color:${MACRO_COLOR.fat}">${fmtN(n.fat)} g</b><span>fat</span></div></div>
+        ${x.swap ? `<button type="button" class="mn-swap${mn.swap ? ' on' : ''}" data-mn-swap><i>${mn.swap ? LI('check') : ''}</i><span><b>${escapeHtml(x.swap.text)}</b><small>${fmtN(-x.swap.calories)} kcal less${x.swap.protein ? `, ${x.swap.protein > 0 ? '+' : ''}${x.swap.protein} g protein` : ''}</small></span></button>` : ''}
+        ${fitBar}<div class="mn-items">${parts}</div>
+        ${x.tip ? `<div class="mn-tip">${LI('bulb')}<span>${escapeHtml(x.tip)}</span></div>` : ''}
+        ${mealChips()}
+        <button type="button" class="mn-cta" data-mn-log>Log as ${ML.toLowerCase()} · ${fmtN(n.cal)} kcal</button>`;
+    }    chipInView(sh);
+  }
+  function chipInView(sh){   // keep the chosen meal in view
+    const row = sh.querySelector('.mn-meals'), on = row && row.querySelector('.on');
+    if(on) row.scrollLeft = Math.max(0, on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2);
+  }
+  async function menuRun(){
+    if(!(await ensureAiConsent())) return;
+    mn.step = 'reading'; mn.t0 = Date.now(); mn.data = null; mn.error = null; menuOpen();
+    const tick = () => { if(mn.step !== 'reading') return; renderMenu(); mn.tick = setTimeout(tick, 1000); }; tick();
+    try {
+      const r = await requestCalorieEstimate('', mn.photo, { mode: 'menu' });
+      if(mn.step !== 'reading') return;
+      mn.data = r; mn.step = 'list'; mn.sort = 'best'; renderMenu(); haptic(10);
+      const sh = document.querySelector('#menuSheet .mn-sheet'); if(sh) sh.scrollTop = 0;
+    } catch(e){
+      if(e.code === 'premium'){ mn.step = 'locked'; renderMenu(); return; }
+      mn.step = 'error'; mn.error = e.message; renderMenu();
+    }
+  }
+  document.getElementById('menuBtn').addEventListener('click', () => {
+    haptic(); mn.meal = currentFoodMeal() || mealForTime(new Date());
+    if(!isPremiumPlan()){ mn.step = 'locked'; menuOpen(); return; }
+    menuInput.click();
+  });
+  menuInput.addEventListener('change', async () => {
+    const file = menuInput.files && menuInput.files[0]; menuInput.value = '';
+    if(!file) return;
+    try { mn.photo = await resizeImageToJpeg(file, 1800); }   // menus need their small print
+    catch(e){ try { const u = await readFileAsDataUrl(file); mn.photo = { dataUrl: u, base64: u.split(',')[1], mediaType: file.type || 'image/jpeg' }; } catch(e2){ setAiStatus('Could not read that photo — try a different one.', 'error', 3000); return; } }
+    menuRun();
+  });
+  document.addEventListener('click', async (ev) => {
+    const el = document.getElementById('menuSheet'); if(!el || el.style.display !== 'flex') return;
+    if(ev.target === el || ev.target.closest('[data-mn-close]')){ menuClose(); return; }
+    if(ev.target.closest('[data-mn-premium]')){ menuClose(); openPremium('menu'); return; }
+    if(ev.target.closest('[data-mn-retake]')){ menuClose(); setTimeout(() => menuInput.click(), 280); return; }
+    const ml = ev.target.closest('[data-mn-meal]'); if(ml){ haptic(); mn.meal = ml.dataset.mnMeal; renderMenu(); return; }
+    const so = ev.target.closest('[data-mn-sort]'); if(so){ haptic(); mn.sort = so.dataset.mnSort; renderMenu(); return; }
+    const di = ev.target.closest('[data-mn-dish]'); if(di){ haptic(); mn.dish = mn.data.dishes[+di.dataset.mnDish]; mn.f = (mn.dish.items && mn.dish.items.length ? mn.dish.items : [0]).map(() => 1);
+      const B = mealBudget(selectedDate, mn.meal); mn.swap = !!(mn.dish.swap && B && menuFit(mn.dish, B).tag === 'swap'); mn.step = 'dish'; renderMenu();
+      const sh = document.querySelector('#menuSheet .mn-sheet'); if(sh) sh.scrollTop = 0; return; }
+    if(ev.target.closest('[data-mn-back]')){ haptic(); mn.step = 'list'; renderMenu(); return; }
+    if(ev.target.closest('[data-mn-swap]')){ haptic(); mn.swap = !mn.swap; renderMenu(); return; }
+    const stp = ev.target.closest('[data-mn-step]'); if(stp){ const i = +stp.dataset.i, it = mn.dish.items && mn.dish.items[i];
+      const p = { qty: it && typeof it.qty === 'number' && it.unit ? it.qty : null, unit: (it && it.unit) || '', f: mn.f[i] }; const f2 = partStep(p, +stp.dataset.mnStep);
+      if(f2 !== mn.f[i]){ haptic(6); mn.f[i] = f2; renderMenu(); } return; }
+    if(ev.target.closest('[data-mn-log]')){
+      const d = selectedDate, n = dishNow();
+      if(!entries[d]) entries[d] = blankEntry();
+      if(entries[d].mode === 'simple'){ mn.step = 'error'; mn.error = 'This day has a manual total — clear it first.'; renderMenu(); return; }
+      entries[d].mode = 'items'; entries[d].items = entries[d].items || [];
+      const name = mn.dish.name + (mn.swap && mn.dish.swap ? ` (${mn.dish.swap.text.replace(/\.$/, '')})` : '');
+      const added = Object.assign(itemFromNutri(name.slice(0, 90), n), { src: 'ai', via: 'menu', meal: mn.meal }, mn.data.restaurant ? { place: mn.data.restaurant } : {});
+      entries[d].items.push(added); haptic(12);
+      await persist(); menuClose(); renderAll(); renderFoodForm(); showAddToast(d, added);
     }
   });
 
@@ -11969,7 +12221,7 @@ function openPremium(reason){
   renderPremium();
   if(pwPlan() && pwPlan().id === 'free') pwLoadOffering();
   callApi('session').then((x) => {
-    sessionInfo = x; renderPlanLine(); renderPremium();
+    sessionInfo = x; renderPlanLine(); renderPremium(); renderAiState();
     if(x.plan && x.plan.id === 'free') pwLoadOffering();
   }).catch(() => {});
 }

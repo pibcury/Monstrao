@@ -1590,6 +1590,8 @@
   .bc-tag.learned{background:rgba(74,222,128,0.15);color:var(--deficit);}
   .bc-main small.bc-learn{color:#C9A24E;}
   .bc-wos{display:flex;flex-direction:column;gap:6px;}
+  .wo-missed{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:rgba(255,180,107,.10);border:1px solid rgba(255,180,107,.28);font:500 12.5px/1.4 'Inter',sans-serif;color:var(--ink);}
+  .wo-missed .li{flex:none;width:16px;height:16px;color:#FFB46B;margin-top:1px;}
   .bc-wo{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:11px;border:1px solid var(--rule);background:var(--surface-2);color:var(--ink);text-align:left;cursor:pointer;}
   .bc-wo:active{background:rgba(244,245,250,0.06);}
   .bc-wo-e{font-size:19px;line-height:1;width:22px;text-align:center;}
@@ -4494,7 +4496,7 @@ function renderBurnRingExtras(d){
   const has = hasBurned(e);
   const p = burnParts(d);
   tag.textContent = has ? burnSourceLabel(e, d) : (mode === 'apple' ? 'Apple Health' : 'Estimated');
-  if(p && !p.manual && logsWorkouts()){
+  if(p && !p.manual && chasesWorkouts()){
     const n = p.workouts.length;
     if(row) row.innerHTML = `<button class="burn-wo-btn${n ? ' has' : ''}" id="burnActBtn" type="button" aria-haspopup="dialog" aria-label="${n ? n + (n === 1 ? ' workout' : ' workouts') + ' logged. Add another' : 'Log a workout'}">${LI('dumbbell')}${n ? `<span>${n} workout${n === 1 ? '' : 's'}</span><i aria-hidden="true">＋</i>` : '<span>Log a workout</span>'}</button>`;
   } else if(row) row.innerHTML = '';
@@ -5027,7 +5029,7 @@ function burnPartSub(p, q){
     case 'living': return p.noHealth ? 'No Apple Health data for this day' : '';
     case 'steps': return p.health && typeof p.health.steps === 'number' ? `<span class="bc-stc">${fmtN(p.health.steps)} steps</span>${AH_SRC()}` : `${AH_SRC()} · no step count for this day`;
     case 'watch': case 'active': return AH_SRC();
-    case 'workouts': return p.workouts.length ? `${p.workouts.length} logged` : (p.legacyActivity ? `${DAY_ACTIVITY[p.legacyActivity].label} day (older activity tag)` : 'Nothing logged yet');
+    case 'workouts': return p.workouts.length ? `${p.workouts.length} logged` : (p.legacyActivity ? `${DAY_ACTIVITY[p.legacyActivity].label} day (older activity tag)` : watchMissed() ? `Only for workouts your ${p.path === 'watch' ? 'Apple Watch' : 'watch or ring'} missed` : 'Nothing logged yet');
     case 'digest': return p.digestion && p.digestion.how === 'none' ? 'Nothing eaten logged yet' : '';
   }
   return '';
@@ -5044,7 +5046,7 @@ function burnPartTip(p, q, path){
       return `<p><b>Active energy</b> is what your watch or ring records in Apple Health beyond resting. Some, like WHOOP, record only workouts; others, like Oura and Garmin, record all day, walking included.</p>
       <p>So walking is never counted twice, Fera takes the larger of your workouts (<b>${fmtN(W)} kcal</b>) and the watch’s all-day total minus your steps line (${fmtN(H)} − ${fmtN(sp)} = <b>${fmtN(Math.max(0, H - sp))} kcal</b>).</p><p>Change your setup in Profile → Daily burn.</p>`; }
     case 'watch': return `<p><b>Apple Watch activity</b> is the active energy your Apple Watch records all day. It already includes your walking and workouts, so nothing is added on top.</p><p>Your watch sends hundreds of small readings a day; Apple Health adds them up into one total, with no double counting between your watch and iPhone.</p>`;
-    case 'workouts': return `<p><b>Workouts</b>: each activity has an energy cost (MET) for light, moderate and all-out effort, from the <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10818145/" target="_blank" rel="noopener">2024 Compendium of Physical Activities</a>.</p><p>Calories = (MET − 1) × your weight in kg × hours, minus 1 because resting is already counted.${path === 'phone' ? ' For walks, runs and hikes, the steps your iPhone already counted are taken off, so they aren’t counted twice.' : ''} Tap a workout to change it.</p>`;
+    case 'workouts': return `<p><b>Workouts</b>: each activity has an energy cost (MET) for light, moderate and all-out effort, from the <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10818145/" target="_blank" rel="noopener">2024 Compendium of Physical Activities</a>.</p><p>Calories = (MET − 1) × your weight in kg × hours, minus 1 because resting is already counted.${phoneStepsCount(path) ? ' For walks, runs and hikes, the steps your iPhone already counted are taken off, so they aren’t counted twice.' : ''} Tap a workout to change it.</p>${path === 'watch' || path === 'wearable' ? `<p>Your ${path === 'watch' ? 'Apple Watch' : 'watch or ring'} already counts every workout it recorded. Add one here only when it didn’t: the battery ran out, you weren’t wearing it, or it didn’t sync. It’s added on top of Apple Health’s numbers.</p>` : ''}`;
     case 'living': return `<p><b>Everyday movement</b>: standing, walking around and chores, worked out as 10% of your resting burn${BURN_PATHS[path].apple ? ' (used on days Apple Health sent nothing)' : ''}.</p>`;
     case 'digest': { const dg = p.digestion;
       return `<p><b>Digestion</b>: your body spends energy digesting food, about 20–30% of protein calories, 5–10% of carbs and 0–3% of fat (<a href="https://doaj.org/article/0f4d3251105d438cb3e663a7fa912eb8" target="_blank" rel="noopener">Westerterp, 2004</a>).</p>
@@ -5219,7 +5221,7 @@ function renderBurnCard(){
       if(q.edited) tag += '<em class="bc-edited">edited</em>';
       const share = Math.round(Math.max(0, q.value) / ringTot * 100);
       html += `<div class="bcx-part" data-part="${q.key}"><div class="bc-row${editing ? ' editing' : ''}"><span class="bcx-ico" style="background:${info.color}22;color:${info.color}">${BURN_ICONS[q.key] || ''}</span>
-        <div class="bc-main"><b class="bc-name"><span class="bc-nl">${q.key === 'living' && p.noHealth ? 'Everyday movement' : info.label}${qTip(burnPartTip(p, q, path), info.label)}</span>${tag}</b>${(() => { const sub = burnPartSub(p, q); return sub ? `<small>${sub}</small>` : ''; })()}
+        <div class="bc-main"><b class="bc-name"><span class="bc-nl">${q.key === 'living' && p.noHealth ? 'Everyday movement' : q.key === 'workouts' && watchMissed() ? 'Added workouts' : info.label}${qTip(burnPartTip(p, q, path), info.label)}</span>${tag}</b>${(() => { const sub = burnPartSub(p, q); return sub ? `<small>${sub}</small>` : ''; })()}
           ${q.key === 'rest' && learnStatus().state !== 'learned' ? `<small class="bc-learn">${bmrStatusText().line}</small>` : ''}
           ${editing ? `<div class="bc-edit"><input type="number" inputmode="numeric" id="bcPartInput" value="${q.value}" aria-label="${info.label}, kcal"><span>kcal</span>
             <button class="btn-small btn-accent" data-bc="save" data-k="${q.key}" type="button">Save</button><button class="btn-small" data-bc="cancel" type="button">Cancel</button></div>` : ''}
@@ -5318,7 +5320,7 @@ let woDetectToken = 0;
 async function woDetect(){
   if(!woState || woState.step !== 2) return;
   const def = WORKOUT_BY_KEY[woState.type];
-  if(!(burnPath() === 'phone' && def && def.steps && woCanDetect())) return;
+  if(!(phoneStepsCount() && def && def.steps && woCanDetect())) return;
   if(!woState.end) woState.end = selectedDate === todayStr() ? currentHHMM() : '18:00';
   const w = woWindow(); if(!w) return;
   const token = ++woDetectToken;
@@ -5349,12 +5351,13 @@ function renderWorkoutSheet(){
     const groups = [...new Set(list.map(w => w.g))];
     inner = `<div class="sheet-title">Log a workout</div>
       <div class="sheet-sub">${isToday ? 'Today' : dayLabel(d)} · pick what you did</div>
+      ${watchMissed() ? `<div class="wo-missed">${LI(burnPath() === 'watch' ? 'watch' : 'heart')}<span>Only add workouts your ${burnPath() === 'watch' ? 'Apple Watch' : 'watch or ring'} didn’t record, for example when its battery ran out or you weren’t wearing it. Recorded ones already count.</span></div>` : ''}
       <input class="wo-search" id="woSearch" type="search" placeholder="Search — running, tennis, yoga…" value="${escapeHtml(woState.q)}" autocomplete="off">
       <div class="wo-groups">${groups.map(g => `<div class="wo-g">${g}</div><div class="wo-grid">${list.filter(w => w.g === g).map(w =>
         `<button class="wo-tile" type="button" data-wo-type="${w.k}"><span class="wo-e">${w.e}</span><span class="wo-n">${escapeHtml(w.n)}</span></button>`).join('')}</div>`).join('') || '<p class="wo-none">No match — try “Other workout”.</p>'}</div>`;
   } else {
     const def = WORKOUT_BY_KEY[woState.type];
-    const askPhone = burnPath() === 'phone' && !!def.steps;
+    const askPhone = phoneStepsCount() && !!def.steps;
     const canDetect = askPhone && woCanDetect();
     if(canDetect && !woState.end) woState.end = isToday ? currentHHMM() : '18:00';
     const det = woState.detect;
@@ -5421,7 +5424,7 @@ document.addEventListener('click', async (ev)=>{
     if(!entries[d]) entries[d] = blankEntry();
     const list = entries[d].workouts = entries[d].workouts || [];
     const wdef = WORKOUT_BY_KEY[woState.type];
-    const phoneQ = burnPath() === 'phone' && wdef && wdef.steps;
+    const phoneQ = phoneStepsCount() && wdef && wdef.steps;
     const det = woState.detect, measured = phoneQ && !woState.override && det && det.status === 'with' && woState.phone ? det.iphone : null;
     const extra = (w) => { if(woState.end && phoneQ && woCanDetect()) w.end = woState.end; if(measured != null) w.phoneSteps = measured; else delete w.phoneSteps; return w; };
     if(woState.id){ const w = list.find(x => x.id === woState.id); if(w){ w.type = woState.type; w.min = woState.min; w.int = woState.int; if(phoneQ){ if(woState.phone) delete w.phone; else w.phone = false; } extra(w); } }
@@ -6523,9 +6526,9 @@ function healthConnected(){ return !!(sessionInfo && sessionInfo.health && sessi
 //  total (burnSource 'manual'); days from before the switch keep their old WHOOP number ('kept').
 const BURN_PATHS = {
   wearable: { apple: true,  title: 'Apple Health + a wearable', short: 'Watch or ring (not Apple Watch)', ex: 'WHOOP, Oura, Garmin, Fitbit…',
-              parts: ['rest', 'steps', 'active', 'digest'], role: 'Nothing to do: Fera reads your steps and active energy from Apple Health.' },
+              parts: ['rest', 'steps', 'active', 'workouts', 'digest'], role: 'Nothing to do: Fera reads your steps and active energy from Apple Health. If your watch or ring missed a workout, add it on the Burn page.' },
   watch:    { apple: true,  title: 'Apple Health + Apple Watch', short: 'Apple Watch', ex: 'Records all-day movement and workouts',
-              parts: ['rest', 'watch', 'digest'], role: 'Nothing to do: Fera reads your Apple Watch activity from Apple Health.' },
+              parts: ['rest', 'watch', 'workouts', 'digest'], role: 'Nothing to do: Fera reads your Apple Watch activity from Apple Health. If your watch missed a workout, add it on the Burn page.' },
   phone:    { apple: true,  title: 'Apple Health, iPhone only', short: 'Just my iPhone', ex: 'No watch or ring',
               parts: ['rest', 'steps', 'workouts', 'digest'], role: 'Log your workouts on the Burn page; steps come from Apple Health.' },
   manual:   { apple: false, title: 'Without Apple Health', short: 'No Apple Health', ex: '',
@@ -6539,6 +6542,14 @@ function burnPath(){
 }
 function burnMode(){ return BURN_PATHS[burnPath()].apple ? 'apple' : 'calc'; }
 function logsWorkouts(){ return BURN_PATHS[burnPath()].parts.includes('workouts'); }
+// Dec 1: every setup can log workouts on the Burn page. Only the setups where Fera has no other record of
+// workouts (iPhone only, no Apple Health) are asked for them on Today; with a watch or ring, a logged
+// workout is the exception (battery, not worn), added on top of what Apple Health recorded.
+function chasesWorkouts(){ const p = burnPath(); return p === 'phone' || p === 'manual'; }
+function watchMissed(){ const p = burnPath(); return p === 'watch' || p === 'wearable'; }
+// the iPhone's steps go into the burn (iPhone only, and a watch or ring other than Apple Watch), so a walk
+// or run logged with the phone in a pocket is partly counted already
+function phoneStepsCount(path){ const p = path || burnPath(); return p === 'phone' || p === 'wearable'; }
 const BASE_MULT = 1.2;             // the classic sedentary multiplier (legacy activity-tag increments)
 const LIVING_MULT = 0.1;           // everyday movement on top of BMR, digestion counted separately
 const TEF = { protein: 0.25, carbs: 0.075, fat: 0.015, mixed: 0.10 };
@@ -6632,7 +6643,7 @@ function workoutKcal(w, path){
   // iPhone-only setup: the phone's steps already count part of a walk or run, so that part comes off,
   // unless the phone stayed aside (treadmill, gym) and saw none of those steps
   // (in the iPhone app Fera reads how many steps the iPhone actually counted during the workout)
-  if((path || burnPath()) === 'phone' && def.steps && w.phone !== false) stepOverlap = Math.min(gross, walkKcal(typeof w.phoneSteps === 'number' ? w.phoneSteps : def.steps[INT_IDX[w.int] ?? 1] * w.min));
+  if(phoneStepsCount(path) && def.steps && w.phone !== false) stepOverlap = Math.min(gross, walkKcal(typeof w.phoneSteps === 'number' ? w.phoneSteps : def.steps[INT_IDX[w.int] ?? 1] * w.min));
   return { kcal: Math.round(gross - stepOverlap), gross: Math.round(gross), stepOverlap: Math.round(stepOverlap), met };
 }
 function dayWorkouts(iso){ const e = entries[iso]; return (e && Array.isArray(e.workouts)) ? e.workouts : []; }

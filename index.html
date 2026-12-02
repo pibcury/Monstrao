@@ -6720,6 +6720,13 @@ function workoutKcal(w, path){
   return { kcal: Math.round(gross - stepOverlap), gross: Math.round(gross), stepOverlap: Math.round(stepOverlap), met };
 }
 function dayWorkouts(iso){ const e = entries[iso]; return (e && Array.isArray(e.workouts)) ? e.workouts : []; }
+// Every workout that day, for counting: the ones logged in Fera plus the ones Apple Health recorded
+// (Apple Watch, WHOOP, Oura, Garmin, apps). Watch and ring users only log what the watch missed, so
+// nothing is in both. kcal: Fera's estimate, or the device's figure (null when it gave none).
+function allWorkoutsOn(iso){
+  const h = healthData[iso], hk = h && Array.isArray(h.workouts) ? h.workouts.map((w) => ({ name: w.name || 'Workout', min: w.min || null, kcal: typeof w.kcal === 'number' ? Math.round(w.kcal) : null, d: iso, src: 'health' })) : [];
+  return dayWorkouts(iso).map((w) => ({ name: WORKOUT_BY_KEY[w.type] ? WORKOUT_BY_KEY[w.type].n : 'Workout', min: w.min || null, kcal: workoutKcal(w).kcal || null, d: iso, src: 'fera', w })).concat(hk);
+}
 // The activity level someone tags a day with (estimated burn only). Separate from the activity level
 // on the Goals page, which only sets targets.
 const DAY_ACTIVITY = {
@@ -8350,7 +8357,7 @@ function daySummaryData(d){
   const wMap = dailyWeightMap();
   let wNow = wMap[d] ? wMap[d].avg : null, wPrev = null, wPrevDay = null;
   if(wNow != null){ const prior = Object.keys(wMap).filter(x => x < d).sort(); if(prior.length){ wPrevDay = prior[prior.length - 1]; wPrev = wMap[wPrevDay].avg; } }
-  return { d, e, t, cal, burn, net: n, goalNet, items, incomplete, macros, health: h, workouts: dayWorkouts(d), wNow, wPrev, wPrevDay,
+  return { d, e, t, cal, burn, net: n, goalNet, items, incomplete, macros, health: h, workouts: allWorkoutsOn(d), wNow, wPrev, wPrevDay,
     streak: computeStreak(allLoggedDates()), parts: burnParts(d), meals: dayMeals(e), weight: recapWeight(d) };
 }
 // Which meal an item belongs to: the one it was tagged with, or the one its time falls in.
@@ -8415,7 +8422,8 @@ function daySummaryInsights(x){
     if(x.health.steps >= 10000) good.push(`${fmtN(x.health.steps)} steps — great movement.`);
     else if(x.health.steps < 4000 && burnPath() !== 'watch') watch.push(`Only ${fmtN(x.health.steps)} steps — a walk today helps.`);
   }
-  if(x.workouts.length) good.push(`${x.workouts.length} workout${x.workouts.length > 1 ? 's' : ''} logged (+${fmtN(x.workouts.reduce((s, w) => s + workoutKcal(w).kcal, 0))} kcal).`);
+  if(x.workouts.length){ const kc = x.workouts.reduce((s, w) => s + (w.kcal || 0), 0), names = [...new Set(x.workouts.map((w) => w.name.toLowerCase()))].slice(0, 2).join(' and ');
+    good.push(`${x.workouts.length} workout${x.workouts.length > 1 ? 's' : ''} (${names})${kc ? `, ${fmtN(kc)} kcal` : ''}.`); }
   if(x.meals && x.cal && !x.incomplete){
     const sn = x.meals.by.snacks;
     if(sn && sn.cal / x.cal >= 0.2) watch.push(`Snacks were ${Math.round(sn.cal / x.cal * 100)}% of the day (${fmtN(sn.cal)} kcal).`);
@@ -13383,7 +13391,7 @@ function insDays(n, endOffset){
     let parts = null; try { const bp = burnParts(d); if(bp && !bp.manual) parts = bp.parts; } catch(err){}
     const items = e && e.mode === 'items' ? (e.items || []) : [];
     out.push({ d, dow: parseISO(d).getDay(), cal, burn, net: burn != null ? cal - burn : null, plan: t ? t.calorieTarget - t.burnTarget : null, t, meals: dayMeals(e), mac, parts,
-      steps: (healthFor(d) || {}).steps, wo: dayWorkouts(d), items });
+      steps: (healthFor(d) || {}).steps, wo: allWorkoutsOn(d), items });
   }
   return out;
 }
@@ -13468,8 +13476,8 @@ function insightsData(N){
     B.weSteps = insAvg(st.filter((x) => x.dow === 0 || x.dow === 6).map((x) => x.steps)); B.wdSteps = insAvg(st.filter((x) => x.dow >= 1 && x.dow <= 5).map((x) => x.steps));
     B.stepGoal = 8000; let r = 0, prevD = null; B.stepRun = 0;
     st.forEach((x) => { r = x.steps >= B.stepGoal && prevD && wtDiff(x.d, prevD) === 1 && r ? r + 1 : x.steps >= B.stepGoal ? 1 : 0; B.stepRun = Math.max(B.stepRun, r); prevD = x.d; });
-    const kc = wos.map((w) => workoutKcal(w)).filter((v) => v != null);
-    B.woAvg = insAvg(kc); const ty = {}; wos.forEach((w) => { const n = WORKOUT_BY_KEY[w.type] ? WORKOUT_BY_KEY[w.type].n : null; if(n) ty[n] = (ty[n] || 0) + 1; });
+    const kc = wos.map((w) => w.kcal).filter((v) => v > 0);
+    B.woAvg = insAvg(kc); const ty = {}; wos.forEach((w) => { if(w.name && w.name !== 'Workout') ty[w.name] = (ty[w.name] || 0) + 1; });
     B.woTop = Object.entries(ty).sort((a, b) => b[1] - a[1]).map((e) => e[0])[0] || null;
   }
   // highlights and lowlights
@@ -13483,7 +13491,7 @@ function insightsData(N){
   const tgtP = (x) => x.t && userGoals.trackProtein !== false ? macroTarget('protein', x.t) : null;
   D.tgtP = tgtP;
   const pDays = cur.filter((x) => x.mac.p != null && tgtP(x));
-  const wos = []; cur.forEach((x) => x.wo.forEach((w) => { const k = workoutKcal(w, burnPath()); if(k && k.kcal) wos.push({ d: x.d, w, kcal: k.kcal }); }));
+  const wos = []; cur.forEach((x) => x.wo.forEach((w) => { const k = w.w ? workoutKcal(w.w, burnPath()).kcal : w.kcal; if(k) wos.push({ d: x.d, w, kcal: k }); }));
   const byKcal = (a) => a.slice().sort((p, q) => q - p);
   D.hl = {
     best: withNet[0], worst: withNet[withNet.length - 1], streak: best, offStreak: worstRun,
@@ -13513,9 +13521,9 @@ function insightsData(N){
     // movement
     H.tenK = cur.filter((x) => x.steps >= 10000).length;
     H.lowBurn = cur.filter((x) => x.burn != null).sort((a, b) => a.burn - b.burn)[0];
-    const woWeeks = {}; for(let d = from; d <= end; d = wtAddDays(d, 1)){ const n = dayWorkouts(d).length; if(n){ const k = weekStartISO(d); woWeeks[k] = (woWeeks[k] || 0) + n; } }
+    const woWeeks = {}; for(let d = from; d <= end; d = wtAddDays(d, 1)){ const n = allWorkoutsOn(d).length; if(n){ const k = weekStartISO(d); woWeeks[k] = (woWeeks[k] || 0) + n; } }
     H.woWeek = Object.entries(woWeeks).sort((a, b) => b[1] - a[1])[0];
-    let gap = 0, gapMax = 0, gapEnd = null; for(let d = from; d <= end; d = wtAddDays(d, 1)){ if(dayWorkouts(d).length) gap = 0; else { gap++; if(gap > gapMax){ gapMax = gap; gapEnd = d; } } }
+    let gap = 0, gapMax = 0, gapEnd = null; for(let d = from; d <= end; d = wtAddDays(d, 1)){ if(allWorkoutsOn(d).length) gap = 0; else { gap++; if(gap > gapMax){ gapMax = gap; gapEnd = d; } } }
     H.noWo = gapMax >= 4 && wos.length ? { days: gapMax, end: gapEnd } : null;
     // weekends, eating times, the single biggest food, logging run
     const we = cur.filter((x) => x.dow === 0 || x.dow === 6), weJ = we.filter((x) => insOnPlan(x) != null);
@@ -13633,7 +13641,7 @@ function insightsHTML(N, opts){
     if(B.weSteps != null && B.wdSteps != null) t.push(tile('Weekend steps', fmtN(B.weSteps), `vs. ${fmtN(B.wdSteps)} on weekdays`));
     if(B.stepRun >= 2) t.push(tile('Best step streak', `${B.stepRun}<i> days</i>`, `${fmtN(B.stepGoal)}+ steps in a row`));
     t.push(tile('Workouts', `${B.workouts}`, `${(B.workouts / (N / 7)).toFixed(1)} a week`));
-    if(B.workouts) t.push(tile('Per workout', `${fmtN(B.woAvg)}<i> kcal</i>`, B.woTop ? `mostly ${B.woTop.toLowerCase()}` : ''));
+    if(B.workouts && B.woAvg != null) t.push(tile('Per workout', `${fmtN(B.woAvg)}<i> kcal</i>`, B.woTop ? `mostly ${B.woTop.toLowerCase()}` : ''));
     else if(B.moveAvg) t.push(tile('Movement', `${fmtN(B.moveAvg)}<i> kcal</i>`, 'a day from steps'));
     if(B.most) t.push(tile('Most active', day3(B.most), `${fmtN(B.most.burn)} kcal`));
     if(B.least) t.push(tile('Least active', day3(B.least), `${fmtN(B.least.burn)} kcal`));
@@ -13660,7 +13668,7 @@ function insightsHTML(N, opts){
   if(H.steps) good.push(['steps', 'Most steps', insDl(H.steps.d), fmtN(H.steps.steps)]);
   if(H.tenK) good.push(['shoe', '10,000-step days', '', `${H.tenK}`]);
   if(H.burnDay) good.push(['flame', 'Biggest burn', insDl(H.burnDay.d), `${fmtN(H.burnDay.burn)} kcal`]);
-  if(H.workout) good.push(['dumbbell', 'Biggest workout', `${WORKOUT_BY_KEY[H.workout.w.type] ? WORKOUT_BY_KEY[H.workout.w.type].n : 'Workout'} · ${insDl(H.workout.d)}`, `${fmtN(H.workout.kcal)} kcal`]);
+  if(H.workout) good.push(['dumbbell', 'Biggest workout', `${H.workout.w.name} · ${insDl(H.workout.d)}`, `${fmtN(H.workout.kcal)} kcal`]);
   if(H.woWeek && H.woWeek[1] >= 2) good.push(['bolt', 'Most workouts in a week', `week of ${insDl(H.woWeek[0])}`, `${H.woWeek[1]}`]);
   if(H.weOf && H.weOn) good.push(['spark', 'Weekend days on plan', '', `${pct(H.weOn, H.weOf)}`]);
   if(H.snackFree >= 2) good.push(['amsnack', 'Snack-free days', '', `${H.snackFree}`]);
@@ -13890,8 +13898,7 @@ function weekBits(){
         head: `${dname(md)}, ${b(fmtN(mx) + ' steps')}`, sub: since >= 30 ? `Your most in ${since >= 60 ? Math.round(since / 30) + ' months' : since + ' days'}` : `${Math.round((mx / u - 1) * 100)}% above your usual day`, viz: bars(st, md), day: md });
     }
   }
-  const woOf = (d) => { const h = healthFor(d) || {}; const hk = Array.isArray(h.workouts) ? h.workouts.map((w) => ({ name: w.name, min: w.min, kcal: w.kcal || 0, d })) : [];
-    return dayWorkouts(d).map((w) => ({ name: WORKOUT_BY_KEY[w.type] ? WORKOUT_BY_KEY[w.type].n : 'Workout', min: w.min, kcal: workoutKcal(w).kcal || 0, d })).concat(hk); };
+  const woOf = (d) => allWorkoutsOn(d).map((w) => Object.assign({}, w, { kcal: w.kcal || 0 }));
   const wo7 = cal7.map(woOf), n7 = wo7.reduce((s, a) => s + a.length, 0);
   let nPrev = 0; for(let i = 7; i < 28; i++) nPrev += woOf(wtAddDays(end, -i)).length;
   const uW = nPrev / 3, usualWo = uW < 0.5 ? 'None in the three weeks before' : `Usually ${Math.round(uW)} a week`, wst = wo7.map((a) => (a.length ? 'y' : ''));

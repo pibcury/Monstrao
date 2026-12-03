@@ -12745,7 +12745,11 @@ function calibrate(){
   });
   const avg = burns.length ? burns.reduce((s, x) => s + x, 0) / burns.length : null;
   const tdeeFrom = Math.round(t.tdee);
-  const tdeeTo = ready && avg != null ? Math.max(tdeeFrom - CAL_STEP_DAY, Math.min(tdeeFrom + CAL_STEP_DAY, Math.round(avg / 10) * 10)) : tdeeFrom;
+  // the 100 kcal step counts from where the day started: a second update today (the switch to the
+  // trend-line method) can't add another step on top of this morning's
+  const C0 = calState(), same = C0.seen === todayStr() && C0.log[0] && C0.log[0].d === todayStr() ? C0.log[0] : null;
+  const stepFrom = same ? tdeeFrom - (same.target[1] - same.target[0]) : tdeeFrom;
+  const tdeeTo = ready && avg != null ? Math.max(stepFrom - CAL_STEP_DAY, Math.min(stepFrom + CAL_STEP_DAY, Math.round(avg / 10) * 10)) : tdeeFrom;
   const sign = userGoals.weightGoal === 'lose' ? -1 : userGoals.weightGoal === 'gain' ? 1 : 0;
   let targetTo = Math.round(tdeeTo + sign * t.dailyDelta);
   if(sign < 0 && targetTo < t.floor) targetTo = t.floor;

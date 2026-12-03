@@ -9149,7 +9149,8 @@ function placeMealRow(){
   else if(shown('scanResult')) before = document.querySelector('#scanResult .lg-actions');
   // foods from the log, offered while typing: one tap adds them, so the meal goes right above the list
   else if([...document.querySelectorAll('#aiSugg.on, #manSugg.on')].some((e) => e.getClientRects().length)) before = [...document.querySelectorAll('#aiSugg.on, #manSugg.on')].find((e) => e.getClientRects().length);
-  else if(shown('manualInputView') && (document.getElementById('itemDesc').value.trim() || [...document.querySelectorAll('#manualNutri input')].some((i) => i.value))) before = document.getElementById('addItemBtn');
+  // manual entry is its own form: the meal sits above its Add button from the start
+  else if(shown('manualInputView')) before = document.getElementById('addItemBtn');
   if(before){ if(row.nextElementSibling !== before) before.parentNode.insertBefore(row, before); row.classList.remove('off'); }
   else row.classList.add('off');
 }

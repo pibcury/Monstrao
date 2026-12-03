@@ -6829,12 +6829,15 @@ function estimatedBurn(iso){ const p = burnParts(iso); return p ? p.calc : null;
 // weigh-in on the first and the last of them. As days pile up the window grows to 28, which stays the
 // window from then on; Fera always uses the longest stretch (7 to 28 days, ending yesterday) that has
 // good data. Rules for a window of N days: complete days ≥ max(7, 85% of N); weigh-ins ≥ max(2, N/4),
-// with one in the first N/7 days and one in the last N/7 days. The adjustment is shrunk toward zero
-// while evidence is thin (good / (good + 7)) and capped at ±15% of the formula.
+// with one near each end: in the first and last N/7 days while the window is under 2 weeks, in the first
+// and last third from 2 weeks on. The scale's move is the trend line through every weigh-in in the window
+// (least squares), so one heavy or light morning barely moves it. The adjustment is shrunk toward zero
+// while evidence is thin (good / (good + 7)) and capped at ±15% of the formula. Once learned, the resting
+// burn moves at most REST_STEP_DAY a day toward it (Dec 3: one weigh-in leaving the window had swung it 360).
 const LEARN_MIN_DAYS = 7, LEARN_MAX_DAYS = 28, LEARN_GOOD_SHARE = 0.85, LEARN_CAP = 0.15;
 const LEARN_WINDOW = LEARN_MAX_DAYS;   // older name, still used by a few labels
 function learnDayList(n, back){ const out = []; for(let i = n + back; i >= 1 + back; i--){ const d = new Date(); d.setDate(d.getDate() - i); out.push(toISO(d)); } return out; }
-function learnWindowRule(N){ const edge = Math.ceil(N / 7); return { good: Math.max(LEARN_MIN_DAYS, Math.ceil(N * LEARN_GOOD_SHARE)), weigh: Math.max(2, Math.ceil(N / 4)), edge }; }
+function learnWindowRule(N){ const edge = N >= 14 ? Math.ceil(N / 3) : Math.ceil(N / 7); return { good: Math.max(LEARN_MIN_DAYS, Math.ceil(N * LEARN_GOOD_SHARE)), weigh: Math.max(2, Math.ceil(N / 4)), edge }; }
 let learnMemo = { key: '', val: null }, learnAheadMemo = {};
 function learnKey(back){ return todayStr() + '|' + back + '|' + Object.keys(entries).length + '|' + JSON.stringify(userGoals.custom || {}) + '|' + Object.keys(allWeights()).length + '|' + (userProfile.burnPath || '') + '|' + Object.keys(healthData).length + '|' + learnTick; }
 let learnTick = 0;   // bumped by persist() so edits to a day are seen
@@ -6891,16 +6894,12 @@ function learnAnalysis(back = 0, assume = null){
   let run = 0; for(let i = all.length - 1; i >= 0 && goodSet.has(all[i]); i--) run++;
   r.run = run;
   if(pick){
-    // what the scale did, the way the Weight page measures it: the average of the weigh-ins in the first
-    // stretch of the window against the average in the last stretch (a week each in a 3–4 week window),
-    // divided by the days between their middles
+    // what the scale did: the trend line through every weigh-in in the window (least squares, one point a
+    // day: that day's average), in lb a day
     const pts = pick.wdays.map(d => [(parseISO(d) - parseISO(pick.days[0])) / 86400000, lb(d)]);
-    const g = Math.max(learnWindowRule(pick.N).edge, Math.min(7, Math.floor(pick.N / 3)));
-    const A = pts.filter(([x]) => x < g), B = pts.filter(([x]) => x >= pick.N - g);
-    const mean = (q, i) => q.reduce((s, p) => s + p[i], 0) / q.length;
-    const ax = mean(A, 0), ay = mean(A, 1), bx = mean(B, 0), by = mean(B, 1);
-    const slope = bx > ax ? (by - ay) / (bx - ax) : 0;
-    const mx = (ax + bx) / 2, my = (ay + by) / 2;
+    const mx = pts.reduce((s, p) => s + p[0], 0) / pts.length, my = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+    const sxx = pts.reduce((s, p) => s + (p[0] - mx) ** 2, 0);
+    const slope = sxx > 0 ? pts.reduce((s, p) => s + (p[0] - mx) * (p[1] - my), 0) / sxx : 0;
     const observed = slope * 3500;
     const goodDays = pick.days.filter(d => goodSet.has(d));
     const predicted = goodDays.reduce((s, d) => { const bp = burnParts(d, base); return s + ((consumedTotal(entries[d]) || 0) - (bp.manual ? bp.total : bp.calc)); }, 0) / goodDays.length;
@@ -6909,7 +6908,7 @@ function learnAnalysis(back = 0, assume = null){
     const cap = base * LEARN_CAP;
     Object.assign(r, { ready: true, adj: Math.round(Math.max(-cap, Math.min(cap, shrunk)) / 10) * 10, capped: Math.abs(shrunk) > cap,
       slope, observed, predicted, fit: { mx, my }, end: pick.days[pick.days.length - 1],
-      groups: { g, from: { d: pick.days[0], to: pick.days[g - 1], lb: ay }, upto: { d: pick.days[pick.N - g], to: pick.days[pick.N - 1], lb: by } } });
+      trendEnds: { from: { d: pick.days[0], lb: my + slope * (0 - mx) }, to: { d: pick.days[pick.N - 1], lb: my + slope * (pick.N - 1 - mx) } } });
   }
   if(back === 0 && !assume) learnMemo = { key, val: r };
   if(assume){ if(Object.keys(learnAheadMemo).length > 20) learnAheadMemo = {}; learnAheadMemo[key] = r; }
@@ -12700,6 +12699,7 @@ function openWeighIn(){
 // so far (baselineTdee).
 const CAL_STEP_DAY = 100, CAL_BASE_MULT = 1.4, CAL_MIN_DAYS = LEARN_MIN_DAYS, CAL_WINDOW = LEARN_MAX_DAYS;
 const CAL_STEP_MAX = CAL_STEP_DAY;
+const REST_STEP_DAY = 30, LEARN_V = 2;   // resting moves ≤ 30 kcal a day once learned; v2 = the trend-line method (Dec 3)
 function calState(){ const p = userGoals.plan || {}; return { auto: true, tdee: typeof p.tdee === 'number' ? p.tdee : null, log: Array.isArray(p.log) ? p.log : [], seen: p.seen || null, at: p.at || null }; }
 function calTdee(){ const C = calState(); return learnEver() && C.tdee != null ? C.tdee : null; }
 function weekStartISO(iso){ const d = parseISO(iso); const k = (d.getDay() + 6) % 7; d.setDate(d.getDate() - k); return toISO(d); }
@@ -12730,7 +12730,9 @@ function calibrate(){
   const restFrom = Math.round(base + bmrAdj());
   const a = learnAnalysis(0);
   const ready = !!(a && a.ready);
-  const adjTo = ready ? a.adj : bmrAdj();
+  // first learn, or the first update with the trend-line method: straight to it; after that ≤ 30 kcal a day
+  const jump = L.status !== 'learned' || L.v !== LEARN_V;
+  const adjFrom = bmrAdj(), adjTo = !ready ? adjFrom : jump ? a.adj : Math.max(adjFrom - REST_STEP_DAY, Math.min(adjFrom + REST_STEP_DAY, a.adj));
   const restTo = Math.round(base + adjTo);
   // the average daily burn over the learning window, with the new resting burn
   const def = BURN_PATHS[burnPath()];
@@ -12750,7 +12752,7 @@ function calibrate(){
   const slope = ready ? a.slope * 7 : null;           // lb/week
   return {
     day: todayStr(), week: todayStr(), ready, days: burns.length, need: LEARN_MIN_DAYS, window: a ? a.window : 0, logged: a ? a.good : 0, weighIns: a ? a.weighIns : 0,
-    restReady: ready, rest: { from: restFrom, to: restTo }, adj: { from: bmrAdj(), to: adjTo },
+    restReady: ready, rest: { from: restFrom, to: restTo, aim: ready ? Math.round(base + a.adj) : restTo }, adj: { from: adjFrom, to: adjTo }, restStepped: ready && adjTo !== a.adj,
     avg: avg == null ? null : Math.round(avg), capped: ready && avg != null && Math.abs(avg - tdeeFrom) > CAL_STEP_DAY,
     tdee: { from: tdeeFrom, to: tdeeTo }, target: { from: t.calc.calorie, to: targetTo }, custom: !!t.custom.calorie, floored: sign < 0 && targetTo === t.floor,
     slope, planRate: sign * t.rate, a, first: L.status !== 'learned'
@@ -12760,15 +12762,19 @@ function calibrate(){
 function calPending(){
   const c = calibrate();
   if(!c || !c.ready) return null;
-  if(calState().seen === c.day) return null;
+  // already updated today: again only for the one switch to the trend-line method
+  if(calState().seen === c.day && (userProfile.bmrLearn || {}).v === LEARN_V) return null;
   return c;
 }
 async function calApply(c){
   const C = calState();
   const L = userProfile.bmrLearn || {};
   const moved = Math.abs(c.rest.to - c.rest.from) >= 10 || Math.abs(c.target.to - c.target.from) >= 10 || L.status !== 'learned';
-  userProfile.bmrLearn = Object.assign({}, L, { on: true, adj: c.adj.to, status: 'learned', asOf: todayStr(), window: c.window, slope: Math.round(c.a.slope * 7 * 100) / 100, predicted: Math.round(c.a.predicted), since: L.since || (L.status === 'learned' ? null : todayStr()) });
-  const log = moved ? [{ d: todayStr(), how: 'auto', rest: [c.rest.from, c.rest.to], target: [c.target.from, c.target.to], avg: c.avg, n: c.window }].concat(C.log).slice(0, 60) : C.log;
+  userProfile.bmrLearn = Object.assign({}, L, { on: true, v: LEARN_V, adj: c.adj.to, aim: c.a.adj, status: 'learned', asOf: todayStr(), window: c.window, slope: Math.round(c.a.slope * 7 * 100) / 100, predicted: Math.round(c.a.predicted), since: L.since || (L.status === 'learned' ? null : todayStr()) });
+  // a second update on the same day (the switch to the trend-line method) folds into that day's line
+  const same = C.log[0] && C.log[0].d === todayStr() ? C.log[0] : null;
+  const row = { d: todayStr(), how: 'auto', rest: [same ? same.rest[0] : c.rest.from, c.rest.to], target: [same ? same.target[0] : c.target.from, c.target.to], avg: c.avg, n: c.window };
+  const log = moved || same ? [row].concat(same ? C.log.slice(1) : C.log).slice(0, 60) : C.log;
   userGoals.plan = Object.assign({}, userGoals.plan || {}, { tdee: c.tdee.to, at: todayStr(), seen: c.day, log });
   delete userGoals.plan.auto;
   await persistProfile();
@@ -13127,6 +13133,7 @@ function renderLearnPage(){
   h += `<div class="pw-card lp-card"><div class="lp-k"><span class="lp-kt">Resting burn · BMR${qTip(`<p>Your <b>resting burn</b> (BMR) is what your body uses doing nothing at all: breathing, heart, keeping warm. It’s most of what you burn in a day.</p><p>Fera starts from the Mifflin-St Jeor formula (your weight, height, age and sex), then corrects it with what your food log and the scale show. The bar is where you sit against the formula: Fera allows up to 15% either way.</p>`, 'resting burn')}</span></div>
     <div class="lp-big">${fmtN(now)}<span>kcal a day</span></div>
     <div class="bl-sub">${ever && adj ? `<b class="${adj >= 0 ? 'up' : 'down'}">${blSigned(adj)} kcal</b> vs the formula’s ${fmtN(Math.round(base))} · ${blSigned(pct * 100, 1)}%` : ever ? 'Your scale agrees with the formula.' : 'The formula, from your weight, height, age and sex. Fera corrects it once it has learned.'}</div>
+    ${ever && typeof (userProfile.bmrLearn || {}).aim === 'number' && userProfile.bmrLearn.aim !== adj ? `<div class="bl-sub lp-aim">Heading to ${fmtN(Math.round(base + userProfile.bmrLearn.aim))}, at most ${REST_STEP_DAY} kcal a day</div>` : ''}
     <div class="bl-scale" aria-hidden="true">
       <div class="bl-track"><i class="bl-fill" style="left:${Math.min(50, pos)}%;width:${Math.abs(pos - 50)}%"></i><i class="bl-mid"></i><i class="bl-dot${ever ? ' on' : ''}" style="left:${pos}%"></i></div>
       <div class="bl-ticks"><span>−15%</span><span>Formula</span><span>+15%</span></div>
@@ -13152,11 +13159,11 @@ function renderLearnPage(){
     const fw = a.firstW, lw = a.lastW;
     const fact = (v, of, label, ok, need) => `<div class="${ok ? 'ok' : ''}"><b>${v}${of != null ? `<i> of ${of}</i>` : ''}</b><small>${label}${need != null ? `<br><span class="lp-need">${need} needed</span>` : ''}</small></div>`;
     const startOk = a.days.slice(0, R.edge).some(d => d.lb != null), endOk = a.days.slice(-R.edge).some(d => d.lb != null);
-    const wline = a.ready && a.groups ? `<div class="lp-wline"><span>${a.groups.g > 1 ? `Avg ${blDate(a.groups.from.d)}–${blDate(a.groups.from.to)}` : blDate(a.groups.from.d)} <b>${blW(a.groups.from.lb).toFixed(1)}</b></span><i></i><span>${a.groups.g > 1 ? `Avg ${blDate(a.groups.upto.d)}–${blDate(a.groups.upto.to)}` : blDate(a.groups.upto.to)} <b>${blW(a.groups.upto.lb).toFixed(1)}</b> ${u}</span></div>`
+    const wline = a.ready && a.trendEnds ? `<div class="lp-wline"><span>Trend ${blDate(a.trendEnds.from.d)} <b>${blW(a.trendEnds.from.lb).toFixed(1)}</b></span><i></i><span>${blDate(a.trendEnds.to.d)} <b>${blW(a.trendEnds.to.lb).toFixed(1)}</b> ${u}</span></div>`
         : fw && lw && fw.d !== lw.d ? `<div class="lp-wline"><span>${blDate(fw.d)} <b>${blW(fw.lb).toFixed(1)}</b></span><i></i><span>${blDate(lw.d)} <b>${blW(lw.lb).toFixed(1)}</b> ${u}</span></div>` : '';
     const reading = a.ready ? (() => { const exp = blW(a.predicted * 7 / 3500), got = blW(a.slope * 7);
         return `<p>From what you ate and burned, the formula expected <b>${blSigned(exp, 1)} ${u}</b> a week. Your scale moved <b>${blSigned(got, 1)} ${u}</b> a week. ${a.adj === 0 ? 'They match, so the formula fits you.' : `So your body burns about <b>${fmtN(Math.abs(a.adj))} kcal a day ${a.adj > 0 ? 'more' : 'less'}</b> than the formula says${a.capped ? ' (capped at 15%)' : ''}.`}</p>`; })() : '';
-    const learnTip = `${wline ? wline.replace('class="lp-wline"', 'class="lp-wline in-tip"') : ''}${reading}<p>Fera uses the longest stretch, from ${LEARN_MIN_DAYS} up to ${LEARN_MAX_DAYS} days, where most days are fully logged and there’s a weigh-in near the start and the end. A fully logged day has all its food in Fera. The scale’s move compares the average weigh-in of the first and last week.</p>`;
+    const learnTip = `${wline ? wline.replace('class="lp-wline"', 'class="lp-wline in-tip"') : ''}${reading}<p>Fera uses the longest stretch, from ${LEARN_MIN_DAYS} up to ${LEARN_MAX_DAYS} days, where most days are fully logged and there are weigh-ins spread through it, with one near the start and one near the end. A fully logged day has all its food in Fera. The scale’s move is the trend line through all your weigh-ins, so one heavy or light morning barely moves it. Once learned, your resting burn moves at most ${REST_STEP_DAY} kcal a day toward what Fera finds.</p>`;
     h += `<div class="pw-card lp-card"><div class="lp-k"><span class="lp-kt">Learning from the last ${a.window} days${qTip(learnTip, 'how Fera learns')}</span><span class="lp-dates">${blDate(a.days[0].d)} – ${blDate(a.days[a.days.length - 1].d)}</span></div>
       <div class="lp-facts3">
         ${fact(a.good, a.window, 'days fully logged', a.good >= R.good, R.good)}

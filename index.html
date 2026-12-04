@@ -1053,7 +1053,8 @@
   .bm-radio{width:18px;height:18px;border-radius:50%;border:2px solid var(--rule);flex-shrink:0;box-sizing:border-box;}
   .bm-opt2.active .bm-radio{border:5px solid var(--accent);}
   /* Burn card: base + active */
-  /* Burn page: the total inside a ring of its parts, then each part with its icon and its share of the day */
+  /* Burn page: the total inside a ring of its parts, then each part with its icon, its number (no "kcal": the ring
+     says it) and its share of the day under it */
   .bcx-hero{position:relative;width:min(216px,60vw);aspect-ratio:1;margin:4px auto 8px;}
   .bcx-hero svg{width:100%;height:100%;transform:rotate(-90deg);display:block;}
   .bcx-hero.dim svg{opacity:.4;}
@@ -1071,16 +1072,18 @@
   .bcx-part .bc-main b{font-size:15px;}
   .bc-stc{display:block;margin-bottom:2px;}
   .bc-name{display:block;} .bc-nl{display:inline;} .bc-name .qm{margin-left:5px;vertical-align:1px;}
-  .bc-name > .lpill{display:flex;width:max-content;margin:6px 0 0;} .bc-name > em{margin-left:6px;}   /* the Learned pill on its own line, so its tap area never covers the ? */
+  .bc-name > .lpill{margin:0 0 0 8px;vertical-align:1px;} .bc-name > em{margin-left:6px;}
+  /* the pill sits right after the ?: each answers to 44pt in height, but the ? reaches right only into the gap
+     and the pill only over its own width, so neither covers the other */
+  .bc-name .qm::after{left:-13px;width:calc(100% + 21px);transform:translateY(-50%);}
+  .bc-name > .lpill.mini::after{left:0;width:100%;top:50%;height:44px;transform:translateY(-50%);}
   .bcx-part .bc-main small{font-size:12.5px;line-height:1.38;}
   .bcx-part .bc-num{font-size:17px;margin-top:4px;}
   .bcx-part .bc-pen{margin:-1px -4px 0 0;}
-  .bcx-share{display:flex;align-items:center;gap:10px;margin:10px 0 0 46px;}
-  .bcx-share div{flex:1;height:5px;border-radius:3px;background:rgba(244,245,250,.06);overflow:hidden;}
-  .bcx-share i{display:block;height:100%;border-radius:3px;}
-  .bcx-share small{font-size:11.5px;font-weight:600;color:var(--muted);min-width:30px;text-align:right;font-variant-numeric:tabular-nums;}
+  .bcx-n{display:flex;flex-direction:column;align-items:flex-end;flex-shrink:0;}
+  .bcx-pct{display:inline-flex;align-items:center;gap:5px;margin-top:3px;font-size:12px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums;}
+  .bcx-pct i{width:6px;height:6px;border-radius:50%;}
   .bcx-part .bc-extra{padding:10px 0 0 46px;margin:0;}
-  .bcx-part .bc-row.editing + .bcx-share{display:none;}
   .bc-top{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin:2px 0 10px;}
   .bc-when{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;}
   .bc-src{font-size:13px;color:var(--ink);margin-top:3px;font-weight:600;}
@@ -5210,7 +5213,7 @@ const AH_SRC = () => `<span class="bc-ah">${AH_ICON}Apple Health</span>`;
 // How it's worked out lives behind the "?" next to the name (burnPartTip).
 function burnPartSub(p, q){
   switch(q.key){
-    case 'rest': return p.isToday ? `${Math.round(p.frac * 100)}% of the day` : '';
+    case 'rest': return p.isToday ? `${Math.min(24, Math.floor(p.frac * 24))} of 24 hours so far` : '';
     case 'living': return p.noHealth ? 'No Apple Health data for this day' : '';
     case 'steps': return p.health && typeof p.health.steps === 'number' ? `<span class="bc-stc">${fmtN(p.health.steps)} steps</span>${AH_SRC()}` : `${AH_SRC()} · no step count for this day`;
     case 'watch': case 'active': return AH_SRC();
@@ -5439,9 +5442,8 @@ function renderBurnCard(){
           ${editing ? `<div class="bc-edit"><input type="number" inputmode="numeric" id="bcPartInput" value="${q.value}" aria-label="${info.label}, kcal"><span>kcal</span>
             <button class="btn-small btn-accent" data-bc="save" data-k="${q.key}" type="button">Save</button><button class="btn-small" data-bc="cancel" type="button">Cancel</button></div>` : ''}
           ${q.edited && !editing ? `<button class="bc-link" data-bc="reset" data-k="${q.key}" type="button">Reset to ${fmtN(q.auto)}</button>` : ''}</div>
-        <div class="bc-num">${(q.key === 'rest' ? '' : '+') + fmtN(q.value)}<small class="bc-u">kcal</small></div>
-        ${editing ? '' : `<button class="bc-pen" data-bc="edit" data-k="${q.key}" type="button" aria-label="Edit ${info.label}">${PENCIL}</button>`}</div>
-        <div class="bcx-share" aria-label="${share}% of the day's burn"><div><i style="width:${share}%;background:${info.color}"></i></div><small>${share}%</small></div>`;
+        <div class="bcx-n"><div class="bc-num" aria-label="${fmtN(q.value)} kcal">${(q.key === 'rest' ? '' : '+') + fmtN(q.value)}</div>${editing ? '' : `<small class="bcx-pct" aria-label="${share}% of the day's burn"><i style="background:${info.color}"></i>${share}%</small>`}</div>
+        ${editing ? '' : `<button class="bc-pen" data-bc="edit" data-k="${q.key}" type="button" aria-label="Edit ${info.label}">${PENCIL}</button>`}</div>`;
       if(q.key === 'workouts' && !editing) html += `<div class="bc-extra">${workoutRowsHTML(p)}</div>`;
       if((q.key === 'watch' || q.key === 'active') && !editing && !q.edited) html += hkWorkoutsHTML(p, q);
       if(q.key === 'digest' && !editing && !q.edited) html += digestRowsHTML(p);

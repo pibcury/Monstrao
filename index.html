@@ -1596,6 +1596,67 @@
   .bc-tag.learning{background:rgba(244,183,64,0.15);color:#F4B740;}
   .bc-tag.learned{background:rgba(74,222,128,0.15);color:var(--deficit);}
   .bc-main small.bc-learn{color:#C9A24E;}
+  /* More ways with AI: the shortcuts row, the staging card, Delivery order, Recipe, Catch up (Dec 4) */
+  .ax-more{margin-top:12px;} .ax-more[hidden]{display:none;}
+  .ax-more-h{display:flex;align-items:center;gap:8px;margin:0 2px 8px;font:700 11px 'Inter',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);}
+  .ax-more-h .mn-pro{margin-left:auto;}
+  .ax-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}
+  .ax-tile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 2px 10px;border-radius:14px;border:1px dashed rgba(141,182,255,.38);background:rgba(76,141,255,.05);color:var(--ink);font:600 12.5px 'Inter',sans-serif;cursor:pointer;min-width:0;}
+  .ax-tile:active{background:rgba(76,141,255,.12);}
+  .ax-tile svg{width:24px;height:24px;fill:none;stroke:#8DB6FF;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
+  .ax-tile small{font:500 10.5px 'Inter',sans-serif;color:var(--muted);margin-top:-3px;white-space:nowrap;}
+  .ax-tip{display:flex;gap:9px;align-items:flex-start;margin:10px 2px 0;padding:10px 12px;border-radius:12px;background:rgba(141,182,255,.07);font:500 12.5px/1.4 'Inter',sans-serif;color:var(--muted);} .ax-tip[hidden]{display:none;}
+  .ax-tip svg{flex:none;width:17px;height:17px;margin-top:1px;fill:none;stroke:#8DB6FF;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;} .ax-tip b{color:var(--ink);font-weight:600;}
+  .ax-share{margin:12px 0 4px;} .ax-share[hidden]{display:none;}
+  .ax-share .t{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font:600 12.5px 'Inter',sans-serif;color:var(--ink);margin:0 2px 7px;} .ax-share .t span{color:var(--muted);font-weight:500;white-space:nowrap;}
+  .ax-chips{display:flex;gap:6px;} .ax-chips button{flex:1;min-width:0;padding:8px 0;border-radius:10px;border:1px solid var(--rule);background:rgba(244,245,250,.03);color:var(--muted);font:600 13px 'Inter',sans-serif;cursor:pointer;}
+  .ax-chips button.on{background:rgba(76,141,255,.16);border-color:rgba(76,141,255,.55);color:#cfe0ff;}
+  .ax-intro{padding:4px 2px 2px;} .ax-intro .ic{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:rgba(76,141,255,.12);margin:6px 0 12px;}
+  .ax-intro .ic svg{width:26px;height:26px;fill:none;stroke:#8DB6FF;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
+  .ax-intro h3{margin:0;font:700 20px/1.25 'Sora',sans-serif;color:var(--ink);text-wrap:balance;} .ax-intro .mn-pro{margin-left:8px;vertical-align:3px;}
+  .ax-pts{list-style:none;margin:14px 0 18px;padding:0;display:flex;flex-direction:column;gap:11px;}
+  .ax-pts li{display:flex;gap:11px;align-items:flex-start;font:500 14px/1.4 'Inter',sans-serif;color:var(--ink);} .ax-pts li i{flex:none;width:22px;height:22px;border-radius:50%;background:rgba(76,141,255,.14);color:#8DB6FF;font:700 12px/22px 'Inter',sans-serif;font-style:normal;text-align:center;}
+  .ax-pts li small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px;}
+  .ax-lock p{margin:0 0 12px;font:500 13px/1.45 'Inter',sans-serif;color:var(--muted);text-align:center;}
+  .ax-ord{margin-top:8px;padding:12px 13px;border-radius:14px;border:1px solid rgba(244,245,250,.07);background:rgba(244,245,250,.03);}
+  .ax-ord.on{border-color:rgba(76,141,255,.5);background:rgba(76,141,255,.07);}
+  .ax-or{display:flex;align-items:flex-start;gap:11px;width:100%;padding:0;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer;}
+  .ax-ck{flex:none;width:22px;height:22px;border-radius:50%;border:1.6px solid rgba(244,245,250,.28);margin-top:1px;display:flex;align-items:center;justify-content:center;}
+  .on > .ax-or .ax-ck, .ax-cu.on .ax-ck{background:#4C8DFF;border-color:#4C8DFF;} .ax-ck svg{width:13px;height:13px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;}
+  .ax-on{flex:1;min-width:0;} .ax-on b{display:block;font:600 14px/1.3 'Inter',sans-serif;} .ax-on small{display:block;margin-top:2px;font:500 12px 'Inter',sans-serif;color:var(--muted);}
+  .ax-k{font:700 15px 'Sora',sans-serif;white-space:nowrap;text-align:right;color:var(--ink);} .ax-k small{display:block;font:500 11px 'Inter',sans-serif;color:var(--muted);}
+  .ax-por{margin:10px 0 0 33px;} .ax-por .ax-chips button{padding:6px 0;font-size:12.5px;}
+  .ax-qty{display:flex;align-items:center;gap:10px;margin:10px 0 0 33px;font:600 12.5px 'Inter',sans-serif;color:var(--muted);}
+  .ax-st{display:inline-flex;align-items:center;gap:8px;} .ax-st button{width:32px;height:32px;border-radius:50%;border:1px solid var(--rule);background:rgba(244,245,250,.05);color:var(--ink);font:600 17px/1 'Inter',sans-serif;padding:0;cursor:pointer;} .ax-st button:disabled{opacity:.35;}
+  .ax-st b{min-width:24px;text-align:center;font:700 15px 'Sora',sans-serif;color:var(--ink);}
+  .ax-sum{display:flex;justify-content:space-between;align-items:baseline;margin:16px 2px 0;font:600 13px 'Inter',sans-serif;color:var(--muted);} .ax-sum b{font:700 15px 'Sora',sans-serif;color:var(--ink);}
+  .ax-src{display:flex;align-items:center;gap:10px;margin:12px 0 0;padding:8px 11px;border-radius:12px;background:rgba(244,245,250,.04);font:500 12px 'Inter',sans-serif;color:var(--muted);}
+  .ax-src img{flex:none;width:28px;height:40px;border-radius:5px;object-fit:cover;}
+  .ax-ways{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;}
+  .ax-way{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:13px;border-radius:14px;border:1px solid var(--rule);background:rgba(244,245,250,.03);font:600 13.5px 'Inter',sans-serif;color:var(--ink);text-align:left;cursor:pointer;}
+  .ax-way.on{border-color:rgba(76,141,255,.55);background:rgba(76,141,255,.08);} .ax-way svg{width:22px;height:22px;fill:none;stroke:#8DB6FF;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;} .ax-way small{font:500 11.5px 'Inter',sans-serif;color:var(--muted);}
+  .ax-way img{width:100%;height:70px;object-fit:cover;border-radius:9px;}
+  .ax-paste{display:block;width:100%;box-sizing:border-box;margin-top:10px;padding:12px 13px;border-radius:14px;border:1px solid rgba(76,141,255,.35);background:rgba(244,245,250,.03);font:500 14px/1.5 'Inter',sans-serif;color:var(--ink);min-height:150px;resize:vertical;}
+  .ax-paste::placeholder{color:var(--muted);}
+  .ax-serv{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:12px 14px;border-radius:14px;background:rgba(244,245,250,.04);font:600 14px 'Inter',sans-serif;color:var(--ink);}
+  .ax-serv > span:first-child small{display:block;font:500 11.5px 'Inter',sans-serif;color:var(--muted);margin-top:2px;} .ax-serv .u{font:500 12.5px 'Inter',sans-serif;color:var(--muted);}
+  .ax-save{display:flex;align-items:center;gap:11px;width:100%;margin-top:12px;padding:12px 14px;border-radius:14px;border:1px solid var(--rule);background:rgba(244,245,250,.03);color:var(--ink);text-align:left;cursor:pointer;}
+  .ax-save.on{border-color:rgba(74,222,128,.35);background:rgba(74,222,128,.07);}
+  .ax-save i{flex:none;width:22px;height:22px;border-radius:7px;border:1.6px solid rgba(244,245,250,.3);display:flex;align-items:center;justify-content:center;} .ax-save.on i{background:#4ADE80;border-color:#4ADE80;}
+  .ax-save i svg{width:13px;height:13px;fill:none;stroke:#0b1a10;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;}
+  .ax-save b{display:block;font:600 13.5px 'Inter',sans-serif;} .ax-save small{display:block;font:500 11.5px 'Inter',sans-serif;color:var(--muted);margin-top:2px;}
+  .ax-day{margin:16px 2px 4px;font:700 11px 'Inter',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);}
+  .ax-cu{margin-top:8px;border-radius:14px;border:1px solid rgba(244,245,250,.07);background:rgba(244,245,250,.02);}
+  .ax-cu.on{border-color:rgba(76,141,255,.4);background:rgba(76,141,255,.06);} .ax-cu.skip{opacity:.6;}
+  .ax-cr{display:flex;align-items:center;gap:11px;width:100%;padding:10px;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer;}
+  .ax-th{flex:none;position:relative;width:58px;height:58px;} .ax-th img{width:58px;height:58px;border-radius:11px;object-fit:cover;display:block;}
+  .ax-th.two img:first-child{position:absolute;left:0;top:8px;width:50px;height:50px;} .ax-th.two img + img{position:absolute;left:10px;top:-5px;width:50px;height:50px;border:2px solid var(--surface);}
+  .ax-meta{display:block;margin-bottom:2px;font:500 12px 'Inter',sans-serif;color:var(--muted);} .ax-meta em{font-style:normal;font-weight:600;color:#8DB6FF;}
+  .ax-cx{padding:0 12px 12px;} .ax-cx .mn-meals{margin:4px 0 6px;}
+  .ax-ck-btn{flex:none;padding:0;border:0;background:none;cursor:pointer;}
+  .ax-foot{margin:12px 2px 0;font:500 12px/1.45 'Inter',sans-serif;color:var(--muted);}
+  .ax-strip{display:flex;gap:6px;margin-top:12px;overflow:hidden;} .ax-strip img{width:52px;height:52px;border-radius:9px;object-fit:cover;flex:none;}
+  .sugg-tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:rgba(74,222,128,.13);color:#4ADE80;font:700 10.5px 'Inter',sans-serif;letter-spacing:.02em;vertical-align:2px;}
   /* Snap a Menu */
   .mn-entry[hidden], .mn-pro[hidden]{display:none;}
   .mn-entry{display:flex;align-items:center;gap:10px;width:100%;margin-top:12px;padding:11px 13px;border-radius:14px;background:rgba(244,245,250,.04);border:1px dashed rgba(141,182,255,.45);font:600 13.5px 'Inter',sans-serif;color:var(--ink);text-align:left;cursor:pointer;}
@@ -3290,9 +3351,21 @@
           </div>
           <input type="file" id="aiPhotoInput" accept="image/*">
           <input type="file" id="menuPhotoInput" accept="image/*" hidden>
+          <input type="file" id="deliveryInput" accept="image/*" hidden>
+          <input type="file" id="recipeInput" accept="image/*" hidden>
+          <input type="file" id="catchupInput" accept="image/*" multiple hidden>
         </div>
 
-        <button type="button" class="mn-entry" id="menuBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Eating out? Snap the menu<small>Every dish estimated, with lighter swaps</small></span><em class="mn-pro" id="menuPro" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>Premium</em></button>
+        <div class="ax-tip" id="aiTip" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16.5L16.5 3l4.5 4.5L7.5 21z"/><path d="M7 12.5l1.8 1.8M10 9.5l1.8 1.8M13 6.5l1.8 1.8"/></svg><span><b>Tip:</b> keep a fork, a glass or your hand in the shot. It shows Fera the size of the plate. Shared table? Say how much you had.</span></div>
+        <div class="ax-more" id="aiMore">
+          <div class="ax-more-h">More ways with AI<em class="mn-pro" id="menuPro" hidden>Premium</em></div>
+          <div class="ax-tiles">
+            <button type="button" class="ax-tile" id="menuBtn" data-ax-tile="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15h4"/></svg>Menu<small>Eating out</small></button>
+            <button type="button" class="ax-tile" id="deliveryBtn" data-ax-tile="delivery"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8h13l-1 12h-11z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>Delivery<small>Your order</small></button>
+            <button type="button" class="ax-tile" id="recipeBtn" data-ax-tile="recipe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v5.5a4.5 4.5 0 0 1-4.5 4.5h-7A4.5 4.5 0 0 1 4 15.5z"/><path d="M2.5 10h19M9 6.5c0-1 1-1.5 1-2.5M13 6.5c0-1 1-1.5 1-2.5"/></svg>Recipe<small>Meal prep</small></button>
+            <button type="button" class="ax-tile" id="catchupBtn" data-ax-tile="catchup"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7" width="13.5" height="13" rx="2"/><path d="M7 4h11.5A2 2 0 0 1 20.5 6v11"/><path d="M3.5 16.5l4-4 3.5 3.5 2-2 4 4"/><circle cx="12.5" cy="11" r="1.3"/></svg>Catch up<small>Photos</small></button>
+          </div>
+        </div>
         <div class="ai-off-note" id="aiOffNote" hidden><span>AI features are off, so nothing is sent for estimates.</span><button type="button" data-ai-settings>Turn on</button></div>
         <div class="sugg" id="aiSugg"></div>
         <p class="status" id="aiStatus"></p>
@@ -3314,6 +3387,7 @@
             <img id="aiResultThumb" class="lg-res-thumb" alt="" style="display:none;">
             <textarea id="aiLabelInput" class="ai-label-textarea" rows="2" aria-label="Item name"></textarea>
           </div>
+          <div class="ax-share" id="aiShare" hidden></div>
           <div class="nutri-grid lg-nutri" id="aiNutri"></div>
           <div class="lg-mix" id="aiMix" aria-hidden="true"><i data-mx="protein"></i><i data-mx="carbs"></i><i data-mx="fat"></i></div>
           <div class="lg-ctx" id="aiCtx" hidden>
@@ -8729,7 +8803,7 @@ function aiTurnedOff(){ return !aiConsented() && !!(userProfile && userProfile.a
 function renderAiState(){
   const off = aiTurnedOff();
   const note = document.getElementById('aiOffNote'); if(note) note.hidden = !off;
-  const mb = document.getElementById('menuBtn'); if(mb) mb.hidden = off;
+  const mb = document.getElementById('aiMore'); if(mb) mb.hidden = off;
   const mp = document.getElementById('menuPro'); if(mp){ const pl = pwPlan(); mp.hidden = !(pl && pl.id === 'free'); }
   const st = document.getElementById('chatAiState');
   if(st) st.innerHTML = aiConsented() ? 'AI features: <b>On</b>' : off ? 'AI features: <b>Off</b>' : 'AI features';
@@ -8870,6 +8944,57 @@ function wireYourDataExtras(){
   });
 }
 
+// ---------- More ways with AI (Premium): the staging card each shortcut shows first ----------
+// Menu, Delivery and Catch up open a short card saying what they're for before the camera or photos open;
+// it shows until the feature has been used once (then the tile goes straight there). Free plan: the same
+// card, locked, with See Premium. Recipe's own first screen explains itself, so it only has the locked one.
+const AX_INTRO = {
+  menu: { title: 'Snap a Menu', icon: '<path d="M7 3.5h10a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15h4"/>',
+    pts: [['At a restaurant, before you order', 'Choose smart from what’s on the menu'], ['Take a photo of the menu', 'A printed menu, a board or a screenshot of one'], ['See every dish estimated as it’s served', 'Sort by lightest, most protein or least carbs, with lighter swaps']], cta: 'Snap the menu' },
+  delivery: { title: 'Log a delivery order', icon: '<path d="M5.5 8h13l-1 12h-11z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
+    pts: [['Ordered in through a delivery app?', 'Log it straight from the app, no typing'], ['Take a screenshot of your order', 'The order screen or the receipt, with the items showing'], ['Tap what you had, and how much', 'Fera estimates each item with its add-ons']], cta: 'Choose the screenshot' },
+  catchup: { title: 'Catch up from your photos', icon: '<rect x="3.5" y="7" width="13.5" height="13" rx="2"/><path d="M7 4h11.5A2 2 0 0 1 20.5 6v11"/><path d="M3.5 16.5l4-4 3.5 3.5 2-2 4 4"/><circle cx="12.5" cy="11" r="1.3"/>',
+    pts: [['Took photos of meals but didn’t log them?', 'From today or the days before'], ['Pick up to 8 photos', 'Photos of the same meal are counted once'], ['Fera puts each meal on its day and meal', 'Check them, then log them all at once']], cta: 'Choose photos' },
+  recipe: { title: 'Recipe & meal prep', icon: '<path d="M4 10h16v5.5a4.5 4.5 0 0 1-4.5 4.5h-7A4.5 4.5 0 0 1 4 15.5z"/><path d="M2.5 10h19M9 6.5c0-1 1-1.5 1-2.5M13 6.5c0-1 1-1.5 1-2.5"/>',
+    pts: [['Cooking at home, or prepping for the week?', 'From a photo of the recipe, or the ingredients typed in'], ['Say how many servings it makes', 'Fera works out one serving'], ['It’s saved to your foods', 'Next time it’s one tap']], cta: '' }
+};
+const AX_CROWN = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>';
+function axIntroHTML(kind, locked, pre){
+  const c = AX_INTRO[kind];
+  return `<div class="sheet-grab"></div><div class="ax-intro">${locked ? '' : `<button type="button" class="mn-close" style="float:right" data-${pre}-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>`}
+    <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${c.icon}</svg></div><h3>${c.title}${locked ? `<span class="mn-pro">${AX_CROWN}Premium</span>` : ''}</h3>
+    <ol class="ax-pts">${c.pts.map(([t, sub], i) => `<li><i>${i + 1}</i><span>${t}<small>${sub}</small></span></li>`).join('')}</ol>
+    ${locked ? `<div class="ax-lock"><p>Part of Fera Premium, with more AI estimates every day.</p><button type="button" class="mn-go" data-${pre}-premium>See Premium</button><button type="button" class="mn-x" data-${pre}-close>Not now</button></div>`
+      : `<button type="button" class="mn-cta" data-${pre}-go>${c.cta}</button>`}</div>`;
+}
+function axSeen(kind){ return !!((userProfile.aiSeen || {})[kind]); }
+function axMarkSeen(kind){ if(axSeen(kind)) return; userProfile.aiSeen = Object.assign({}, userProfile.aiSeen || {}, { [kind]: true }); persistProfile(); }
+// When a photo was taken: the camera's own time (EXIF DateTimeOriginal) from the original file, else the
+// file's date. -> Date or null
+async function photoTakenAt(file){
+  try {
+    const buf = new DataView(await file.slice(0, 196608).arrayBuffer());
+    if(buf.getUint16(0) !== 0xFFD8) throw 0;
+    let o = 2;
+    while(o + 4 < buf.byteLength){
+      const mk = buf.getUint16(o), len = buf.getUint16(o + 2);
+      if(mk === 0xFFE1 && buf.getUint32(o + 4) === 0x45786966){
+        const t = o + 10, le = buf.getUint16(t) === 0x4949, u16 = (x) => buf.getUint16(t + x, le), u32 = (x) => buf.getUint32(t + x, le);
+        const ifd = (at, want) => { const n = u16(at); for(let i = 0; i < n; i++){ const e = at + 2 + i * 12; if(u16(e) === want) return e; } return null; };
+        const str = (e) => { const c = u32(e + 4), off = c > 4 ? u32(e + 8) : e + 8; let r = ''; for(let i = 0; i < c - 1; i++) r += String.fromCharCode(buf.getUint8(t + off + i)); return r; };
+        const ifd0 = u32(4), ex = ifd(ifd0, 0x8769);
+        const e = (ex && ifd(u32(ex + 8), 0x9003)) || ifd(ifd0, 0x0132);
+        const m = e && str(e).match(/^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2})/);
+        if(m) return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+        break;
+      }
+      o += 2 + len;
+    }
+  } catch(e){}
+  return file.lastModified ? new Date(file.lastModified) : null;
+}
+const servLabel = (n) => `${qtyFmt(n)} serving${n > 1 ? 's' : ''}`;
+
 // ---------- Snap a Menu (Premium): the dishes, sorted the way the person asks ----------
 const MENU_SORTS = [['light', 'Lightest'], ['protein', 'Most protein'], ['carbs', 'Least carbs']];
 function sortMenu(dishes, sort){
@@ -8887,6 +9012,8 @@ async function requestCalorieEstimate(description, photo, opts){
   const payload = { description };
   if(opts && opts.mode) payload.mode = opts.mode;
   if(photo) payload.image = { data: photo.base64, mediaType: photo.mediaType };
+  if(opts && opts.images) payload.images = opts.images;
+  if(opts && opts.servings) payload.servings = opts.servings;
   const resp = await fetch(AI_ESTIMATE_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
@@ -8901,6 +9028,9 @@ async function requestCalorieEstimate(description, photo, opts){
     throw err;
   }
   if(opts && opts.mode === 'menu'){ if(!body || !Array.isArray(body.dishes)) throw new Error('Got an unusable response — try again.'); return body; }
+  if(opts && opts.mode === 'delivery'){ if(!body || !Array.isArray(body.items)) throw new Error('Got an unusable response — try again.'); return body; }
+  if(opts && opts.mode === 'recipe'){ if(!body || !Array.isArray(body.ingredients) || typeof body.calories !== 'number') throw new Error('Got an unusable response — try again.'); return body; }
+  if(opts && opts.mode === 'catchup'){ if(!body || !Array.isArray(body.meals)) throw new Error('Got an unusable response — try again.'); return body; }
   if(!body || typeof body.calories !== 'number' || !body.label){
     throw new Error('Got an unusable response — try again.');
   }
@@ -9314,6 +9444,13 @@ function foodLibrary(){
       lib.set(key, { item: it, last: d, times: (cur ? cur.times : 0) + 1 });
     });
   });
+  // recipes saved from Recipe & meal prep: one serving, ready to add (and its servings adjustable later)
+  (userProfile.recipes || []).forEach((r) => {
+    if(!r || !r.name || !r.per) return;
+    const desc = `${r.name} · 1 serving`, key = desc.toLowerCase(), cur = lib.get(key);
+    const item = Object.assign({ desc, cal: r.per.cal, src: 'ai', via: 'recipe', recipe: true, parts: [{ n: r.name, q: 1, u: 'serving', b: [r.per.cal].concat(MACROS.map((m) => r.per[m] || 0)), f: 1 }] }, ...MACROS.map((m) => ({ [m]: r.per[m] || 0 })));
+    lib.set(key, { item, last: cur && cur.last > (r.at || '') ? cur.last : (r.at || todayStr()), times: Math.max(3, (cur ? cur.times : 0) + 1) });
+  });
   return lib;
 }
 function matchFoods(q, n){
@@ -9335,7 +9472,7 @@ function renderSuggestions(boxId, q){
   box.classList.add('on');
   const m = currentFoodMeal() ? MEAL_BY_KEY[currentFoodMeal()] : null;
   box.innerHTML = `<div class="sugg-h">From your log · tap to add<span class="sugg-meal">${m ? ' to ' + m.label : ''}</span></div>` + list.map(x => `<button type="button" class="sugg-row" data-sugg="${escapeHtml(x.key)}">
-      <span class="sugg-txt"><b>${escapeHtml(x.item.desc)}</b><small>${itemNumsHTML(x.item)}</small></span><span class="sugg-plus" aria-hidden="true">+</span></button>`).join('');
+      <span class="sugg-txt"><b>${escapeHtml(x.item.desc)}${x.item.recipe ? '<span class="sugg-tag">My recipe</span>' : ''}</b><small>${itemNumsHTML(x.item)}</small></span><span class="sugg-plus" aria-hidden="true">+</span></button>`).join('');
   placeMealRow();
 }
 async function quickAdd(key){
@@ -9348,6 +9485,8 @@ async function quickAdd(key){
   entries[d].items = entries[d].items || [];
   const it = tagMeal({ id: genId(), desc: v.item.desc, cal: v.item.cal, ts: Date.now(), src: v.item.src || 'manual', repeat: true });
   MACROS.forEach(m => { if(typeof v.item[m] === 'number') it[m] = v.item[m]; });
+  if(Array.isArray(v.item.parts) && v.item.parts.length) it.parts = JSON.parse(JSON.stringify(v.item.parts));
+  if(v.item.recipe){ it.via = 'recipe'; it.src = 'ai'; }
   entries[d].items.push(it);
   await persist();
   ['aiDesc', 'itemDesc'].forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; });
@@ -9461,6 +9600,7 @@ async function init(){
     aiResult.classList.remove('leaving');
     aiLabelInput.value = ''; setNutri('aiNutri', {}); lastAiEstimate = null;
     document.getElementById('aiCtx').hidden = true;
+    aiShare = null; renderShare(); syncTip();
   }
   // the context behind the number: where it came from, how sure, what was assumed, what's in it
   function renderAiContext(est){
@@ -9533,7 +9673,32 @@ async function init(){
     aiDesc.style.height = Math.min(Math.max(aiDesc.scrollHeight, 84), 200) + 'px';
     // foods from your log follow the box, however it changed (typing, the × button, voice)
     renderSuggestions('aiSugg', aiDesc.value);
+    syncTip();
   }
+  // with a photo in, a line on sizing it (and on shared tables); gone once the estimate is showing
+  function syncTip(){ let ph = false; try { ph = !!selectedPhoto; } catch(e){} const t = document.getElementById('aiTip'); if(t) t.hidden = !ph || aiResult.style.display !== 'none'; }
+  // How much did you have? On a photo, or when the estimate says the food was shared: All, ¾, ½, ⅓, ¼ of
+  // the whole. The parts and the totals follow (the totals from the whole, so the shares don't drift).
+  const SHARES = [[1, 'All'], [0.75, '¾'], [0.5, '½'], [0.33, '⅓'], [0.25, '¼']];
+  let aiShare = null;
+  function renderShare(){
+    const box = document.getElementById('aiShare');
+    if(!aiShare){ box.hidden = true; box.innerHTML = ''; return; }
+    const w = aiShare.whole;
+    box.hidden = false;
+    box.innerHTML = `<div class="t">How much did you have?<span>${aiShare.now < 1 ? `All of it: ${fmtN(w.cal)} kcal` : 'Shared? Pick your part'}</span></div>
+      <div class="ax-chips" role="group" aria-label="How much you had">${SHARES.map(([v, l]) => `<button type="button" class="${Math.abs(aiShare.now - v) < 0.04 ? 'on' : ''}" data-share="${v}">${l}</button>`).join('')}</div>`;
+  }
+  document.getElementById('aiShare').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-share]'); if(!b || !aiShare) return;
+    const v = +b.dataset.share; if(Math.abs(v - aiShare.now) < 0.001) return;
+    haptic(6);
+    const r = v / aiShare.now, w = aiShare.whole, n = readNutri('aiNutri');
+    aiParts.forEach((p) => { p.f = Math.round(p.f * r * 1000) / 1000; });
+    n.cal = Math.round(w.cal * v); MACROS.forEach((m) => { if(Number.isFinite(w[m])) n[m] = Math.round(w[m] * v); });
+    aiShare.now = v; aiAnchor = null;
+    setNutri('aiNutri', n); updateMix('aiNutri', 'aiMix'); renderAiParts(); renderShare();
+  });
   aiDesc.addEventListener('input', syncComposer);
   aiLabelInput.addEventListener('input', () => fitLabel());
   function fitLabel(){ aiLabelInput.style.height = 'auto'; aiLabelInput.style.height = Math.min(aiLabelInput.scrollHeight, 120) + 'px'; }
@@ -9707,8 +9872,8 @@ async function init(){
   const mn = { step: null, photo: null, data: null, meal: null, sort: 'light', dish: null, f: null, swap: false, error: null, t0: 0 };
   const isPremiumPlan = () => { const p = pwPlan(); return !p || p.id === 'premium' || p.id === 'owner'; };   // unknown yet: the server decides
   function menuEl(){ let el = document.getElementById('menuSheet'); if(!el){ el = document.createElement('div'); el.id = 'menuSheet'; el.className = 'sheet-scrim'; el.innerHTML = '<div class="sheet mn-sheet" role="dialog" aria-label="Snap a Menu"></div>'; document.body.appendChild(el); } return el; }
-  function menuOpen(){ const el = menuEl(); renderMenu(); el.style.display = 'flex'; requestAnimationFrame(() => el.classList.add('open')); document.body.classList.add('sheet-open'); }
-  function menuClose(){ const el = document.getElementById('menuSheet'); if(!el) return; el.classList.remove('open'); document.body.classList.remove('sheet-open'); clearTimeout(mn.tick); setTimeout(() => { el.style.display = 'none'; }, 260); }
+  function menuOpen(){ const el = menuEl(); clearTimeout(mn.closeT); renderMenu(); el.style.display = 'flex'; requestAnimationFrame(() => el.classList.add('open')); document.body.classList.add('sheet-open'); }
+  function menuClose(){ const el = document.getElementById('menuSheet'); if(!el) return; el.classList.remove('open'); document.body.classList.remove('sheet-open'); clearTimeout(mn.tick); mn.closeT = setTimeout(() => { el.style.display = 'none'; }, 260); }
   const crown = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>';
   const XICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
   const closeBtn = `<button type="button" class="mn-close" data-mn-close aria-label="Close">${XICON}</button>`;
@@ -9727,7 +9892,8 @@ async function init(){
   }
   function renderMenu(){
     const sh = menuEl().querySelector('.mn-sheet'); const d = selectedDate;
-    if(mn.step === 'locked'){
+    if(mn.step === 'intro' || mn.step === 'locked'){ sh.innerHTML = axIntroHTML('menu', mn.step === 'locked', 'mn'); return; }
+    if(mn.step === 'locked-old'){
       sh.innerHTML = `<div class="sheet-grab"></div><div class="mn-lockwrap"><div class="mn-decoy" aria-hidden="true">${['Grilled salmon, lemon quinoa', 'Chicken souvlaki plate', 'Harissa grain bowl', 'Steak frites'].map((n, i) => `<div class="mn-dish"><div class="mn-dt"><span class="mn-rank">${i + 1}</span><div class="mn-dn"><b>${n}</b><small>Mains</small></div><div class="mn-k">${[640, 610, 720, 1150][i]}<small>kcal</small></div></div></div>`).join('')}</div>
         <div class="mn-lock"><span class="mn-pro">${crown}Premium</span><h3>Every dish on the menu, estimated</h3><p>Snap a Menu reads any menu and estimates each dish as the restaurant serves it: calories, protein, carbs and fat, with the swaps that save the most.</p>
         <button type="button" class="mn-go" data-mn-premium>See Premium</button><button type="button" class="mn-x" data-mn-close>Not now</button></div></div>`;
@@ -9799,6 +9965,7 @@ async function init(){
   document.getElementById('menuBtn').addEventListener('click', () => {
     haptic(); mn.meal = currentFoodMeal() || mealForTime(new Date());
     if(!isPremiumPlan()){ mn.step = 'locked'; menuOpen(); return; }
+    if(!axSeen('menu')){ mn.step = 'intro'; menuOpen(); return; }
     menuInput.click();
   });
   menuInput.addEventListener('change', async () => {
@@ -9812,6 +9979,7 @@ async function init(){
     const el = document.getElementById('menuSheet'); if(!el || el.style.display !== 'flex') return;
     if(ev.target === el || ev.target.closest('[data-mn-close]')){ menuClose(); return; }
     if(ev.target.closest('[data-mn-premium]')){ menuClose(); openPremium('menu'); return; }
+    if(ev.target.closest('[data-mn-go]')){ menuInput.click(); menuClose(); return; }
     if(ev.target.closest('[data-mn-retake]')){ menuClose(); setTimeout(() => menuInput.click(), 280); return; }
     const ml = ev.target.closest('[data-mn-meal]'); if(ml){ haptic(); mn.meal = ml.dataset.mnMeal; renderMenu(); return; }
     const so = ev.target.closest('[data-mn-sort]'); if(so){ haptic(); mn.sort = so.dataset.mnSort; renderMenu(); return; }
@@ -9835,9 +10003,249 @@ async function init(){
             base: Object.assign({ cal: it.calories || 0 }, ...MACROS.map((m) => ({ [m]: typeof it[m] === 'number' ? it[m] : (x[m] || 0) * share }))) }; })
         : [{ name: x.name, qty: null, unit: '', f: mn.f[0], base: Object.assign({ cal: x.calories }, ...MACROS.map((m) => ({ [m]: x[m] || 0 }))) }]);
       if(pp) added.parts = pp;
-      entries[d].items.push(added); haptic(12);
+      entries[d].items.push(added); haptic(12); axMarkSeen('menu');
       await persist(); menuClose(); renderAll(); renderFoodForm(); showAddToast(d, added);
     }
+  });
+
+  // ---------- More ways with AI: Delivery order, Recipe & meal prep, Catch up from photos (Premium) ----------
+  // One sheet, three flows. Each: (staging card, or locked for free) → reading → the result → logged.
+  // Every logged item keeps its parts, so it can be adjusted later from the edit view.
+  const ax = { kind: null, step: null, photo: null, photos: [], text: '', servings: 4, data: null, sel: [], open: -1, save: true, eat: 1, meal: null, f: [], error: null, t0: 0, tick: null, more: 0 };
+  const axInputs = { delivery: document.getElementById('deliveryInput'), recipe: document.getElementById('recipeInput'), catchup: document.getElementById('catchupInput') };
+  function axEl(){ let el = document.getElementById('axSheet'); if(!el){ el = document.createElement('div'); el.id = 'axSheet'; el.className = 'sheet-scrim'; el.innerHTML = '<div class="sheet mn-sheet" role="dialog"></div>'; document.body.appendChild(el); } return el; }
+  function axOpen(){ const el = axEl(); clearTimeout(ax.closeT); el.querySelector('.sheet').setAttribute('aria-label', AX_INTRO[ax.kind].title); axRender(); el.style.display = 'flex'; requestAnimationFrame(() => el.classList.add('open')); document.body.classList.add('sheet-open'); }
+  function axClose(){ const el = document.getElementById('axSheet'); if(!el) return; el.classList.remove('open'); document.body.classList.remove('sheet-open'); clearTimeout(ax.tick); ax.step = null; ax.closeT = setTimeout(() => { el.style.display = 'none'; }, 260); }
+  const axTop = () => { const sh = document.querySelector('#axSheet .mn-sheet'); if(sh) sh.scrollTop = 0; };
+  const axHead = (t, sub, back) => `<div class="sheet-grab"></div><div class="mn-head">${back ? `<button type="button" class="mn-back" data-ax-back aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button>` : ''}<div style="flex:1;min-width:0"><div class="sheet-title">${t}</div><div class="sheet-sub">${sub}</div></div><button type="button" class="mn-close" data-ax-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>`;
+  const axMeals = (on, attr) => `<div class="mn-meals" role="group" aria-label="Which meal">${MEALS.map((m) => `<button type="button" class="${on === m.k ? 'on' : ''}" ${attr}="${m.k}">${m.e}${m.label}</button>`).join('')}</div>`;
+  const axStep = (attr, v, dis) => `<span class="ax-st"><button type="button" ${attr}="-1" aria-label="Less"${dis ? ' disabled' : ''}>−</button><b>${v}</b><button type="button" ${attr}="1" aria-label="More">+</button></span>`;
+  const CK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const PORTIONS = [[1, 'All'], [0.75, '¾'], [0.5, '½'], [0.33, '⅓'], [0.25, '¼']];
+  // a thing's numbers with its parts scaled (parts that don't add up to the whole: the rest rides along)
+  function scaled(whole, parts, f){
+    const n = { cal: 0, protein: 0, carbs: 0, fat: 0 };
+    if(parts && parts.length){
+      parts.forEach((it, i) => { const share = it.calories && whole.calories ? it.calories / whole.calories : 1 / parts.length;
+        n.cal += (it.calories || 0) * f[i]; MACROS.forEach((m) => { n[m] += (typeof it[m] === 'number' ? it[m] : (whole[m] || 0) * share) * f[i]; }); });
+      const restCal = whole.calories - parts.reduce((s, it) => s + (it.calories || 0), 0); if(restCal > 0) n.cal += restCal;
+      if(parts.every((it) => MACROS.every((m) => typeof it[m] === 'number'))) MACROS.forEach((m) => { const r = (whole[m] || 0) - parts.reduce((s, it) => s + it[m], 0); if(r > 0) n[m] += r; });
+    } else { n.cal = whole.calories * f[0]; MACROS.forEach((m) => { n[m] = (whole[m] || 0) * f[0]; }); }
+    return n;
+  }
+  const rnd = (n) => { const o = {}; Object.keys(n).forEach((k) => { o[k] = Math.max(0, Math.round(n[k])); }); return o; };
+  const partsFor = (whole, parts, f, k) => partsToStore(parts && parts.length ? parts.map((it, i) => { const share = it.calories && whole.calories ? it.calories / whole.calories : 1 / parts.length;
+      return { name: it.name, qty: typeof it.qty === 'number' && it.unit ? it.qty : null, unit: it.unit || '', grams: it.grams || null, f: (f ? f[i] : 1) * (k || 1),
+        base: Object.assign({ cal: it.calories || 0 }, ...MACROS.map((m) => ({ [m]: typeof it[m] === 'number' ? it[m] : (whole[m] || 0) * share }))) }; })
+    : [{ name: whole.name, qty: null, unit: '', f: k || 1, base: Object.assign({ cal: whole.calories }, ...MACROS.map((m) => ({ [m]: whole[m] || 0 }))) }]);
+  const partRows = (parts, f, attr) => parts.map((it, i) => { const p = { name: it.name, qty: typeof it.qty === 'number' && it.unit ? it.qty : null, unit: it.unit || '', grams: it.grams || null, f: f[i] };
+    return `<div class="mn-it${p.f === 0 ? ' off' : ''}"><span class="lg-bn"><span class="lg-bnm">${escapeHtml(it.name)}</span><small>${partLabel(p)}</small></span><span class="lg-bs"><button type="button" ${attr}="-1" data-i="${i}" aria-label="Less ${escapeHtml(it.name)}"${p.f === 0 ? ' disabled' : ''}>−</button><button type="button" ${attr}="1" data-i="${i}" aria-label="More ${escapeHtml(it.name)}">+</button></span><b>${fmtN(Math.round((it.calories || 0) * p.f))}</b></div>`; }).join('');
+  const dayName = (d) => d === todayStr() ? 'Today' : d === wtAddDays(todayStr(), -1) ? 'Yesterday' : parseISO(d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  const timeOf = (t) => t ? t.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '';
+
+  function axRender(){
+    const sh = axEl().querySelector('.mn-sheet');
+    if(ax.step === 'locked' || ax.step === 'intro'){ sh.innerHTML = axIntroHTML(ax.kind, ax.step === 'locked', 'ax'); return; }
+    if(ax.step === 'reading'){
+      const s = (Date.now() - ax.t0) / 1000, st = (i) => (s >= [0, 5, 12][i] ? (s >= [5, 12, 1e9][i] ? 'done' : 'now') : 'todo');
+      const row = (i, t, sub) => `<div class="mn-step ${st(i)}"><i>${st(i) === 'done' ? LI('check') : st(i) === 'now' ? '<span class="mn-spin"></span>' : ''}</i><span>${t}<small>${sub}</small></span></div>`;
+      const R = { delivery: ['Reading your order', [['Reading the items', 'Names, add-ons and how many'], ['Estimating each item', 'Restaurant portions, as delivered'], ['Adding up calories and macros', 'Item by item']]],
+        recipe: ['Working out your recipe', [['Reading the ingredients', 'Amounts as written'], ['Estimating each one', 'Calories, protein, carbs and fat'], ['Dividing it into servings', `${servLabel(ax.servings)}`]]],
+        catchup: ['Looking at your photos', [['Finding the meals', 'Photos of the same meal together'], ['Estimating each meal', 'Portions sized against the plate'], ['Putting them on their days', 'By when each photo was taken']]] }[ax.kind];
+      const media = ax.kind === 'catchup' ? `<div class="ax-strip">${ax.photos.map((p) => `<img src="${p.dataUrl}" alt="">`).join('')}</div>` : ax.photo ? `<div class="mn-photo"><img src="${ax.photo.dataUrl}" alt=""><i class="mn-scan"></i></div>` : '';
+      sh.innerHTML = `<div class="sheet-grab"></div><div class="sheet-title">${R[0]}</div><div class="sheet-sub">Usually 10 to 30 seconds</div>${media}<div class="mn-steps">${R[1].map((x, i) => row(i, x[0], x[1])).join('')}</div>`;
+      return;
+    }
+    if(ax.step === 'error'){
+      sh.innerHTML = `<div class="sheet-grab"></div><div class="sheet-title">${{ delivery: 'Couldn’t read that order', recipe: 'Couldn’t work that out', catchup: 'Couldn’t use those photos' }[ax.kind]}</div><p class="mn-err">${escapeHtml(ax.error || 'Something went wrong.')}</p>
+        <button type="button" class="mn-cta" data-ax-again>${ax.kind === 'recipe' ? 'Back to the recipe' : ax.kind === 'catchup' ? 'Choose other photos' : 'Choose another screenshot'}</button><button type="button" class="mn-x" data-ax-close>Close</button>`;
+      return;
+    }
+    if(ax.kind === 'delivery' && ax.step === 'result'){
+      const D = ax.data, n = ax.sel.filter((x) => x.on).length;
+      const now = (it, x) => rnd(scaled(it, it.parts, (it.parts.length ? it.parts : [0]).map(() => it.qty > 1 ? x.n : x.f)));
+      const tot = D.items.reduce((s, it, i) => s + (ax.sel[i].on ? now(it, ax.sel[i]).cal : 0), 0);
+      const rows = D.items.map((it, i) => { const x = ax.sel[i], all = it.calories * it.qty, k = x.on ? now(it, x).cal : all;
+        return `<div class="ax-ord${x.on ? ' on' : ''}"><button type="button" class="ax-or" data-ax-item="${i}" aria-pressed="${x.on}"><span class="ax-ck">${x.on ? CK : ''}</span><span class="ax-on"><b>${escapeHtml(it.name)}</b>${it.note || it.qty > 1 ? `<small>${[it.note ? escapeHtml(it.note) : '', it.qty > 1 ? `${it.qty} ordered` : ''].filter(Boolean).join(' · ')}</small>` : ''}</span><span class="ax-k">${fmtN(k)}<small>${x.on && k !== all ? `of ${fmtN(all)}` : 'kcal'}</small></span></button>
+          ${x.on ? (it.qty > 1 ? `<div class="ax-qty">How many${axStep(`data-ax-n="${i}" data-d`, qtyFmt(x.n), x.n <= 0.5)}<span>of ${it.qty}</span></div>`
+            : `<div class="ax-por"><div class="ax-chips" role="group" aria-label="How much">${PORTIONS.map(([v, l]) => `<button type="button" class="${Math.abs(x.f - v) < 0.01 ? 'on' : ''}" data-ax-por="${i}" data-v="${v}">${l}</button>`).join('')}</div></div>`) : ''}</div>`; }).join('');
+      sh.innerHTML = axHead('Your order', `${D.restaurant ? escapeHtml(D.restaurant) + ' · ' : ''}${D.items.length} item${D.items.length > 1 ? 's' : ''} · tap what you had`) +
+        `<div class="ax-src">${ax.photo ? `<img src="${ax.photo.dataUrl}" alt="">` : ''}From your screenshot · restaurant portions</div>${rows}
+        <div class="ax-sum"><span>${n ? `${n} of ${D.items.length} items, as you had them` : 'Nothing picked yet'}</span><b>${fmtN(tot)} kcal</b></div>
+        <div class="mn-lbl">Log to</div>${axMeals(ax.meal, 'data-ax-meal')}
+        <button type="button" class="mn-cta" data-ax-log${n ? '' : ' disabled'}>${n ? `Log ${n} item${n > 1 ? 's' : ''} as ${MEAL_BY_KEY[ax.meal].label.toLowerCase()} · ${fmtN(tot)} kcal` : 'Tap what you had'}</button>`;
+      return;
+    }
+    if(ax.kind === 'recipe' && ax.step === 'input'){
+      sh.innerHTML = axHead('Recipe & meal prep', 'Fera works out one serving and saves it for next time') +
+        `<div class="ax-ways"><button type="button" class="ax-way${ax.photo ? ' on' : ''}" data-ax-rphoto>${ax.photo ? `<img src="${ax.photo.dataUrl}" alt="Your recipe photo">` : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h3l1.5-2h7l1.5 2h3v10H4z"/><circle cx="12" cy="13.3" r="3.3"/></svg>`}${ax.photo ? 'Photo added<small>Tap to change it</small>' : 'Photo of a recipe<small>A card, a cookbook page, a screenshot</small>'}</button>
+          <div class="ax-way${!ax.photo ? ' on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 10h14M5 14h9M5 18h6"/></svg>Paste or type it<small>The ingredients are enough</small></div></div>
+        <textarea class="ax-paste" id="axPaste" maxlength="1000" placeholder="${ax.photo ? 'Anything to add? (optional)' : 'Turkey chili\n2 lb ground turkey\n2 cans kidney beans, drained\n28 oz crushed tomatoes…'}" aria-label="The recipe">${escapeHtml(ax.text)}</textarea>
+        <div class="ax-serv"><span>It makes<small>How many portions you split it into</small></span>${axStep('data-ax-serv', qtyFmt(ax.servings), ax.servings <= 1)}</div>
+        <button type="button" class="mn-cta" style="margin-top:16px" data-ax-run>Work out one serving</button>`;
+      return;
+    }
+    if(ax.kind === 'recipe' && ax.step === 'result'){
+      const R = ax.data, pot = rnd(scaled(R, R.ingredients, ax.f)), per = {}, now = {};
+      Object.keys(pot).forEach((k) => { per[k] = Math.round(pot[k] / ax.servings); now[k] = Math.round(pot[k] / ax.servings * ax.eat); });
+      sh.innerHTML = axHead(escapeHtml(R.name), `Makes ${servLabel(ax.servings)}${R.serving && ax.servings === R.servings0 ? ` · one is ${escapeHtml(R.serving)}` : ''}`, true) +
+        `<div class="mn-lbl" style="margin-top:14px">One serving</div>
+        <div class="mn-tiles four" style="margin-top:0"><div><b>${fmtN(per.cal)}</b><span>kcal</span></div><div><b style="color:${MACRO_COLOR.protein}">${fmtN(per.protein)} g</b><span>protein</span></div><div><b style="color:${MACRO_COLOR.carbs}">${fmtN(per.carbs)} g</b><span>carbs</span></div><div><b style="color:${MACRO_COLOR.fat}">${fmtN(per.fat)} g</b><span>fat</span></div></div>
+        <div class="ax-serv"><span>It makes</span>${axStep('data-ax-serv', qtyFmt(ax.servings), ax.servings <= 1)}<span class="u">servings</span></div>
+        <div class="mn-lbl">The whole recipe · ${fmtN(pot.cal)} kcal</div><div class="mn-items">${partRows(R.ingredients, ax.f, 'data-ax-ing')}</div>
+        <button type="button" class="ax-save${ax.save ? ' on' : ''}" data-ax-save aria-pressed="${ax.save}"><i>${ax.save ? CK.replace('aria-hidden="true"', '') : ''}</i><span><b>Save to my foods</b><small>Next time, type “${escapeHtml(R.name.split(/[ ,]/).filter((w) => w.length > 2).slice(-1)[0] || R.name)}” and it’s one tap</small></span></button>
+        <div class="ax-serv"><span>Eating now</span>${axStep('data-ax-eat', qtyFmt(ax.eat), ax.eat <= 0.5)}<span class="u">serving${ax.eat > 1 ? 's' : ''}</span></div>
+        <div class="mn-lbl">Log to</div>${axMeals(ax.meal, 'data-ax-meal')}
+        <button type="button" class="mn-cta" data-ax-log>Log ${servLabel(ax.eat)} as ${MEAL_BY_KEY[ax.meal].label.toLowerCase()} · ${fmtN(now.cal)} kcal</button>`;
+      return;
+    }
+    if(ax.kind === 'catchup' && ax.step === 'result'){
+      const M = ax.data.meals, on = M.filter((m) => m.on), tot = on.reduce((s, m) => s + rnd(scaled(m, m.items, m.f)).cal, 0);
+      const groups = {}; M.forEach((m, i) => { (groups[m.day] = groups[m.day] || []).push({ m, i }); });
+      (ax.data.skipped || []).forEach((pi) => { const ph = ax.photos[pi]; const d = ph && ph.time ? toISO(ph.time) : todayStr(); (groups[d] = groups[d] || []).push({ skip: pi }); });
+      const days = Object.keys(groups).sort();
+      const thumb = (ix) => `<span class="ax-th${ix.length > 1 ? ' two' : ''}">${ix.slice(0, 2).map((pi) => `<img src="${ax.photos[pi].dataUrl}" alt="">`).join('')}</span>`;
+      const body = days.map((d) => { const e = entries[d], none = !e || !(e.items || []).length;
+        const rows = groups[d].sort((a, b) => ((a.m ? a.m.time : (ax.photos[a.skip] || {}).time) || 0) - ((b.m ? b.m.time : (ax.photos[b.skip] || {}).time) || 0)).map((g) => {
+          if(g.skip != null){ const ph = ax.photos[g.skip]; return `<div class="ax-cu skip"><div class="ax-cr">${thumb([g.skip])}<span class="ax-on"><span class="ax-meta">${timeOf(ph.time)}${ph.time ? ' · ' : ''}<em>Not food</em></span><b>Skipped</b></span></div></div>`; }
+          const m = g.m, n = rnd(scaled(m, m.items, m.f)), open = ax.open === g.i;
+          return `<div class="ax-cu${m.on ? ' on' : ''}"><div class="ax-cr"><button type="button" class="ax-ck-btn" data-ax-open="${g.i}" aria-label="Change ${escapeHtml(m.name)}" style="display:flex;align-items:center;gap:11px;flex:1;min-width:0;padding:0;border:0;background:none;color:inherit;text-align:left">${thumb(m.photos)}<span class="ax-on"><span class="ax-meta">${timeOf(m.time)} · <em>${MEAL_BY_KEY[m.meal].label}</em></span><b>${escapeHtml(m.name)}</b>${m.photos.length > 1 ? `<small>${m.photos.length} photos, one meal</small>` : ''}</span><span class="ax-k">${fmtN(n.cal)}<small>kcal</small></span></button>
+            <button type="button" class="ax-ck-btn" data-ax-cu="${g.i}" aria-pressed="${m.on}" aria-label="${m.on ? 'Leave out' : 'Include'} ${escapeHtml(m.name)}"><span class="ax-ck">${m.on ? CK : ''}</span></button></div>
+            ${open ? `<div class="ax-cx">${axMeals(m.meal, `data-ax-cmeal="${g.i}" data-k`)}${m.items.length ? `<div class="mn-items">${partRows(m.items, m.f, `data-ax-c="${g.i}" data-ax-cstep`)}</div>` : ''}</div>` : ''}</div>`; }).join('');
+        const nm = dayName(d), full = parseISO(d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+        return `<div class="ax-day">${nm === full ? full : `${nm}, ${full}`}${none ? ' · nothing logged yet' : ''}</div>${rows}`; }).join('');
+      const sk = (ax.data.skipped || []).length;
+      sh.innerHTML = axHead('Catch up from your photos', `${ax.photos.length} photo${ax.photos.length > 1 ? 's' : ''} · ${M.length} meal${M.length > 1 ? 's' : ''}${sk ? `, ${sk} skipped` : ''}${ax.more ? ` · first 8 of ${ax.more}` : ''}`) + body +
+        `<p class="ax-foot">Each meal goes to the day and meal its photo was taken. Tap one to change the meal or adjust what’s in it.</p>
+        <button type="button" class="mn-cta" data-ax-log${on.length ? '' : ' disabled'}>${on.length ? `Log ${on.length} meal${on.length > 1 ? 's' : ''} · ${fmtN(tot)} kcal` : 'Pick the meals to log'}</button>`;
+    }
+  }
+  function axTick(){ if(ax.step !== 'reading') return; axRender(); ax.tick = setTimeout(axTick, 1000); }
+  async function axRun(){
+    if(!(await ensureAiConsent())) return;
+    const kind = ax.kind;
+    ax.step = 'reading'; ax.t0 = Date.now(); ax.error = null;
+    axOpen(); axTick();
+    try {
+      const r = kind === 'delivery' ? await requestCalorieEstimate('', ax.photo, { mode: 'delivery' })
+        : kind === 'recipe' ? await requestCalorieEstimate(ax.text.trim(), ax.photo, { mode: 'recipe', servings: ax.servings })
+        : await requestCalorieEstimate('', null, { mode: 'catchup', images: ax.photos.map((p) => ({ data: p.base64, mediaType: p.mediaType, t: p.time ? p.time.toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '' })) });
+      if(ax.step !== 'reading' || ax.kind !== kind) return;
+      ax.data = r; ax.step = 'result'; ax.open = -1;
+      if(kind === 'delivery'){ ax.sel = r.items.map(() => ({ on: r.items.length === 1, f: 1, n: 1 })); r.items.forEach((it, i) => { ax.sel[i].n = it.qty; }); }
+      if(kind === 'recipe'){ ax.servings = r.servings; r.servings0 = r.servings; ax.f = r.ingredients.map(() => 1); ax.eat = 1; ax.save = true; }
+      if(kind === 'catchup'){ const now = new Date();
+        r.meals.forEach((m) => { const ts = m.photos.map((pi) => ax.photos[pi] && ax.photos[pi].time).filter(Boolean); m.time = ts.length ? new Date(Math.min(...ts.map((t) => +t))) : now; if(m.time > now) m.time = now;
+          m.day = toISO(m.time); m.meal = mealForTime(m.time); m.on = !(entries[m.day] && entries[m.day].mode === 'simple'); m.f = (m.items.length ? m.items : [0]).map(() => 1); }); }
+      axRender(); axTop(); haptic(10);
+    } catch(e){
+      if(ax.kind !== kind) return;
+      if(e.code === 'premium'){ ax.step = 'locked'; axRender(); return; }
+      ax.step = 'error'; ax.error = e.message; axRender();
+      if(e.limit && window.offerPremiumForLimit) offerPremiumForLimit('est', e.limit);
+    }
+  }
+  async function axLog(){
+    const out = [];
+    const push = (d, it) => { if(!entries[d]) entries[d] = blankEntry(); if(entries[d].mode === 'simple') return false; entries[d].mode = 'items'; entries[d].items = entries[d].items || []; entries[d].items.push(it); out.push({ d, it }); return true; };
+    if(ax.kind === 'delivery'){
+      const D = ax.data, d = selectedDate;
+      D.items.forEach((it, i) => { const x = ax.sel[i]; if(!x.on) return; const k = it.qty > 1 ? x.n : x.f;
+        const n = rnd(scaled(it, it.parts, (it.parts.length ? it.parts : [0]).map(() => k)));
+        const name = (it.name + (it.note ? ` (${it.note.replace(/\.$/, '')})` : '') + (it.qty > 1 && k !== 1 ? ` ×${qtyFmt(k)}` : '')).slice(0, 90);
+        const added = Object.assign(itemFromNutri(name, n), { src: 'ai', via: 'delivery', meal: ax.meal }, D.restaurant ? { place: D.restaurant } : {});
+        const pp = partsFor(it, it.parts, null, k); if(pp) added.parts = pp;
+        push(d, added); });
+    }
+    if(ax.kind === 'recipe'){
+      const R = ax.data, pot = scaled(R, R.ingredients, ax.f), per = {}; Object.keys(pot).forEach((k) => { per[k] = pot[k] / ax.servings; });
+      const now = rnd(Object.fromEntries(Object.entries(per).map(([k, v]) => [k, v * ax.eat])));
+      const added = Object.assign(itemFromNutri(`${R.name} · ${servLabel(ax.eat)}`.slice(0, 90), now), { src: 'ai', via: 'recipe', meal: ax.meal });
+      added.parts = [{ n: R.name.slice(0, 60), q: ax.eat, u: ax.eat > 1 ? 'servings' : 'serving', b: [Math.round(per.cal * ax.eat * 10) / 10].concat(MACROS.map((m) => Math.round(per[m] * ax.eat * 10) / 10)), f: 1 }];
+      if(!push(selectedDate, added)){ ax.step = 'error'; ax.error = 'This day has a manual total — clear it first.'; axRender(); return; }
+      if(ax.save){
+        const list = (userProfile.recipes || []).filter((r) => r.name.toLowerCase() !== R.name.toLowerCase());
+        list.unshift({ id: genId(), name: R.name, servings: ax.servings, serving: ax.servings === R.servings0 ? R.serving : null, per: rnd(per), at: todayStr() });
+        userProfile.recipes = list.slice(0, 40); persistProfile();
+      }
+    }
+    if(ax.kind === 'catchup'){
+      ax.data.meals.forEach((m) => { if(!m.on) return; const n = rnd(scaled(m, m.items, m.f));
+        const added = Object.assign(itemFromNutri(m.name.slice(0, 90), n), { src: 'ai', via: 'catchup', meal: m.meal, ts: +m.time });
+        const pp = partsFor(m, m.items, m.f); if(pp) added.parts = pp;
+        push(m.day, added); });
+    }
+    if(!out.length){ ax.step = 'error'; ax.error = 'Nothing was logged: those days have a manual total.'; axRender(); return; }
+    haptic(12); axMarkSeen(ax.kind);
+    await persist(); axClose(); renderAll(); renderFoodForm();
+    if(out.length === 1) showAddToast(out[0].d, out[0].it);
+    else {
+      showAddToast(out[0].d, out[0].it);
+      const kc = out.reduce((s, x) => s + (x.it.cal || 0), 0), days = new Set(out.map((x) => x.d)).size;
+      lastAdded = { many: out.map((x) => ({ d: x.d, id: x.it.id })) };
+      document.getElementById('aiToastTxt').innerHTML = `Added ${out.length} ${ax.kind === 'catchup' ? 'meals' : 'items'}${days > 1 ? ` over ${days} days` : ''}<small>${fmtN(kc)} kcal in all</small>`;
+    }
+  }
+  // the shortcuts
+  document.getElementById('aiMore').addEventListener('click', (ev) => {
+    const t = ev.target.closest('[data-ax-tile]'); if(!t) return;
+    const kind = t.dataset.axTile; if(kind === 'menu') return;   // Snap a Menu has its own module
+    haptic();
+    Object.assign(ax, { kind, photo: null, photos: [], data: null, error: null, more: 0, meal: currentFoodMeal() || mealForTime(new Date()) });
+    if(!isPremiumPlan()){ ax.step = 'locked'; axOpen(); return; }
+    if(kind === 'recipe'){ ax.step = 'input'; ax.text = ''; ax.servings = 4; axOpen(); return; }
+    if(!axSeen(kind)){ ax.step = 'intro'; axOpen(); return; }
+    axInputs[kind].click();
+  });
+  const readPhoto = async (file, edge) => { try { return await resizeImageToJpeg(file, edge); } catch(e){ const u = await readFileAsDataUrl(file); return { dataUrl: u, base64: u.split(',')[1], mediaType: file.type || 'image/jpeg' }; } };
+  axInputs.delivery.addEventListener('change', async () => {
+    const f = axInputs.delivery.files && axInputs.delivery.files[0]; axInputs.delivery.value = ''; if(!f) return;
+    try { ax.kind = 'delivery'; ax.photo = await readPhoto(f, 1800); } catch(e){ setAiStatus('Could not read that screenshot — try a different one.', 'error', 3000); return; }
+    axRun();
+  });
+  axInputs.recipe.addEventListener('change', async () => {
+    const f = axInputs.recipe.files && axInputs.recipe.files[0]; axInputs.recipe.value = ''; if(!f) return;
+    const ta = document.getElementById('axPaste'); if(ta) ax.text = ta.value;
+    try { ax.photo = await readPhoto(f, 1800); } catch(e){ return; }
+    axRender();
+  });
+  axInputs.catchup.addEventListener('change', async () => {
+    const all = [...(axInputs.catchup.files || [])]; axInputs.catchup.value = ''; if(!all.length) return;
+    ax.kind = 'catchup'; ax.more = all.length > 8 ? all.length : 0;
+    try { ax.photos = await Promise.all(all.slice(0, 8).map(async (f) => Object.assign(await readPhoto(f, 1024), { time: await photoTakenAt(f) }))); }
+    catch(e){ setAiStatus('Could not read those photos — try different ones.', 'error', 3000); return; }
+    axRun();
+  });
+  document.addEventListener('input', (ev) => { if(ev.target && ev.target.id === 'axPaste') ax.text = ev.target.value; });
+  document.addEventListener('click', async (ev) => {
+    const el = document.getElementById('axSheet'); if(!el || el.style.display !== 'flex') return;
+    const q = (s) => ev.target.closest(s);
+    if(ev.target === el || q('[data-ax-close]')){ axClose(); return; }
+    if(q('[data-ax-premium]')){ axClose(); openPremium(ax.kind); return; }
+    if(q('[data-ax-go]')){ axInputs[ax.kind].click(); axClose(); return; }
+    if(q('[data-ax-again]')){ if(ax.kind === 'recipe'){ ax.step = 'input'; axRender(); return; } axInputs[ax.kind].click(); axClose(); return; }
+    if(q('[data-ax-back]')){ haptic(); if(ax.kind === 'recipe'){ ax.step = 'input'; axRender(); } return; }
+    if(q('[data-ax-rphoto]')){ const ta = document.getElementById('axPaste'); if(ta) ax.text = ta.value; axInputs.recipe.click(); return; }
+    if(q('[data-ax-run]')){ const ta = document.getElementById('axPaste'); if(ta) ax.text = ta.value;
+      if(!ax.photo && ax.text.trim().length < 8){ if(ta){ ta.focus(); ta.placeholder = 'Paste the recipe or its ingredients first'; } return; }
+      haptic(); axRun(); return; }
+    let b;
+    if((b = q('[data-ax-meal]'))){ haptic(); ax.meal = b.dataset.axMeal; axRender(); return; }
+    if((b = q('[data-ax-item]'))){ haptic(); const x = ax.sel[+b.dataset.axItem]; x.on = !x.on; axRender(); return; }
+    if((b = q('[data-ax-por]'))){ haptic(6); ax.sel[+b.dataset.axPor].f = +b.dataset.v; axRender(); return; }
+    if((b = q('[data-ax-n]'))){ const i = +b.dataset.axN, x = ax.sel[i], dir = +b.dataset.d;   // whole ones, and a half below one
+      const v = Math.max(0.5, Math.min(ax.data.items[i].qty, dir > 0 ? (x.n < 1 ? 1 : x.n + 1) : (x.n <= 1 ? 0.5 : x.n - 1))); if(v !== x.n){ haptic(6); x.n = v; axRender(); } return; }
+    if((b = q('[data-ax-serv]'))){ const v = Math.max(1, Math.min(30, ax.servings + +b.dataset.axServ)); if(v !== ax.servings){ haptic(6); const ta = document.getElementById('axPaste'); if(ta) ax.text = ta.value; ax.servings = v; axRender(); } return; }
+    if((b = q('[data-ax-eat]'))){ const v = Math.max(0.5, Math.min(10, ax.eat + 0.5 * +b.dataset.axEat)); if(v !== ax.eat){ haptic(6); ax.eat = v; axRender(); } return; }
+    if((b = q('[data-ax-ing]'))){ const i = +b.dataset.i, it = ax.data.ingredients[i]; const f2 = partStep({ qty: typeof it.qty === 'number' && it.unit ? it.qty : null, unit: it.unit || '', f: ax.f[i] }, +b.dataset.axIng);
+      if(f2 !== ax.f[i]){ haptic(6); ax.f[i] = f2; axRender(); } return; }
+    if((b = q('[data-ax-save]'))){ haptic(); ax.save = !ax.save; axRender(); return; }
+    if((b = q('[data-ax-cu]'))){ haptic(); const m = ax.data.meals[+b.dataset.axCu]; m.on = !m.on; axRender(); return; }
+    if((b = q('[data-ax-open]'))){ haptic(); const i = +b.dataset.axOpen; ax.open = ax.open === i ? -1 : i; axRender(); return; }
+    if((b = q('[data-ax-cmeal]'))){ haptic(); ax.data.meals[+b.dataset.axCmeal].meal = b.dataset.k; axRender(); return; }
+    if((b = q('[data-ax-cstep]'))){ const m = ax.data.meals[+b.dataset.axC], i = +b.dataset.i, it = m.items[i];
+      const f2 = partStep({ qty: typeof it.qty === 'number' && it.unit ? it.qty : null, unit: it.unit || '', f: m.f[i] }, +b.dataset.axCstep); if(f2 !== m.f[i]){ haptic(6); m.f[i] = f2; axRender(); } return; }
+    if(q('[data-ax-log]')){ const btn = q('[data-ax-log]'); if(btn.disabled) return; await axLog(); }
   });
 
   document.getElementById('aiDescClearBtn').addEventListener('click', () => {
@@ -9872,7 +10280,12 @@ async function init(){
       const m = MEAL_BY_KEY[currentFoodMeal()];
       document.getElementById('aiMealTag').innerHTML = m ? `${m.e}${m.label}` : '';
       renderAiContext(est);
+      // shared food: the estimate is their part; the whole is what All means
+      const sh = typeof est.share === 'number' && est.share > 0 && est.share <= 1 ? est.share : (photoSrc ? 1 : null);
+      aiShare = sh ? { now: sh, whole: est.whole ? { cal: est.whole.calories, protein: est.whole.protein, carbs: est.whole.carbs, fat: est.whole.fat } : { cal: est.calories / sh, protein: est.protein / sh, carbs: est.carbs / sh, fat: est.fat / sh } } : null;
+      renderShare();
       aiResult.style.display = '';
+      syncTip();
       fitLabel();
       updateMix('aiNutri', 'aiMix');
       haptic(8);
@@ -10313,8 +10726,8 @@ async function init(){
   document.getElementById('aiUndoBtn').addEventListener('click', async () => {
     haptic();
     if(!lastAdded) return hideAddToast();
-    const e = entries[lastAdded.d];
-    if(e && e.items){ e.items = e.items.filter((x) => x.id !== lastAdded.id); await persist(); }
+    (lastAdded.many || [lastAdded]).forEach((a) => { const e = entries[a.d]; if(e && e.items) e.items = e.items.filter((x) => x.id !== a.id); });
+    await persist();
     lastAdded = null;
     hideAddToast();
     renderAll(); renderFoodForm();

@@ -5187,7 +5187,7 @@ function trailingAvg(valueForDateFn, days, decimals, endISO){
 }
 // The Burn card: how the day's burn is put together — Base + Active energy — with every piece
 // editable right there.
-let bcEditing = null, bcOwnOpen = false, bcInfoOpen = false;
+let bcOwnOpen = false, bcInfoOpen = false;
 function relTimeShort(ms){
   if(!ms) return '';
   const m = Math.round((Date.now() - ms) / 60000);
@@ -5373,7 +5373,7 @@ function digestRowsHTML(p){
   const e = entries[p.iso || selectedDate], dg = p.digestion;
   if(!dg || dg.how !== 'macros') return '';
   const P = consumedMacro(e, 'protein'), C = consumedMacro(e, 'carbs'), F = consumedMacro(e, 'fat');
-  const row = (k, name, g, per, rate) => { const kcal = g * per * rate; return `<div class="bc-dg-r"><i style="background:${MACRO_COLOR[k]}"></i><span>${name}<small>${fmtN(g)} g · ${fmtN(g * per)} kcal × ${+(rate * 100).toFixed(1)}%</small></span><b>+${fmtN(kcal)}<small class="bc-u">kcal</small></b></div>`; };
+  const row = (k, name, g, per, rate) => { const kcal = g * per * rate; return `<div class="bc-dg-r"><i style="background:${MACRO_COLOR[k]}"></i><span>${name}<small>${fmtN(g)} g · ${fmtN(g * per)} kcal</small></span><b>+${fmtN(kcal)}<small class="bc-u">kcal</small></b></div>`; };
   return `<div class="bc-extra"><div class="bc-dg">${row('protein', 'Protein', P, 4, TEF.protein)}${row('carbs', 'Carbs', C, 4, TEF.carbs)}${row('fat', 'Fat', F, 9, TEF.fat)}</div></div>`;
 }
 function workoutRowsHTML(p){
@@ -5431,22 +5431,18 @@ function renderBurnCard(){
     html += `<div class="bc-rows bcx-rows${p.manual ? ' dim' : ''}">`;
     p.parts.forEach(q => {
       const info = BURN_PARTS[q.key];
-      const editing = bcEditing === q.key;
       let tag = '';
       if(q.key === 'rest') tag = learnPillHTML();
       if(q.edited) tag += '<em class="bc-edited">edited</em>';
       const share = Math.round(Math.max(0, q.value) / ringTot * 100);
-      html += `<div class="bcx-part" data-part="${q.key}"><div class="bc-row${editing ? ' editing' : ''}"><span class="bcx-ico" style="background:${info.color}22;color:${info.color}">${BURN_ICONS[q.key] || ''}</span>
+      html += `<div class="bcx-part" data-part="${q.key}"><div class="bc-row"><span class="bcx-ico" style="background:${info.color}22;color:${info.color}">${BURN_ICONS[q.key] || ''}</span>
         <div class="bc-main"><b class="bc-name"><span class="bc-nl">${q.key === 'living' && p.noHealth ? 'Everyday movement' : q.key === 'workouts' && watchMissed() ? 'Added workouts' : info.label}${qTip(burnPartTip(p, q, path), info.label)}</span>${tag}</b>${(() => { const sub = burnPartSub(p, q); return sub ? `<small>${sub}</small>` : ''; })()}
           ${q.key === 'rest' && learnStatus().state !== 'learned' ? `<small class="bc-learn">${bmrStatusText().line}</small>` : ''}
-          ${editing ? `<div class="bc-edit"><input type="number" inputmode="numeric" id="bcPartInput" value="${q.value}" aria-label="${info.label}, kcal"><span>kcal</span>
-            <button class="btn-small btn-accent" data-bc="save" data-k="${q.key}" type="button">Save</button><button class="btn-small" data-bc="cancel" type="button">Cancel</button></div>` : ''}
-          ${q.edited && !editing ? `<button class="bc-link" data-bc="reset" data-k="${q.key}" type="button">Reset to ${fmtN(q.auto)}</button>` : ''}</div>
-        <div class="bcx-n"><div class="bc-num" aria-label="${fmtN(q.value)} kcal">${(q.key === 'rest' ? '' : '+') + fmtN(q.value)}</div>${editing ? '' : `<small class="bcx-pct" aria-label="${share}% of the day's burn"><i style="background:${info.color}"></i>${share}%</small>`}</div>
-        ${editing ? '' : `<button class="bc-pen" data-bc="edit" data-k="${q.key}" type="button" aria-label="Edit ${info.label}">${PENCIL}</button>`}</div>`;
-      if(q.key === 'workouts' && !editing) html += `<div class="bc-extra">${workoutRowsHTML(p)}</div>`;
-      if((q.key === 'watch' || q.key === 'active') && !editing && !q.edited) html += hkWorkoutsHTML(p, q);
-      if(q.key === 'digest' && !editing && !q.edited) html += digestRowsHTML(p);
+          ${q.edited ? `<button class="bc-link" data-bc="reset" data-k="${q.key}" type="button">Reset to ${fmtN(q.auto)}</button>` : ''}</div>
+        <div class="bcx-n"><div class="bc-num" aria-label="${fmtN(q.value)} kcal">${fmtN(q.value)}</div><small class="bcx-pct" aria-label="${share}% of the day's burn"><i style="background:${info.color}"></i>${share}%</small></div></div>`;
+      if(q.key === 'workouts') html += `<div class="bc-extra">${workoutRowsHTML(p)}</div>`;
+      if((q.key === 'watch' || q.key === 'active') && !q.edited) html += hkWorkoutsHTML(p, q);
+      if(q.key === 'digest' && !q.edited) html += digestRowsHTML(p);
       html += `</div>`;
     });
     html += `</div>`;
@@ -5460,7 +5456,6 @@ function renderBurnCard(){
   document.getElementById('burnOwnLbl').textContent = `Your total for ${isToday ? 'today' : dayLabel(d)}`;
   const burnedInput = document.getElementById('burnedInput');
   if(burnedInput && document.activeElement !== burnedInput && !bcOwnOpen) burnedInput.value = '';
-  if(bcEditing){ const i = document.getElementById('bcPartInput'); if(i && document.activeElement !== i) setTimeout(() => { i.focus(); i.select(); }, 30); }
 
   const wrap = document.getElementById('burnFormWrap');
   const chevron = document.getElementById('burnChevron');
@@ -5480,16 +5475,10 @@ document.addEventListener('click', async (ev)=>{
   if(act === 'health'){ openHealthPage(); return; }
   if(act === 'info'){ bcInfoOpen = !bcInfoOpen; renderBurnCard(); return; }
   if(act === 'own'){ bcOwnOpen = !bcOwnOpen; renderBurnCard(); if(bcOwnOpen) setTimeout(() => document.getElementById('burnedInput').focus(), 30); return; }
-  if(act === 'edit'){ bcEditing = k; renderBurnCard(); return; }
-  if(act === 'cancel'){ bcEditing = null; renderBurnCard(); return; }
   if(!entries[d]) entries[d] = blankEntry();
   const e = entries[d];
-  if(act === 'save'){
-    const v = parseInt(document.getElementById('bcPartInput').value, 10);
-    if(isNaN(v) || v < 0) return;
-    e.burnOv = Object.assign({}, e.burnOv, { [k]: v }); bcEditing = null;
-  }
-  else if(act === 'reset'){ if(e.burnOv){ delete e.burnOv[k]; if(!Object.keys(e.burnOv).length) delete e.burnOv; } }
+  // parts can no longer be edited one by one (Dec 4); a day edited before that keeps its number, with Reset
+  if(act === 'reset'){ if(e.burnOv){ delete e.burnOv[k]; if(!Object.keys(e.burnOv).length) delete e.burnOv; } }
   else if(act === 'use-calc'){ e.burned = null; delete e.burnSource; delete e.burnFinal; }
   else return;
   syncDerivedBurns();
@@ -5741,7 +5730,6 @@ document.addEventListener('click', async (ev) => {
 });
 document.addEventListener('keydown', (ev)=>{
   if(ev.key === 'Escape') closeWorkoutSheet();
-  if(ev.key === 'Enter' && ev.target && ev.target.id === 'bcPartInput'){ ev.preventDefault(); document.querySelector('#burnFormWrap [data-bc="save"]').click(); }
 });
 
 // ---------- collapsible "Log weight" card ----------
@@ -6818,8 +6806,9 @@ function healthConnected(){ return !!(sessionInfo && sessionInfo.health && sessi
 //  fat 1.5% of their calories (Westerterp 2004: 20–30%, 5–10%, 0–3%), or 10% when macros are unknown.
 //  Today counts only the part of the day that has passed for resting and everyday movement; steps,
 //  active energy, workouts and digestion are what's been recorded so far.
-//  Any part can be overridden for a day (entries[d].burnOv), or the whole day replaced with a typed
-//  total (burnSource 'manual'); days from before the switch keep their old WHOOP number ('kept').
+//  The whole day can be replaced with a typed total (burnSource 'manual'); parts edited one by one before
+//  Dec 4 (entries[d].burnOv) still count, each with a Reset. Days from before the switch to Apple Health
+//  keep their old WHOOP number ('kept').
 const BURN_PATHS = {
   wearable: { apple: true,  title: 'Apple Health + a wearable', short: 'Watch or ring (not Apple Watch)', ex: 'WHOOP, Oura, Garmin, Fitbit…',
               parts: ['rest', 'steps', 'active', 'workouts', 'digest'], role: 'Nothing to do: Fera reads your steps and active energy from Apple Health. If your watch or ring missed a workout, add it on the Burn page.' },

@@ -1355,7 +1355,14 @@
   .sheet{width:100%;max-width:480px;background:var(--surface);border:1px solid var(--rule);border-bottom:0;border-radius:22px 22px 0 0;
     padding:10px 16px calc(env(safe-area-inset-bottom, 0px) + 18px);transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.9,.3,1);}
   .sheet-scrim.open .sheet{transform:none;}
-  .sheet-grab{width:38px;height:4px;border-radius:2px;background:var(--rule);margin:0 auto 14px;}
+  .sheet-grab{width:38px;height:4px;border-radius:2px;background:var(--rule);margin:0 auto 14px;position:relative;}
+  .sheet-grab::after{content:"";position:absolute;inset:-14px -60px;}   /* the handle is easy to catch */
+  .sheet-scrim .sheet.dragging{transition:none!important;}
+  /* icons that change state fade in with a little blur instead of snapping (Dec 4) */
+  @keyframes icoIn{from{opacity:0;filter:blur(3px);transform:scale(.7);}to{opacity:1;filter:none;transform:none;}}
+  .just svg, .just .li, svg.just{animation:icoIn .2s cubic-bezier(.2,.8,.3,1.2);}
+  .cmp-tool.listening .cmp-wave, .cmp-tool:not(.listening) > svg{animation:icoIn .2s ease;}
+  @media (prefers-reduced-motion: reduce){ .just svg, .just .li, svg.just, .cmp-tool.listening .cmp-wave, .cmp-tool:not(.listening) > svg{animation:none;} }
   .sheet-title{font-family:'Sora',sans-serif;font-weight:600;font-size:17px;letter-spacing:-0.01em;}
   .sheet-sub{font-size:12px;color:var(--muted);margin:4px 0 14px;}
   .act-list{display:flex;flex-direction:column;gap:8px;}
@@ -1670,7 +1677,7 @@
   .mn-close svg,.mn-back svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;} .mn-back svg{width:18px;height:18px;}
   .mn-close:active,.mn-back:active{background:rgba(244,245,250,.1);}
   .mn-meals{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:2px -16px 12px;padding:0 16px;} .mn-meals::-webkit-scrollbar{display:none;}
-  .mn-meals button{flex:none;display:flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;border:1px solid var(--rule);background:rgba(244,245,250,.03);color:var(--muted);font:600 12.5px 'Inter',sans-serif;cursor:pointer;}
+  .mn-meals button{flex:none;display:flex;align-items:center;gap:6px;min-height:36px;padding:8px 12px;border-radius:999px;border:1px solid var(--rule);background:rgba(244,245,250,.03);color:var(--muted);font:600 12.5px 'Inter',sans-serif;cursor:pointer;}
   .mn-meals button .li{width:14px;height:14px;} .mn-meals button.on{color:#fff;background:rgba(76,141,255,.22);border-color:rgba(76,141,255,.55);}
   .mn-tiles{display:flex;gap:8px;margin:0 0 8px;} .mn-tiles div{flex:1;min-width:0;padding:10px 11px;border-radius:14px;background:rgba(244,245,250,.04);border:1px solid rgba(244,245,250,.07);}
   .mn-tiles b{display:block;font:700 17px 'Sora',sans-serif;font-variant-numeric:tabular-nums;} .mn-tiles span{font:600 10.5px 'Inter',sans-serif;color:var(--muted);}
@@ -2006,7 +2013,7 @@
   .card-logged .logged-today-title{font-family:'Sora',sans-serif;font-size:17px;font-weight:700;color:var(--ink);text-transform:none;letter-spacing:-.01em;}
   .logged-today-total{font-size:13px;color:var(--muted);font-weight:600;} .logged-today-total b{color:var(--ink);font-family:'Sora',sans-serif;}
   .meal-lbl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-right:2px;flex-shrink:0;}
-  .meal-chip{flex-shrink:0;display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border-radius:999px;border:1px solid var(--rule);background:var(--surface-2);color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;}
+  .meal-chip{flex-shrink:0;display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:8px 11px;border-radius:999px;border:1px solid var(--rule);background:var(--surface-2);color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;}
   .meal-chip.on{border-color:var(--accent);background:var(--accent-soft);color:var(--ink);}
   .meal-chip.sm{padding:4px 8px;font-size:11px;}
   .ie-meals{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;}
@@ -2019,9 +2026,13 @@
   .fi-src.ai{background:rgba(76,141,255,0.14);color:#8DB6FF;}
   .fi-nums{display:flex;flex-wrap:wrap;gap:1px 5px;margin-top:3px;font-size:11.5px;color:var(--muted);font-weight:500;}
   .fi-nums b{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;}
-  .fi-edit{flex-shrink:0;width:32px;height:32px;padding:0;border-radius:16px;border:0;background:transparent;color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer;}
+  .fi-edit{flex-shrink:0;position:relative;width:36px;height:32px;padding:0;border-radius:16px;border:0;background:transparent;color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer;}
   .fi-edit svg{width:15px;height:15px;}
-  .fi-edit + .fi-trash{margin-left:-6px;}
+  .fi-edit + .fi-trash{margin-left:-4px;}
+  /* edit and delete sit side by side: each answers to 44pt in height but only its own width, so the two
+     never overlap (the general 44×44 layer let delete cover the right side of the pencil) */
+  .fi .fi-edit::after{left:0;width:100%;top:50%;height:44px;transform:translateY(-50%);}
+  .lpill.mini::after{left:0;width:100%;top:0;height:max(100%, 40px);transform:none;}   /* grows down, so the "?" just above keeps its own area */
   .fi-trash:active{color:var(--surplus);}
   /* a food: name and buttons on top, its numbers below in the totals' columns */
   .fi:not(.editing){flex-wrap:wrap;align-items:flex-start;row-gap:4px;}
@@ -5472,6 +5483,64 @@ document.addEventListener('click', async (ev)=>{
 
 // ---------- logging a workout: a bottom sheet — pick the activity, then time and effort ----------
 let woSaving = false;
+// Swipe a sheet down to close it (Dec 4). Every bottom sheet shows a grab handle, which says "drag me".
+// Down from the top of its scroll: the sheet follows the finger and closes past ~110 px or on a quick
+// flick (it closes as a tap on the backdrop would, so each sheet's own close runs); short of that it
+// springs back. Up, when there's nothing to scroll: a few px of rubber band. Touch anywhere on the sheet;
+// a mouse from the handle or the header strip. Inputs, sliders and sideways swipes are left alone.
+(function(){
+  let S = null, swallow = false;
+  const scrimOf = (sh) => sh.parentElement;
+  const startOk = (t) => !t.closest('input, textarea, select, [contenteditable], .mn-meals, .ax-strip, [data-nodrag]');
+  function begin(t, x, y, mouse){
+    const sh = t.closest && t.closest('.sheet-scrim.open > .sheet'); if(!sh || !startOk(t)) return;
+    const r = sh.getBoundingClientRect();
+    if(mouse && !(t.closest('.sheet-grab') || y - r.top < 56)) return;
+    S = { sh, x0: x, y0: y, d: 0, drag: false, up: false, ly: y, lt: performance.now(), v: 0, handle: !!t.closest('.sheet-grab') || y - r.top < 40 };
+  }
+  function move(x, y, ev){
+    if(!S) return false;
+    const dy = y - S.y0, dx = x - S.x0, sh = S.sh;
+    if(!S.drag){
+      if(Math.abs(dy) < 7 && Math.abs(dx) < 7) return false;
+      if(Math.abs(dx) > Math.abs(dy)){ S = null; return false; }
+      const atTop = sh.scrollTop <= 0, fits = sh.scrollHeight <= sh.clientHeight + 1;
+      if(dy > 0 && (atTop || S.handle)) S.drag = true;
+      else if(dy < 0 && fits) { S.drag = true; S.up = true; }
+      else { S = null; return false; }
+      S.y0 = y; sh.classList.add('dragging');
+    }
+    const now = performance.now(); S.v = (y - S.ly) / Math.max(1, now - S.lt); S.ly = y; S.lt = now;
+    const d = y - S.y0;
+    S.d = d;
+    const ty = d >= 0 ? d : -Math.min(26, Math.pow(-d, 0.7));
+    sh.style.transform = `translateY(${ty}px)`;
+    if(d > 0) scrimOf(sh).style.background = `rgba(5,6,9,${(0.62 * Math.max(0, 1 - d / 420)).toFixed(3)})`;
+    if(ev && ev.cancelable) ev.preventDefault();
+    return true;
+  }
+  function end(){
+    if(!S) return; const { sh, drag, d, v } = S; S = null;
+    if(!drag) return;
+    sh.classList.remove('dragging'); scrimOf(sh).style.background = '';
+    if(d > 110 || (v > 0.6 && d > 30)){
+      haptic(); sh.style.transform = '';
+      scrimOf(sh).dispatchEvent(new MouseEvent('click', { bubbles: true }));   // the backdrop tap: the sheet's own close
+    } else {
+      sh.style.transition = 'transform .34s cubic-bezier(.2,1.25,.4,1)'; sh.style.transform = '';
+      setTimeout(() => { sh.style.transition = ''; }, 360);
+    }
+    // a mouse released over a button after a drag isn't a tap on it
+    swallow = true; setTimeout(() => { swallow = false; }, 60);
+  }
+  document.addEventListener('touchstart', (ev) => { if(ev.touches.length === 1) begin(ev.target, ev.touches[0].clientX, ev.touches[0].clientY, false); }, { passive: true });
+  document.addEventListener('touchmove', (ev) => { if(S && ev.touches.length === 1) move(ev.touches[0].clientX, ev.touches[0].clientY, ev); }, { passive: false });
+  document.addEventListener('touchend', end); document.addEventListener('touchcancel', end);
+  document.addEventListener('mousedown', (ev) => { if(ev.button === 0) begin(ev.target, ev.clientX, ev.clientY, true); });
+  document.addEventListener('mousemove', (ev) => { if(S) move(ev.clientX, ev.clientY, ev); });
+  document.addEventListener('mouseup', end);
+  document.addEventListener('click', (ev) => { if(swallow){ ev.stopPropagation(); ev.preventDefault(); swallow = false; } }, true);
+})();
 let woState = null;   // { id, type, min, int, q }
 function openWorkoutSheet(editId){
   const d = selectedDate;
@@ -9054,6 +9123,8 @@ async function photoTakenAt(file){
   return file.lastModified ? new Date(file.lastModified) : null;
 }
 const servLabel = (n) => `${qtyFmt(n)} serving${n > 1 ? 's' : ''}`;
+// after a re-render, the one control that just changed gets the icon crossfade
+function iconJust(sel){ const e = document.querySelector(sel); if(e) e.classList.add('just'); }
 
 // ---------- Snap a Menu (Premium): the dishes, sorted the way the person asks ----------
 const MENU_SORTS = [['light', 'Lightest'], ['protein', 'Most protein'], ['carbs', 'Least carbs']];
@@ -10047,7 +10118,7 @@ async function init(){
       mn.swap = false; mn.step = 'dish'; renderMenu();
       const sh = document.querySelector('#menuSheet .mn-sheet'); if(sh) sh.scrollTop = 0; return; }
     if(ev.target.closest('[data-mn-back]')){ haptic(); mn.step = 'list'; renderMenu(); return; }
-    if(ev.target.closest('[data-mn-swap]')){ haptic(); mn.swap = !mn.swap; renderMenu(); return; }
+    if(ev.target.closest('[data-mn-swap]')){ haptic(); mn.swap = !mn.swap; renderMenu(); iconJust('#menuSheet [data-mn-swap] i'); return; }
     const stp = ev.target.closest('[data-mn-step]'); if(stp){ const i = +stp.dataset.i, it = mn.dish.items && mn.dish.items[i];
       const p = { qty: it && typeof it.qty === 'number' && it.unit ? it.qty : null, unit: (it && it.unit) || '', f: mn.f[i] }; const f2 = partStep(p, +stp.dataset.mnStep);
       if(f2 !== mn.f[i]){ haptic(6); mn.f[i] = f2; renderMenu(); } return; }
@@ -10291,7 +10362,7 @@ async function init(){
       haptic(); axRun(); return; }
     let b;
     if((b = q('[data-ax-meal]'))){ haptic(); ax.meal = b.dataset.axMeal; axRender(); return; }
-    if((b = q('[data-ax-item]'))){ haptic(); const x = ax.sel[+b.dataset.axItem]; x.on = !x.on; axRender(); return; }
+    if((b = q('[data-ax-item]'))){ haptic(); const i = b.dataset.axItem, x = ax.sel[+i]; x.on = !x.on; axRender(); iconJust(`#axSheet [data-ax-item="${i}"] .ax-ck`); return; }
     if((b = q('[data-ax-por]'))){ haptic(6); ax.sel[+b.dataset.axPor].f = +b.dataset.v; axRender(); return; }
     if((b = q('[data-ax-n]'))){ const i = +b.dataset.axN, x = ax.sel[i], dir = +b.dataset.d;   // whole ones, and a half below one
       const v = Math.max(0.5, Math.min(ax.data.items[i].qty, dir > 0 ? (x.n < 1 ? 1 : x.n + 1) : (x.n <= 1 ? 0.5 : x.n - 1))); if(v !== x.n){ haptic(6); x.n = v; axRender(); } return; }
@@ -10299,8 +10370,8 @@ async function init(){
     if((b = q('[data-ax-eat]'))){ const v = Math.max(0.5, Math.min(10, ax.eat + 0.5 * +b.dataset.axEat)); if(v !== ax.eat){ haptic(6); ax.eat = v; axRender(); } return; }
     if((b = q('[data-ax-ing]'))){ const i = +b.dataset.i, it = ax.data.ingredients[i]; const f2 = partStep({ qty: typeof it.qty === 'number' && it.unit ? it.qty : null, unit: it.unit || '', f: ax.f[i] }, +b.dataset.axIng);
       if(f2 !== ax.f[i]){ haptic(6); ax.f[i] = f2; axRender(); } return; }
-    if((b = q('[data-ax-save]'))){ haptic(); ax.save = !ax.save; axRender(); return; }
-    if((b = q('[data-ax-cu]'))){ haptic(); const m = ax.data.meals[+b.dataset.axCu]; m.on = !m.on; axRender(); return; }
+    if((b = q('[data-ax-save]'))){ haptic(); ax.save = !ax.save; axRender(); iconJust('#axSheet [data-ax-save] i'); return; }
+    if((b = q('[data-ax-cu]'))){ haptic(); const i = b.dataset.axCu, m = ax.data.meals[+i]; m.on = !m.on; axRender(); iconJust(`#axSheet [data-ax-cu="${i}"] .ax-ck`); return; }
     if((b = q('[data-ax-open]'))){ haptic(); const i = +b.dataset.axOpen; ax.open = ax.open === i ? -1 : i; axRender(); return; }
     if((b = q('[data-ax-cmeal]'))){ haptic(); ax.data.meals[+b.dataset.axCmeal].meal = b.dataset.k; axRender(); return; }
     if((b = q('[data-ax-cstep]'))){ const m = ax.data.meals[+b.dataset.axC], i = +b.dataset.i, it = m.items[i];

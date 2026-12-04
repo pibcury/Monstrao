@@ -1607,7 +1607,17 @@
   .ax-more{margin-top:12px;} .ax-more[hidden]{display:none;}
   .ax-more-h{display:flex;align-items:center;gap:8px;margin:0 2px 8px;font:700 11px 'Inter',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);}
   .ax-more-h .mn-pro{margin-left:auto;}
-  .ax-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}
+  .ax-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;} .ax-tiles.six{grid-template-columns:repeat(3,minmax(0,1fr));}
+  .ax-tile{position:relative;} .ax-tile[hidden]{display:none;}
+  .ax-tile.plain{border-style:solid;border-color:var(--rule);background:rgba(244,245,250,.03);} .ax-tile.plain svg{stroke:var(--ink);}
+  .ax-crown{position:absolute;top:-6px;right:-5px;width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,#F5C542,#FFB46B);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--surface);} .ax-crown[hidden]{display:none;}
+  .ax-tile .ax-crown svg{width:11px;height:11px;fill:#2a1a00;stroke:none;}
+  /* the tabs are gone: Ask AI is the card; Scan and Manual open in place with a way back (Dec 4) */
+  #foodInputHead{display:none!important;}
+  .lg-back{display:flex;align-items:center;gap:10px;margin:2px 0 12px;}
+  .lg-back button{display:flex;align-items:center;gap:4px;padding:7px 12px 7px 8px;border-radius:999px;border:1px solid var(--rule);background:rgba(244,245,250,.04);color:var(--ink);font:600 13px 'Inter',sans-serif;cursor:pointer;}
+  .lg-back button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;}
+  .lg-back b{font:700 15px 'Sora',sans-serif;color:var(--ink);white-space:nowrap;} .lg-back small{margin-left:auto;font:500 12px 'Inter',sans-serif;color:var(--muted);text-align:right;min-width:0;}
   .ax-tile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 2px 10px;border-radius:14px;border:1px dashed rgba(141,182,255,.38);background:rgba(76,141,255,.05);color:var(--ink);font:600 12.5px 'Inter',sans-serif;cursor:pointer;min-width:0;}
   .ax-tile:active{background:rgba(76,141,255,.12);}
   .ax-tile svg{width:24px;height:24px;fill:none;stroke:#8DB6FF;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
@@ -3340,6 +3350,7 @@
       <div class="meal-row" id="mealRow" role="group" aria-label="Meal (optional)"></div>
 
       <div id="manualInputView" style="display:none;">
+        <div class="lg-back"><button type="button" data-imode-back aria-label="Back to Ask AI"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg>Ask AI</button><b>Manual entry</b><small>Type the numbers</small></div>
         <div class="lg-card lg-manual">
           <input type="text" id="itemDesc" class="lg-name-input" placeholder="What did you eat?" autocomplete="off" aria-label="Food name">
           <div class="sugg" id="manSugg"></div>
@@ -3380,12 +3391,14 @@
 
         <div class="ax-tip" id="aiTip" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16.5L16.5 3l4.5 4.5L7.5 21z"/><path d="M7 12.5l1.8 1.8M10 9.5l1.8 1.8M13 6.5l1.8 1.8"/></svg><span><b>Tip:</b> keep a fork, a glass or your hand in the shot. It shows Fera the size of the plate. Shared table? Say how much you had.</span></div>
         <div class="ax-more" id="aiMore">
-          <div class="ax-more-h">More ways with AI<em class="mn-pro" id="menuPro" hidden>Premium</em></div>
-          <div class="ax-tiles">
-            <button type="button" class="ax-tile" id="menuBtn" data-ax-tile="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15h4"/></svg>Menu<small>Eating out</small></button>
-            <button type="button" class="ax-tile" id="deliveryBtn" data-ax-tile="delivery"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8h13l-1 12h-11z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>Delivery<small>Your order</small></button>
-            <button type="button" class="ax-tile" id="recipeBtn" data-ax-tile="recipe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v5.5a4.5 4.5 0 0 1-4.5 4.5h-7A4.5 4.5 0 0 1 4 15.5z"/><path d="M2.5 10h19M9 6.5c0-1 1-1.5 1-2.5M13 6.5c0-1 1-1.5 1-2.5"/></svg>Recipe<small>Meal prep</small></button>
-            <button type="button" class="ax-tile" id="catchupBtn" data-ax-tile="catchup"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7" width="13.5" height="13" rx="2"/><path d="M7 4h11.5A2 2 0 0 1 20.5 6v11"/><path d="M3.5 16.5l4-4 3.5 3.5 2-2 4 4"/><circle cx="12.5" cy="11" r="1.3"/></svg>Catch up<small>Photos</small></button>
+          <div class="ax-more-h"><span id="aiMoreH">Other ways to log</span><em class="mn-pro" id="menuPro" hidden>Premium</em></div>
+          <div class="ax-tiles six">
+            <button type="button" class="ax-tile plain" id="scanBtn" data-ax-tile="scan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M8 8.5v7M11 8.5v7M13.5 8.5v7M16 8.5v7"/></svg>Scan<small>Barcode, label</small></button>
+            <button type="button" class="ax-tile plain" id="manualBtn" data-ax-tile="manual"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5l1-4L15.5 5.5a2 2 0 0 1 3 3l-10 10z"/><path d="M13.5 7.5l3 3"/></svg>Manual<small>Type it in</small></button>
+            <button type="button" class="ax-tile ai" id="menuBtn" data-ax-tile="menu"><i class="ax-crown" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15h4"/></svg>Menu<small>Eating out</small></button>
+            <button type="button" class="ax-tile ai" id="deliveryBtn" data-ax-tile="delivery"><i class="ax-crown" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8h13l-1 12h-11z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>Delivery<small>Your order</small></button>
+            <button type="button" class="ax-tile ai" id="recipeBtn" data-ax-tile="recipe"><i class="ax-crown" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v5.5a4.5 4.5 0 0 1-4.5 4.5h-7A4.5 4.5 0 0 1 4 15.5z"/><path d="M2.5 10h19M9 6.5c0-1 1-1.5 1-2.5M13 6.5c0-1 1-1.5 1-2.5"/></svg>Recipe<small>Meal prep</small></button>
+            <button type="button" class="ax-tile ai" id="catchupBtn" data-ax-tile="catchup"><i class="ax-crown" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg></i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7" width="13.5" height="13" rx="2"/><path d="M7 4h11.5A2 2 0 0 1 20.5 6v11"/><path d="M3.5 16.5l4-4 3.5 3.5 2-2 4 4"/><circle cx="12.5" cy="11" r="1.3"/></svg>Catch up<small>From photos</small></button>
           </div>
         </div>
         <div class="ai-off-note" id="aiOffNote" hidden><span>AI features are off, so nothing is sent for estimates.</span><button type="button" data-ai-settings>Turn on</button></div>
@@ -3426,6 +3439,7 @@
 
       </div>
       <div id="scanInputView" style="display:none;">
+        <div class="lg-back"><button type="button" data-imode-back aria-label="Back to Ask AI"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg>Ask AI</button><b>Scan</b><small>Barcode or nutrition label</small></div>
         <div class="scn" id="scanBox" data-state="idle">
           <div class="scn-view" id="scanView" role="button" aria-label="Start the barcode scanner">
             <video id="scanVideo" playsinline muted autoplay></video>
@@ -8932,8 +8946,12 @@ function aiTurnedOff(){ return !aiConsented() && !!(userProfile && userProfile.a
 function renderAiState(){
   const off = aiTurnedOff();
   const note = document.getElementById('aiOffNote'); if(note) note.hidden = !off;
-  const mb = document.getElementById('aiMore'); if(mb) mb.hidden = off;
-  const mp = document.getElementById('menuPro'); if(mp){ const pl = pwPlan(); mp.hidden = !(pl && pl.id === 'free'); }
+  // AI off: the grid keeps Scan and Manual (the only ways to log then); free plan: crowns on the AI ones
+  const free = (() => { const pl = pwPlan(); return !!(pl && pl.id === 'free'); })();
+  document.querySelectorAll('#aiMore .ax-tile.ai').forEach((t) => { t.hidden = off; const c = t.querySelector('.ax-crown'); if(c) c.hidden = !free; });
+  const mh = document.getElementById('aiMoreH'); if(mh) mh.textContent = off ? 'Ways to log' : 'Other ways to log';
+  const mp = document.getElementById('menuPro'); if(mp) mp.hidden = true;
+  if(window.syncAiMore) window.syncAiMore();
   const st = document.getElementById('chatAiState');
   if(st) st.innerHTML = aiConsented() ? 'AI features: <b>On</b>' : off ? 'AI features: <b>Off</b>' : 'AI features';
   const cOff = document.getElementById('chatAiOff'); if(cOff) cOff.hidden = !off;
@@ -9709,6 +9727,16 @@ async function init(){
     await persist(); renderAll(); renderFoodForm();
   });
 
+  function goInputMode(m){
+    if(m === inputMode) return;
+    haptic(); inputMode = m; renderFoodForm();
+    if(inputMode === 'scan'){ if(window.__startScan && !document.getElementById('scanResult').offsetParent) window.__startScan(); return; }
+    renderSuggestions(inputMode === 'ai' ? 'aiSugg' : 'manSugg', inputMode === 'ai' ? document.getElementById('aiDesc').value : document.getElementById('itemDesc').value);
+    if(inputMode === 'manual') setTimeout(() => { const i = document.getElementById('itemDesc'); if(i && !i.value) i.focus({ preventScroll: true }); }, 60);
+  }
+  window.goInputMode = goInputMode;
+  document.getElementById('aiMore').addEventListener('click', (ev) => { const t = ev.target.closest('[data-ax-tile="scan"], [data-ax-tile="manual"]'); if(t) goInputMode(t.dataset.axTile); });
+  document.addEventListener('click', (ev) => { if(ev.target.closest('[data-imode-back]')) goInputMode('ai'); });
   document.getElementById('foodInputHead').addEventListener('click', (ev)=>{
     const b = ev.target.closest('[data-imode]'); if(!b || b.dataset.imode === inputMode) return;
     haptic();
@@ -9807,7 +9835,11 @@ async function init(){
     syncTip();
   }
   // with a photo in, a line on sizing it (and on shared tables); gone once the estimate is showing
-  function syncTip(){ let ph = false; try { ph = !!selectedPhoto; } catch(e){} const t = document.getElementById('aiTip'); if(t) t.hidden = !ph || aiResult.style.display !== 'none'; }
+  function syncTip(){ let ph = false; try { ph = !!selectedPhoto; } catch(e){} const t = document.getElementById('aiTip'); if(t) t.hidden = !ph || aiResult.style.display !== 'none'; syncAiMore(); }
+  // the other ways to log step aside while something is being logged here (text, a photo, a result)
+  function syncAiMore(){ const m = document.getElementById('aiMore'); if(!m) return; let ph = false; try { ph = !!selectedPhoto; } catch(e){}
+    m.hidden = !aiTurnedOff() && !!(aiDesc.value.trim() || ph || aiResult.style.display !== 'none'); }
+  window.syncAiMore = syncAiMore;
   // How much did you have? On a photo, or when the estimate says the food was shared: All, ¾, ½, ⅓, ¼ of
   // the whole. The parts and the totals follow (the totals from the whole, so the shares don't drift).
   const SHARES = [[1, 'All'], [0.75, '¾'], [0.5, '½'], [0.33, '⅓'], [0.25, '¼']];
@@ -10320,7 +10352,7 @@ async function init(){
   // the shortcuts
   document.getElementById('aiMore').addEventListener('click', (ev) => {
     const t = ev.target.closest('[data-ax-tile]'); if(!t) return;
-    const kind = t.dataset.axTile; if(kind === 'menu') return;   // Snap a Menu has its own module
+    const kind = t.dataset.axTile; if(kind === 'menu' || kind === 'scan' || kind === 'manual') return;   // Snap a Menu has its own module; Scan and Manual open in place
     haptic();
     Object.assign(ax, { kind, photo: null, photos: [], data: null, error: null, more: 0, meal: currentFoodMeal() || mealForTime(new Date()) });
     if(!isPremiumPlan()){ ax.step = 'locked'; axOpen(); return; }
@@ -14797,6 +14829,11 @@ document.body.classList.add('ins-tab');
     { const t = document.getElementById('pageTitle'), P = { food: ['fork', 'Food'], burn: ['flame', 'Burn'], weight: ['scale', 'Weight'], trends: ['trends', 'Trends'], insights: ['bulb', 'Insights'] }[v];
       if(t) t.innerHTML = P ? `${LI(P[0], 'pt-ico')}<span>${P[1]}</span>` : ''; }
     bar.querySelectorAll('[data-view]').forEach(b => { b.classList.toggle('on', b.dataset.view === v); b.setAttribute('aria-current', b.dataset.view === v ? 'page' : 'false'); });
+    // back on the Food page, logging starts from Ask AI again (unless something is half-typed in Manual)
+    if(changed && v === 'food' && inputMode !== 'ai'){
+      const half = (document.getElementById('itemDesc') || {}).value || [...document.querySelectorAll('#manualNutri input')].some((i) => i.value);
+      if(!half){ inputMode = 'ai'; try { renderFoodForm(); } catch(e){} }
+    }
     if(open[v]) open[v]();
     if(!opts.keepScroll) window.scrollTo(0, 0);
     if(changed && !opts.fromHistory){ try { history.pushState({ view: v }, '', v === 'home' ? location.pathname + location.search : '#' + v); } catch(e){} }

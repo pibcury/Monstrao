@@ -1717,6 +1717,17 @@
   .bc-wos{display:flex;flex-direction:column;gap:6px;}
   .wo-missed{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:rgba(255,180,107,.10);border:1px solid rgba(255,180,107,.28);font:500 12.5px/1.4 'Inter',sans-serif;color:var(--ink);}
   .wo-missed .li{flex:none;width:16px;height:16px;color:#FFB46B;margin-top:1px;}
+  .wo-rec{background:rgba(141,182,255,.08);border-color:rgba(141,182,255,.25);} .wo-rec > .li{color:#8DB6FF;}
+  .wo-rec b{display:flex;align-items:center;gap:7px;margin:7px 0;font:600 13px 'Inter',sans-serif;color:var(--ink);} .wo-rec b .li{width:15px;height:15px;color:#8DB6FF;margin:0;}
+  .wo-rec b small{font-weight:500;color:var(--muted);font-size:12px;}
+  .wo-dup{display:flex;gap:10px;align-items:flex-start;margin:4px 0 12px;padding:11px 12px;border-radius:12px;background:rgba(255,180,107,.10);border:1px solid rgba(255,180,107,.35);font:500 13px/1.45 'Inter',sans-serif;color:var(--ink);}
+  .wo-dup .li{flex:none;width:17px;height:17px;color:#FFB46B;margin-top:1px;}
+  .wo-anyway{color:var(--muted)!important;}
+  .bc-wo.dup{border-color:rgba(255,180,107,.4);}
+  .bc-dup{display:flex;gap:9px;align-items:flex-start;margin:-2px 0 2px;padding:9px 11px;border-radius:11px;background:rgba(255,180,107,.08);font:500 12px/1.45 'Inter',sans-serif;color:var(--ink);}
+  .bc-dup > .li{flex:none;width:15px;height:15px;color:#FFB46B;margin-top:1px;}
+  .bc-dup p{display:flex;gap:8px;margin:8px 0 0;} .bc-dup p button{padding:6px 11px;border-radius:9px;border:1px solid var(--rule);background:rgba(244,245,250,.05);color:var(--ink);font:600 12px 'Inter',sans-serif;cursor:pointer;}
+  .bc-dup p button:first-child{border-color:rgba(255,180,107,.45);color:#FFC58F;}
   .bc-wo{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:11px;border:1px solid var(--rule);background:var(--surface-2);color:var(--ink);text-align:left;cursor:pointer;}
   .bc-wo:active{background:rgba(244,245,250,0.06);}
   .bc-wo-e{font-size:19px;line-height:1;width:22px;text-align:center;}
@@ -5246,7 +5257,7 @@ const LI_PATHS = {
   fork: '<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16.5 21V3c-2 1-3.5 3.5-3.5 7 0 2 1.5 3 3.5 3"/>',
   flame: '<path d="M12 3c.6 3 4.8 4.9 4.8 9.8a4.8 4.8 0 0 1-9.6 0c0-2.3 1.1-3.8 2.4-4.9.2 1.7 1.1 2.8 2.3 3.1-.3-3-.6-5.4.1-8z"/>',
   calendar: '<rect x="3.6" y="5" width="16.8" height="15.4" rx="2.6"/><path d="M3.6 10h16.8M8.2 3v4M15.8 3v4"/>',
-  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', alert: '<path d="M12 4.5l8.5 15h-17z"/><path d="M12 10.5v4"/><path d="M12 17.3v.2"/>',
   bulb: '<path d="M9.2 17.5h5.6M10.2 20.8h3.6M12 3.2a6.2 6.2 0 0 0-3.8 11.1c.8.6 1.2 1.4 1.2 2.2v1h5.2v-1c0-.8.4-1.6 1.2-2.2A6.2 6.2 0 0 0 12 3.2Z"/>',
   heart: '<path d="M12 20s-7.6-4.4-7.6-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.6 10c0 5.6-7.6 10-7.6 10Z"/><path d="M5 12.5h3.4l1.5-2.4 2.4 4.6 1.9-3.2H19"/>',
 };
@@ -5293,6 +5304,31 @@ function LI(name, cls){ return `<svg class="li${cls ? ' ' + cls : ''}" viewBox="
 const HK_WO_ICON = { Running: 'shoe', Walking: 'steps', Hiking: 'mountain', Cycling: 'bike', Swimming: 'swim', Rowing: 'oar', Elliptical: 'heart', Stairs: 'stairs',
   'Strength training': 'dumbbell', 'Functional strength': 'kettlebell', HIIT: 'bolt', 'Cross training': 'bolt', 'Core training': 'kettlebell', Yoga: 'lotus', Pilates: 'lotus', Dance: 'note',
   'Mixed cardio': 'heart', Tennis: 'racket', Pickleball: 'racket', Soccer: 'ball', Basketball: 'ball', Golf: 'flag', Boxing: 'glove', 'Martial arts': 'glove', 'Snow sports': 'snow', 'Mind and body': 'lotus', Stretching: 'lotus' };
+// Double counting (Dec 4). On the Apple Watch and watch-or-ring setups the watch's active energy already
+// holds the workouts it recorded, so a workout logged by hand on top of one would count twice. Workouts
+// logged in Fera have no start time, so a match is a recorded workout the same day of the same kind and a
+// similar length (within a third, or 15 minutes): "same"; another kind of a close length (within a fifth, or 10 minutes): "maybe".
+// Fera never removes anything itself: it says so when the sheet opens, before adding, and on the Burn card
+// when the watch's copy syncs in later (Remove mine / Keep both; Keep both stops asking).
+const WO_HK = { walk: ['Walking'], run: ['Running'], hike: ['Hiking', 'Walking'], cycle: ['Cycling'], spin: ['Cycling'], mtb: ['Cycling'], swim: ['Swimming'], row: ['Rowing'],
+  ellip: ['Elliptical'], stairs: ['Stairs'], rope: ['Mixed cardio', 'HIIT'], weights: ['Strength training', 'Functional strength', 'Core training'],
+  hiit: ['HIIT', 'Cross training', 'Functional strength', 'Mixed cardio'], circuit: ['HIIT', 'Cross training', 'Functional strength', 'Strength training', 'Mixed cardio'],
+  bodyweight: ['Functional strength', 'Core training', 'Strength training'], yoga: ['Yoga', 'Mind and body', 'Stretching'], pilates: ['Pilates', 'Core training', 'Mind and body'],
+  dance: ['Dance', 'Mixed cardio'], aerobics: ['Dance', 'Mixed cardio'], boxing: ['Boxing'], martial: ['Martial arts', 'Boxing'], tennis: ['Tennis'], padel: ['Pickleball', 'Tennis'],
+  soccer: ['Soccer'], basketball: ['Basketball'], golf: ['Golf'], ski: ['Snow sports'] };
+function hkDayWorkouts(iso){ const h = healthData[iso]; return watchMissed() && h && Array.isArray(h.workouts) ? h.workouts : []; }
+function woMatch(iso, w){
+  const list = hkDayWorkouts(iso); if(!list.length || !w || !w.type || !(w.min > 0)) return null;
+  const names = WO_HK[w.type] || [], close = (h) => h.min > 0 && Math.abs(h.min - w.min) <= Math.max(15, Math.max(h.min, w.min) / 3);
+  const kind = (h) => w.type === 'other' || names.includes(h.name) || h.name === 'Workout';
+  const gap = (h) => Math.abs(h.min - w.min);
+  const same = list.filter((h) => kind(h) && close(h)).sort((a, b) => gap(a) - gap(b))[0];
+  if(same) return { how: 'same', h: same };
+  const maybe = list.filter((h) => h.min > 0 && gap(h) <= Math.max(10, Math.max(h.min, w.min) / 5)).sort((a, b) => gap(a) - gap(b))[0];
+  return maybe ? { how: 'maybe', h: maybe } : null;
+}
+const woWatchName = (h) => burnPath() === 'watch' ? 'Apple Watch' : h && h.src && h.src.length <= 22 && !/iphone/i.test(h.src) ? h.src : 'watch or ring';
+const woHkLine = (h) => `${escapeHtml(h.name)}${h.start ? ` at ${fmtClock(h.start)}` : ''}, ${h.min} min${h.kcal != null ? `, ${fmtN(h.kcal)} kcal` : ''}`;
 function hkWorkoutsHTML(p, q){
   const list = p.health && Array.isArray(p.health.workouts) ? p.health.workouts : null;
   if(!list || !list.length) return '';
@@ -5316,10 +5352,12 @@ function workoutRowsHTML(p){
   const rows = p.workouts.map(w => {
     const def = WORKOUT_BY_KEY[w.type] || { e: LI('spark'), n: 'Workout' };
     const it = INTENSITY[INT_IDX[w.int] ?? 1];
-    return `<button class="bc-wo" type="button" data-wo-edit="${w.id}">
+    const m = !w.keepBoth ? woMatch(p.iso || selectedDate, w) : null;
+    return `<button class="bc-wo${m ? ' dup' : ''}" type="button" data-wo-edit="${w.id}">
       <span class="bc-wo-e" aria-hidden="true">${def.e}</span>
       <span class="bc-wo-t"><b>${escapeHtml(def.n)}</b><small>${w.min} min · ${it.label}${w.stepOverlap ? ` · ${fmtN(w.stepOverlap)} kcal already in steps` : ''}${w.phone === false && def.steps && p.path === 'phone' ? ' · iPhone aside' : ''}${w.edited ? ' · your number' : ''}</small></span>
-      <span class="bc-wo-k">+${fmtN(w.kcal)}<small class="bc-u">kcal</small></span></button>`;
+      <span class="bc-wo-k">+${fmtN(w.kcal)}<small class="bc-u">kcal</small></span></button>${m ? `<div class="bc-dup" role="alert">${LI('alert')}<div><span>Your ${woWatchName(m.h)} also recorded ${woHkLine(m.h)}. ${m.how === 'same' ? 'Counted twice?' : 'The same workout?'}</span>
+        <p><button type="button" data-wo-dupdel="${w.id}">Remove mine</button><button type="button" data-wo-keep="${w.id}">Keep both</button></p></div></div>` : ''}`;
   }).join('');
   return `<div class="bc-wos">${rows}<button class="bc-wo-add" type="button" data-wo-add>＋ Add a workout</button></div>`;
 }
@@ -5501,7 +5539,9 @@ function renderWorkoutSheet(){
     const groups = [...new Set(list.map(w => w.g))];
     inner = `<div class="sheet-title">Log a workout</div>
       <div class="sheet-sub">${isToday ? 'Today' : dayLabel(d)} · pick what you did</div>
-      ${watchMissed() ? `<div class="wo-missed">${LI(burnPath() === 'watch' ? 'watch' : 'heart')}<span>Only add workouts your ${burnPath() === 'watch' ? 'Apple Watch' : 'watch or ring'} didn’t record, for example when its battery ran out or you weren’t wearing it. Recorded ones already count.</span></div>` : ''}
+      ${watchMissed() ? (() => { const rec = hkDayWorkouts(d);
+        return rec.length ? `<div class="wo-missed wo-rec">${LI(burnPath() === 'watch' ? 'watch' : 'heart')}<span>Your ${woWatchName(rec[0])} recorded ${isToday ? 'today' : 'that day'}:${rec.map((h) => `<b>${LI(HK_WO_ICON[h.name] || 'spark')}${escapeHtml(h.name)}<small>${h.start ? fmtClock(h.start) + ' · ' : ''}${h.min} min${h.kcal != null ? ' · ' + fmtN(h.kcal) + ' kcal' : ''}</small></b>`).join('')}Already in your burn. Only add a workout it missed.</span></div>`
+          : `<div class="wo-missed">${LI(burnPath() === 'watch' ? 'watch' : 'heart')}<span>Only add workouts your ${burnPath() === 'watch' ? 'Apple Watch' : 'watch or ring'} didn’t record, for example when its battery ran out or you weren’t wearing it. Recorded ones already count.</span></div>`; })() : ''}
       <input class="wo-search" id="woSearch" type="search" placeholder="Search — running, tennis, yoga…" value="${escapeHtml(woState.q)}" autocomplete="off">
       <div class="wo-groups">${groups.map(g => `<div class="wo-g">${g}</div><div class="wo-grid">${list.filter(w => w.g === g).map(w =>
         `<button class="wo-tile" type="button" data-wo-type="${w.k}"><span class="wo-e">${w.e}</span><span class="wo-n">${escapeHtml(w.n)}</span></button>`).join('')}</div>`).join('') || '<p class="wo-none">No match — try “Other workout”.</p>'}</div>`;
@@ -5533,7 +5573,12 @@ function renderWorkoutSheet(){
         <button type="button" class="${!woState.phone ? 'on' : ''}" data-wo-phone="no" role="radio" aria-checked="${!woState.phone}"><b>No, it stayed aside</b><small>Treadmill, gym, locker</small></button></div>` : ''}
       <div class="wo-est"><div><span>Adds to your burn</span><b>≈ ${fmtN(est.kcal)} kcal</b></div>
         ${est.stepOverlap ? `<small>${fmtN(est.gross)} kcal for the ${def.n.toLowerCase()}, minus ${fmtN(est.stepOverlap)} kcal your ${known ? 'iPhone’s steps' : 'steps'} already count</small>` : askPhone ? `<small>All of it counts: your iPhone didn't see these steps</small>` : `<small>${est.met ? `MET ${est.met} · ` : ''}2024 Compendium of Physical Activities</small>`}</div>
-      <button class="btn-primary burn-variant" type="button" data-wo-save>${woState.id ? 'Save changes' : 'Add workout'}</button>
+      ${woState.dup ? `<div class="wo-dup" role="alert">${LI('alert')}<span>${woState.dup.how === 'same'
+          ? `Your ${woWatchName(woState.dup.h)} already recorded ${woHkLine(woState.dup.h)}. It’s in your burn, so adding this would count it twice.`
+          : `Your ${woWatchName(woState.dup.h)} recorded ${woHkLine(woState.dup.h)}. If this is the same workout, it’s already in your burn.`}</span></div>
+        <button class="btn-primary burn-variant" type="button" data-wo-nodup>Don’t add it</button>
+        <button class="wo-del wo-anyway" type="button" data-wo-anyway>It’s a different workout, add it</button>`
+        : `<button class="btn-primary burn-variant" type="button" data-wo-save>${woState.id ? 'Save changes' : 'Add workout'}</button>`}
       ${woState.id ? '<button class="wo-del" type="button" data-wo-del>Delete workout</button>' : ''}`;
   }
   el.innerHTML = `<div class="sheet wo-sheet" role="dialog" aria-modal="true"><div class="sheet-grab"></div>${inner}</div>`;
@@ -5551,7 +5596,7 @@ document.addEventListener('click', async (ev)=>{
   if(!sheet || sheet.style.display !== 'flex' || !woState) return;
   if(ev.target === sheet){ closeWorkoutSheet(); return; }
   const t = ev.target.closest('[data-wo-type]');
-  if(t){ haptic(); woState.type = t.dataset.woType; woState.step = 2;
+  if(t){ haptic(); woState.type = t.dataset.woType; woState.step = 2; woState.dup = null;
     // the last answer for this kind of workout (someone who always runs on a treadmill sets it once)
     const remembered = userProfile.woPhone && userProfile.woPhone[woState.type];
     woState.phone = remembered !== false;
@@ -5567,7 +5612,14 @@ document.addEventListener('click', async (ev)=>{
   const it = ev.target.closest('[data-wo-int]');
   if(it){ haptic(); woState.int = it.dataset.woInt; renderWorkoutSheet(); woDetect(); return; }
   const d = selectedDate;
-  if(ev.target.closest('[data-wo-save]')){
+  if(ev.target.closest('[data-wo-nodup]')){ haptic(); closeWorkoutSheet(); return; }
+  const anyway = ev.target.closest('[data-wo-anyway]');
+  if(ev.target.closest('[data-wo-save]') || anyway){
+    // a match with what the watch recorded: ask first (a new workout, or one whose kind or length changed)
+    if(!anyway && !woSaving){ const prev = woState.id ? dayWorkouts(d).find((x) => x.id === woState.id) : null;
+      const changed = !prev || prev.type !== woState.type || prev.min !== woState.min;
+      const m = changed && !(prev && prev.keepBoth) ? woMatch(d, woState) : null;
+      if(m){ haptic(); woState.dup = m; renderWorkoutSheet(); return; } }
     if(woSaving) return; woSaving = true;
     try {
     haptic();
@@ -5577,8 +5629,8 @@ document.addEventListener('click', async (ev)=>{
     const phoneQ = phoneStepsCount() && wdef && wdef.steps;
     const det = woState.detect, measured = phoneQ && !woState.override && det && det.status === 'with' && woState.phone ? det.iphone : null;
     const extra = (w) => { if(woState.end && phoneQ && woCanDetect()) w.end = woState.end; if(measured != null) w.phoneSteps = measured; else delete w.phoneSteps; return w; };
-    if(woState.id){ const w = list.find(x => x.id === woState.id); if(w){ w.type = woState.type; w.min = woState.min; w.int = woState.int; if(phoneQ){ if(woState.phone) delete w.phone; else w.phone = false; } extra(w); } }
-    else list.push(extra(Object.assign({ id: genId(), type: woState.type, min: woState.min, int: woState.int, ts: Date.now() }, phoneQ && !woState.phone ? { phone: false } : {})));
+    if(woState.id){ const w = list.find(x => x.id === woState.id); if(w){ w.type = woState.type; w.min = woState.min; w.int = woState.int; if(phoneQ){ if(woState.phone) delete w.phone; else w.phone = false; } if(anyway) w.keepBoth = true; extra(w); } }
+    else list.push(extra(Object.assign({ id: genId(), type: woState.type, min: woState.min, int: woState.int, ts: Date.now() }, phoneQ && !woState.phone ? { phone: false } : {}, anyway ? { keepBoth: true } : {})));
     if(phoneQ && measured == null && !(det && det.status === 'aside' && !woState.override)){ userProfile.woPhone = Object.assign({}, userProfile.woPhone, { [woState.type]: !!woState.phone }); persistProfile(); }
     if(entries[d].burnOv) delete entries[d].burnOv.workouts;
     syncDerivedBurns(); await persist(); renderAll();
@@ -5593,6 +5645,14 @@ document.addEventListener('click', async (ev)=>{
     syncDerivedBurns(); await persist(); renderAll();
     closeWorkoutSheet();
   }
+});
+document.addEventListener('click', async (ev) => {
+  const del = ev.target.closest('[data-wo-dupdel]'), keep = ev.target.closest('[data-wo-keep]');
+  if(!del && !keep) return;
+  haptic(); const d = selectedDate, e = entries[d]; if(!e || !e.workouts) return;
+  if(del){ e.workouts = e.workouts.filter((w) => w.id !== del.dataset.woDupdel); if(e.burnOv) delete e.burnOv.workouts; }
+  else { const w = e.workouts.find((x) => x.id === keep.dataset.woKeep); if(w) w.keepBoth = true; }
+  syncDerivedBurns(); await persist(); renderAll();
 });
 document.addEventListener('keydown', (ev)=>{
   if(ev.key === 'Escape') closeWorkoutSheet();

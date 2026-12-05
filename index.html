@@ -5247,6 +5247,7 @@ function burnPartTip(p, q, path){
       <p>Walking costs about 0.57 kcal per kg per km (0.67 from age 65), from a meta-analysis (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6620279/" target="_blank" rel="noopener">Das Gupta et al., 2019</a>).</p>`; }
     case 'active': { const H = p.health ? (p.health.active || 0) : 0, W = hkWorkoutKcal(p.health), sp = (p.parts.find((x) => x.key === 'steps') || {}).value || 0;
       return `<p><b>Active energy</b> is what your watch or ring records in Apple Health beyond resting. Some, like WHOOP, record only workouts; others, like Oura and Garmin, record all day, walking included.</p>
+      ${p.health && (p.health.workouts || []).some((w) => w.restOff) ? `<p>WHOOP’s workout calories include your resting burn during the workout, which Fera already counts in Resting. So Fera takes it off each WHOOP workout: ${(p.health.workouts || []).filter((w) => w.restOff).map((w) => `${escapeHtml(w.name)} ${fmtN(w.kcalAll)} − ${fmtN(w.restOff)} = <b>${fmtN(w.kcal)} kcal</b>`).join(', ')} (${fmtN(Math.round(p.bmr / 24))} kcal an hour of resting).</p>` : ''}
       <p>So walking is never counted twice, Fera takes the larger of your workouts (<b>${fmtN(W)} kcal</b>) and the watch’s all-day total minus your steps line (${fmtN(H)} − ${fmtN(sp)} = <b>${fmtN(Math.max(0, H - sp))} kcal</b>).</p><p>Change your setup in Profile → Daily burn.</p>`; }
     case 'watch': return `<p><b>Apple Watch activity</b> is the active energy your Apple Watch records all day. It already includes your walking and workouts, so nothing is added on top.</p><p>Your watch sends hundreds of small readings a day; Apple Health adds them up into one total, with no double counting between your watch and iPhone.</p>`;
     case 'workouts': return `<p><b>Workouts</b>: each activity has an energy cost (MET) for light, moderate and all-out effort, from the <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10818145/" target="_blank" rel="noopener">2024 Compendium of Physical Activities</a>.</p><p>Calories = (MET − 1) × your weight in kg × hours, minus 1 because resting is already counted.${phoneStepsCount(path) ? ' For walks, runs and hikes, the steps your iPhone already counted are taken off, so they aren’t counted twice.' : ''} Tap a workout to change it.</p>${path === 'watch' || path === 'wearable' ? `<p>Your ${path === 'watch' ? 'Apple Watch' : 'watch or ring'} already counts every workout it recorded. Add one here only when it didn’t: the battery ran out, you weren’t wearing it, or it didn’t sync. It’s added on top of Apple Health’s numbers.</p>` : ''}`;
@@ -5359,7 +5360,7 @@ const WO_HK = { walk: ['Walking'], run: ['Running'], hike: ['Hiking', 'Walking']
   bodyweight: ['Functional strength', 'Core training', 'Strength training'], yoga: ['Yoga', 'Mind and body', 'Stretching'], pilates: ['Pilates', 'Core training', 'Mind and body'],
   dance: ['Dance', 'Mixed cardio'], aerobics: ['Dance', 'Mixed cardio'], boxing: ['Boxing'], martial: ['Martial arts', 'Boxing'], tennis: ['Tennis'], padel: ['Pickleball', 'Tennis'],
   soccer: ['Soccer'], basketball: ['Basketball'], golf: ['Golf'], ski: ['Snow sports'] };
-function hkDayWorkouts(iso){ const h = healthData[iso]; return watchMissed() && h && Array.isArray(h.workouts) ? h.workouts : []; }
+function hkDayWorkouts(iso){ const h = hkNet(healthData[iso], iso); return watchMissed() && h && Array.isArray(h.workouts) ? h.workouts : []; }
 function woMatch(iso, w){
   const list = hkDayWorkouts(iso); if(!list.length || !w || !w.type || !(w.min > 0)) return null;
   const names = WO_HK[w.type] || [], close = (h) => h.min > 0 && Math.abs(h.min - w.min) <= Math.max(15, Math.max(h.min, w.min) / 3);
@@ -5378,7 +5379,7 @@ function hkWorkoutsHTML(p, q){
   const sum = list.reduce((s, w) => s + (w.kcal || 0), 0);
   const rest = Math.round(q.value - sum);
   const rows = list.map(w => `<div class="bc-wo static"><span class="bc-wo-e" aria-hidden="true">${LI(HK_WO_ICON[w.name] || 'spark')}</span>
-    <span class="bc-wo-t"><b>${escapeHtml(w.name)}</b><small>${w.start ? fmtClock(w.start) + ' · ' : ''}${w.min} min${w.src ? ' · ' + escapeHtml(w.src) : ''}</small></span>
+    <span class="bc-wo-t"><b>${escapeHtml(w.name)}</b><small>${w.start ? fmtClock(w.start) + ' · ' : ''}${w.min} min${w.src ? ' · ' + escapeHtml(w.src) : ''}${w.restOff ? `: ${fmtN(w.kcalAll)} − ${fmtN(w.restOff)} resting` : ''}</small></span>
     <span class="bc-wo-k">${w.kcal != null ? '+' + fmtN(w.kcal) + '<small class="bc-u">kcal</small>' : '—'}</span></div>`).join('');
   const other = rest > (q.key === 'active' ? 15 : 0) ? `<div class="bc-wo static dim"><span class="bc-wo-e" aria-hidden="true">${LI('steps')}</span><span class="bc-wo-t"><b>${q.key === 'active' ? 'Other movement' : 'Everyday movement'}</b><small>${q.key === 'active' ? 'Recorded by your watch beyond steps and workouts' : 'Walking around, chores, the rest of the day'}</small></span><span class="bc-wo-k">+${fmtN(rest)}<small class="bc-u">kcal</small></span></div>` : '';
   return `<div class="bc-extra"><div class="bc-wos">${rows}${other}</div></div>`;
@@ -6802,7 +6803,28 @@ async function keepWearableHistory(){
   await persistProfile();
   if(n) await persist();
 }
-function healthFor(iso){ const h = healthData[iso]; return h && (typeof h.active === 'number' || typeof h.steps === 'number') ? h : null; }
+function healthFor(iso){ const h = hkNet(healthData[iso], iso); return h && (typeof h.active === 'number' || typeof h.steps === 'number') ? h : null; }
+// WHOOP writes each workout's calories to Apple Health as active energy, but its figure includes the resting
+// burn during the workout (Dec 5: a 74-min lift, 433 kcal in WHOOP = 433 'active' in Health). Fera already
+// counts resting all day, so for WHOOP workouts it takes resting × duration off the workout and off the day's
+// active total. Other sources (Apple Watch, Oura, Garmin) write active-only and are left as they are.
+// A copy: the stored Apple Health data (and its export) stays as Apple Health has it.
+const HK_TOTAL_SRC = /whoop/i, _hkNetCache = new WeakMap();
+function hkNet(h, iso){
+  if(!h || !Array.isArray(h.workouts) || !h.workouts.some((w) => HK_TOTAL_SRC.test(w.src || ''))) return h;
+  const e = entries[iso], bmr = e && typeof e.restLock === 'number' ? e.restLock : bmrNow();
+  if(bmr == null) return h;
+  const c = _hkNetCache.get(h); if(c && c.bmr === Math.round(bmr)) return c.out;
+  let off = 0;
+  const workouts = h.workouts.map((w) => {
+    if(typeof w.kcal !== 'number' || !(w.min > 0) || !HK_TOTAL_SRC.test(w.src || '')) return w;
+    const r = Math.min(w.kcal, Math.round(bmr / 1440 * w.min)); off += r;
+    return Object.assign({}, w, { kcal: w.kcal - r, kcalAll: w.kcal, restOff: r });
+  });
+  const out = Object.assign({}, h, { workouts }, typeof h.active === 'number' ? { active: Math.max(0, h.active - off), activeAll: h.active } : {});
+  _hkNetCache.set(h, { bmr: Math.round(bmr), out });
+  return out;
+}
 function healthConnected(){ return !!(sessionInfo && sessionInfo.health && sessionInfo.health.connected); }
 
 // ---------- where each day's burn comes from ----------
@@ -6951,7 +6973,7 @@ function dayWorkouts(iso){ const e = entries[iso]; return (e && Array.isArray(e.
 // (Apple Watch, WHOOP, Oura, Garmin, apps). Watch and ring users only log what the watch missed, so
 // nothing is in both. kcal: Fera's estimate, or the device's figure (null when it gave none).
 function allWorkoutsOn(iso){
-  const h = healthData[iso], hk = h && Array.isArray(h.workouts) ? h.workouts.map((w) => ({ name: w.name || 'Workout', min: w.min || null, kcal: typeof w.kcal === 'number' ? Math.round(w.kcal) : null, d: iso, src: 'health' })) : [];
+  const h = hkNet(healthData[iso], iso), hk = h && Array.isArray(h.workouts) ? h.workouts.map((w) => ({ name: w.name || 'Workout', min: w.min || null, kcal: typeof w.kcal === 'number' ? Math.round(w.kcal) : null, d: iso, src: 'health' })) : [];
   return dayWorkouts(iso).map((w) => ({ name: WORKOUT_BY_KEY[w.type] ? WORKOUT_BY_KEY[w.type].n : 'Workout', min: w.min || null, kcal: workoutKcal(w).kcal || null, d: iso, src: 'fera', w })).concat(hk);
 }
 // The activity level someone tags a day with (estimated burn only). Separate from the activity level
@@ -8419,7 +8441,7 @@ function histBurnHTML(d, e){
     h += `<div class="hb-parts${p.manual ? ' dim' : ''}">${p.parts.map(q => `<div class="hb-part"><i style="background:${BURN_PARTS[q.key].color}"></i><span>${q.key === 'living' && p.noHealth ? 'Everyday movement' : BURN_PARTS[q.key].label}${q.edited ? ' <em>edited</em>' : ''}</span><b>${q.key === 'rest' ? '' : '+'}${fmtN(q.value)}</b></div>`).join('')}</div>`;
     if(p.workouts.length) h += `<div class="hb-wos">${p.workouts.map(w => { const def = WORKOUT_BY_KEY[w.type] || { e: LI('spark'), n: 'Workout' };
       return `<span>${def.e} ${escapeHtml(def.n)} · ${w.min} min · ${(INTENSITY[INT_IDX[w.int] ?? 1] || {}).label} · <b>+${fmtN(w.kcal)}</b></span>`; }).join('')}</div>`;
-    const hd = healthData[d];
+    const hd = hkNet(healthData[d], d);
     if(hd && (typeof hd.steps === 'number' || typeof hd.active === 'number')){
       const bits = [];
       if(typeof hd.steps === 'number') bits.push(`${fmtN(hd.steps)} steps`);

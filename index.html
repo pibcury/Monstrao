@@ -3073,7 +3073,21 @@
   @keyframes tipIn{from{opacity:0;transform:translateY(-3px);}to{opacity:1;transform:none;}}
   .ins-kr{display:flex;align-items:center;}
   .ins-card{padding:18px 0 16px;border-top:1px solid var(--rule);}
-  .ins-win + .ins-card{border-top:0;}
+  .ins-bar + .ins-card{border-top:0;}
+  /* the period stays in view: pinned to the top of the screen while the page scrolls under it */
+  .ins-bar{position:sticky;top:env(safe-area-inset-top, 0px);z-index:6;margin:-20px -20px 0;padding:16px 20px 10px;border-radius:14px 14px 0 0;
+    background:color-mix(in srgb, var(--surface) 90%, transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);transition:box-shadow .2s, border-radius .2s;}
+  .ins-bar.stuck{border-radius:0;box-shadow:0 1px 0 var(--rule), 0 10px 24px -12px rgba(0,0,0,.6);}
+  .ins-range{display:flex;justify-content:space-between;gap:10px;margin-top:9px;font-size:12px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;}
+  .ins-range span{color:var(--muted);font-weight:500;}
+  /* 1 week: the Today row's cards, every one of them, a swipeable row per subject */
+  .ins-wk{margin:6px 0 4px;}
+  .ins-wkg{padding:14px 0 6px;}
+  .ins-wkl{display:flex;align-items:center;gap:7px;margin-bottom:10px;font:700 14px 'Sora',sans-serif;color:var(--ink);}
+  .ins-wkl .li{width:16px;height:16px;color:var(--accent);}
+  .ins-wkl small{margin-left:2px;padding:2px 7px;border-radius:999px;background:rgba(244,245,250,.07);font:600 11px Inter,sans-serif;color:var(--muted);}
+  .ins-wk-more{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--rule);font:800 11px/1 Inter,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);}
+  .ins-wk-more + .ins-card{border-top:0;padding-top:12px;}
   .ins-k{font:800 11px/1 Inter,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);}
   .ins-h{margin:8px 0 14px;font:600 18px/1.3 'Sora',sans-serif;letter-spacing:-.01em;color:var(--ink);text-wrap:balance;}
   .ins-h b{color:#8DB6FF;font-weight:700;}
@@ -14160,10 +14174,34 @@ function insGoalChip(){
   const txt = wg === 'maintain' ? 'Maintain weight' : `${wg === 'lose' ? 'Lose' : 'Gain'} ${wtFmt(wtUnitFromLb(r), r % 1 ? 1 : 0)} ${u} a week`;
   return `<div class="ins-goal"><span class="mg-chip">${goalIcon(wg)}<span>${txt}</span></span>${gw && wg !== 'maintain' ? `<span class="mg-chip"><span>Goal ${wtFmt(wtUnitFromLb(gw.lb), 0)} ${u}</span></span>` : ''}</div>`;
 }
+// the dates a window covers (it ends yesterday) and how many of them were logged, under the period buttons
+function insRangeHTML(N, D){
+  const end = yesterdayStr(), start = wtAddDays(end, -(N - 1)), f = (d) => parseISO(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const n = D && D.cur ? D.cur.length : 0;
+  return `<div class="ins-range">${f(start)} – ${f(end)}<span>${n} day${n === 1 ? '' : 's'} logged</span></div>`;
+}
+// 1 week: every card the Today row draws from (not just its six), in a row per subject
+function insWeekRowsHTML(){
+  weekBits();
+  const seen = new Set(), cards = [];
+  (weekBits.all || []).filter((c) => c.score >= 18).sort((a, c) => c.score - a.score).forEach((c) => {
+    if(seen.has(c.id) || (c.ref && seen.has('r:' + c.ref))) return;
+    seen.add(c.id); if(c.ref) seen.add('r:' + c.ref); cards.push(c);
+  });
+  if(cards.length < 3) return '';
+  const G = [['plan', 'Your plan', 'flag'], ['weight', 'Weight', 'scale'], ['food', 'Food', 'fork'], ['move', 'Movement', 'steps']];
+  const rows = G.map(([k, label, ic]) => {
+    const cs = cards.filter((c) => c.cat === k || (k === 'plan' && c.cat === 'week'));
+    if(k === 'plan') cs.sort((a, c) => (c.cat === 'week') - (a.cat === 'week'));   // the week in numbers leads
+    if(!cs.length) return '';
+    return `<div class="ins-wkg" data-wk-cat="${k}"><div class="ins-wkl">${LI(ic)}${label}<small>${cs.length}</small></div><div class="ins-tr" data-no-swipe>${cs.map((c) => weekBitHTML(c, true)).join('')}</div></div>`;
+  }).join('');
+  return `<div class="ins-wk">${rows}</div><div class="ins-wk-more">In detail</div>`;
+}
 function insightsHTML(N, opts){
   opts = opts || {};
   const D = insightsData(N), unit = weightUnit(), lose = userGoals.weightGoal !== 'gain';
-  const seg = `<div class="ins-win" role="tablist"><span class="ins-win-l">Last</span>${[[7, '1 week'], [28, '4 weeks'], [84, '12 weeks'], [168, '24 weeks']].map(([n, l]) => `<button type="button" data-ins-win="${n}" class="${n === N ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const seg = `<div class="ins-bar"><div class="ins-win" role="tablist"><span class="ins-win-l">Last</span>${[[7, '1 week'], [28, '4 weeks'], [84, '12 weeks'], [168, '24 weeks']].map(([n, l]) => `<button type="button" data-ins-win="${n}" class="${n === N ? 'on' : ''}">${l}</button>`).join('')}</div>${insRangeHTML(N, D)}</div>${N === 7 ? insWeekRowsHTML() : ''}`;
   if(!D.enough) return { D, html: seg + emptyStateHTML({ icon: 'trends', title: N === 7 ? 'Log a few more days this week' : 'Insights need a week of logging', text: `Patterns show up after ${insMinDays(N)} logged days. You have ${D.cur.length} in this window.` }) };
   const out = [];
   // 1. overview: how many days went to plan, against which goal
@@ -14654,8 +14692,9 @@ function weekBits(){
   const gi = pick.findIndex((c) => c.tone === 'g'); if(gi > 0) pick.unshift(pick.splice(gi, 1)[0]);
   return pick;
 }
-function weekBitHTML(c){
-  return `<button type="button" class="ins-tc tw tone-${c.tone}" ${c.day ? `data-wk-day="${c.day}"` : 'data-wk-more'} data-wk-id="${c.id}"><span class="ins-k">${LI(c.icon)}${c.kicker}</span><span class="ins-tch">${c.head}</span>${c.sub ? `<span class="tw-sub">${c.sub}</span>` : ''}${c.viz ? `<span class="tw-viz">${c.viz}</span>` : ''}</button>`;
+function weekBitHTML(c, inPage){
+  const tag = c.day || !inPage ? 'button' : 'div';
+  return `<${tag}${tag === 'button' ? ' type="button"' : ''} class="ins-tc tw tone-${c.tone}" ${c.day ? `data-wk-day="${c.day}"` : inPage ? '' : 'data-wk-more'} data-wk-id="${c.id}"><span class="ins-k">${LI(c.icon)}${c.kicker}</span><span class="ins-tch">${c.head}</span>${c.sub ? `<span class="tw-sub">${c.sub}</span>` : ''}${c.viz ? `<span class="tw-viz">${c.viz}</span>` : ''}</${tag}>`;
 }
 // any day's recap, from a card about that day
 function openDayRecap(d){
@@ -14683,6 +14722,12 @@ function renderInsightsTeaser(){
   const cards = window.__insOrder.o.slice(0, 6).map((i) => all[i]).map((x) => `<button type="button" class="ins-tc" data-ins-open="${x.i}"><span class="ins-k">${x.k}</span><span class="ins-tch">${x.h}</span></button>`);
   t.innerHTML = `<div class="ins-th"><span>${LI('bulb')}Insights · last 4 weeks</span><button type="button" data-ins-open="0">See more</button></div><div class="ins-tr" data-no-swipe>${yc}${cards.join('')}</div>`;
 }
+function insShowWeekCard(id){
+  const c = document.querySelector(`#insightsTabBox .ins-wk [data-wk-id="${id}"]`); if(!c) return;
+  const row = c.parentNode, g = c.closest('.ins-wkg'), bar = document.querySelector('#insightsTabBox .ins-bar');
+  row.scrollLeft = c.offsetLeft - row.offsetLeft - 18;
+  window.scrollTo({ top: g.getBoundingClientRect().top + scrollY - (bar ? bar.offsetHeight : 0) - 12, behavior: 'smooth' });
+}
 function openInsightsPage(i){
   if(window.setView) window.setView('insights');
   requestAnimationFrame(() => { const c = document.querySelectorAll('#insightsTabBox .ins-card')[i || 0]; if(c && i) window.scrollTo({ top: c.getBoundingClientRect().top + scrollY - 70, behavior: 'smooth' }); });
@@ -14692,9 +14737,15 @@ document.addEventListener('click', (ev) => {
   const o = ev.target.closest('[data-ins-open]'); if(o){ haptic(); openInsightsPage(+o.dataset.insOpen); return; }
   if(ev.target.closest('[data-recap-open]')){ haptic(); openYesterdayRecap(); return; }
   const wd = ev.target.closest('[data-wk-day]'); if(wd){ haptic(); openDayRecap(wd.dataset.wkDay); return; }
-  if(ev.target.closest('[data-wk-more]')){ haptic(); insWindow = 7; openInsightsPage(0); return; }
+  const wm = ev.target.closest('[data-wk-more]'); if(wm){ haptic(); insWindow = 7; openInsightsPage(0); const id = wm.dataset.wkId; if(id) requestAnimationFrame(() => requestAnimationFrame(() => insShowWeekCard(id))); return; }
 });
 document.body.classList.add('ins-tab');
+window.addEventListener('scroll', () => {
+  if(document.body.dataset.view !== 'insights') return;
+  const b = document.querySelector('#insightsTabBox .ins-bar'); if(!b) return;
+  const card = b.closest('.card'), stuck = card && card.getBoundingClientRect().top < b.getBoundingClientRect().top - 1;
+  b.classList.toggle('stuck', !!stuck);
+}, { passive: true });
 
 (function wireWeighNudge(){
   const el = document.getElementById('weighNudge'); if(!el) return;

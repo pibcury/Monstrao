@@ -1510,7 +1510,7 @@
   .trend-chart-block.open .chart-stats .cs-line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 
   /* Weekly Progress: press and hold */
-  .wk-chart{position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+  .wk-chart{position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:pan-y;}
   .wk-guide{position:absolute;width:0;pointer-events:none;}
   .wk-guide i{position:absolute;top:0;bottom:0;left:-0.5px;width:1px;background:rgba(244,245,250,0.45);}
   .wk-guide b{position:absolute;left:-5px;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:#F4F5F7;box-shadow:0 0 0 3px rgba(244,245,250,0.18);}
@@ -5078,6 +5078,7 @@ function wkHoldShow(card, clientX){
 function wkHoldEnd(){
   if(!wkHold) return;
   clearTimeout(wkHold.timer);
+  if(wkHold.chart) wkHold.chart.style.touchAction = '';
   const card = wkHold.card;
   if(wkHold.active){
     card.classList.remove('holding');
@@ -5091,7 +5092,7 @@ document.addEventListener('pointerdown', (ev)=>{
   const card = chart.closest('.wk'); if(!card || !card._ser) return;
   wkHoldEnd();
   const x0 = ev.clientX, y0 = ev.clientY;
-  wkHold = { card, x0, y0, active: false, timer: setTimeout(() => { if(!wkHold) return; wkHold.active = true; haptic(); wkHoldShow(card, wkHold.x); }, 260), x: x0 };
+  wkHold = { card, chart, x0, y0, active: false, timer: setTimeout(() => { if(!wkHold) return; wkHold.active = true; chart.style.touchAction = 'none'; haptic(); wkHoldShow(card, wkHold.x); }, 260), x: x0 };
 });
 document.addEventListener('pointermove', (ev)=>{
   if(!wkHold) return;
@@ -12253,7 +12254,7 @@ bootAuth();
 </script>
 <!-- Fera AI: floating button + chat page -->
 <nav class="tabbar" id="tabBar" aria-label="Sections">
-  <button type="button" data-view="home" class="on" aria-label="Today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg><span>Today</span></button>
+  <button type="button" data-view="home" class="on" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
   <button type="button" data-view="food" aria-label="Food"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16.5 21V3c-2 1-3.5 3.5-3.5 7 0 2 1.5 3 3.5 3"/></svg><span>Food</span></button>
   <button type="button" data-view="burn" aria-label="Burn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c.6 3 4.8 4.9 4.8 9.8a4.8 4.8 0 0 1-9.6 0c0-2.3 1.1-3.8 2.4-4.9.2 1.7 1.1 2.8 2.3 3.1-.3-3-.6-5.4.1-8z"/></svg><span>Burn</span></button>
   <button type="button" data-view="weight" aria-label="Weight"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="4"/><path d="M8.5 9.5a4.5 4.5 0 0 1 7 0M12 9.6l1.4-1.9"/></svg><span>Weight</span></button>
@@ -14911,7 +14912,7 @@ window.addEventListener('scroll', () => {
       if(!track) return;
       if(e.touches.length !== 1){ track = false; if(lock === 'x') springBack(); return; }
       const cv = e.target && e.target.closest && e.target.closest('canvas');
-      if(cv && cv.style.touchAction === 'none'){ track = false; if(lock === 'x') springBack(); return; }   // the chart is reading days
+      if((cv && cv.style.touchAction === 'none') || (typeof wkHold !== 'undefined' && wkHold && wkHold.active)){ track = false; if(lock === 'x') springBack(); return; }   // a chart is reading days
       const t = e.touches[0], mx = t.clientX - sx, my = t.clientY - sy;
       if(lock == null){
         if(Math.abs(mx) > 10 && Math.abs(mx) > Math.abs(my) * 1.3){ lock = 'x'; page.style.transition = 'none'; }

@@ -10117,7 +10117,7 @@ async function init(){
     if(mn.step === 'reading'){
       const s = (Date.now() - mn.t0) / 1000, st = (i) => (s >= [0, 5, 12][i] ? (s >= [5, 12, 1e9][i] ? 'done' : 'now') : 'todo');
       const row = (i, t, sub) => `<div class="mn-step ${st(i)}"><i>${st(i) === 'done' ? LI('check') : st(i) === 'now' ? '<span class="mn-spin"></span>' : ''}</i><span>${t}<small>${sub}</small></span></div>`;
-      sh.innerHTML = `<div class="sheet-grab"></div><div class="sheet-title">Reading the menu</div><div class="sheet-sub">Usually 10 to 20 seconds</div>
+      sh.innerHTML = `<div class="sheet-grab"></div><div class="sheet-title">Reading the menu</div><div class="sheet-sub">Usually 10 to 30 seconds</div>
         ${mn.photo ? `<div class="mn-photo"><img src="${mn.photo.dataUrl}" alt="Your menu photo"><i class="mn-scan"></i></div>` : ''}
         <div class="mn-steps">${row(0, 'Reading the dishes', 'Names, sections and what comes with each')}${row(1, 'Estimating each dish', 'Portions as this kind of restaurant serves them')}${row(2, 'Adding up calories and macros', 'With the swaps that save the most')}</div>`;
       return;

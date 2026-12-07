@@ -1700,6 +1700,7 @@
   .mn-seg{display:flex;gap:6px;margin:14px 0 12px;} .mn-seg button{flex:1;padding:8px 0;border-radius:11px;font:600 12.5px 'Inter',sans-serif;color:var(--muted);background:rgba(244,245,250,.04);border:1px solid rgba(244,245,250,.06);cursor:pointer;}
   .mn-seg button.on{color:#fff;background:rgba(76,141,255,.22);border-color:rgba(76,141,255,.55);}
   .mn-dish{display:block;width:100%;text-align:left;color:var(--ink);padding:13px 14px 12px;border-radius:16px;background:rgba(244,245,250,.035);border:1px solid rgba(244,245,250,.07);margin-bottom:9px;cursor:pointer;font:inherit;}
+  .mn-last{margin:6px 0 14px;} .mn-last .mn-dt{align-items:center;} .mn-last .mn-ico{flex:none;width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:rgba(61,123,255,.16);color:#7FA8FF;} .mn-last .mn-ico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;} .mn-last .mn-chev{flex:none;width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;}
   .mn-dt{display:flex;align-items:flex-start;gap:10px;} .mn-rank{flex:none;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 12px 'Sora',sans-serif;background:rgba(244,245,250,.08);margin-top:1px;}
   .mn-dn{flex:1;min-width:0;} .mn-dn b{display:block;font:600 15px 'Sora',sans-serif;line-height:1.25;} .mn-dn small{display:block;font:500 12px 'Inter',sans-serif;color:var(--muted);margin-top:2px;}
   .mn-k{text-align:right;font:700 16px 'Sora',sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;} .mn-k small{display:block;font:600 10.5px 'Inter',sans-serif;color:var(--muted);}
@@ -10066,6 +10067,17 @@ async function init(){
   // ---------- Snap a Menu: photo → reading → every dish, sorted → one dish (parts, swap, meal) → logged ----------
   const menuInput = document.getElementById('menuPhotoInput');
   const mn = { step: null, photo: null, data: null, meal: null, sort: 'light', dish: null, f: null, swap: false, error: null, t0: 0 };
+  // The last menu stays on this phone for 6 hours, per account (the dish list only, never the photo),
+  // so it can be reopened after closing the sheet, e.g. to show someone at the table. Logging uses the meal at reopening time.
+  const MENU_KEEP_MS = 6 * 3600e3;
+  const menuKey = () => { try { const u = firebase.auth().currentUser; return u ? 'feraMenu:' + u.uid : null; } catch(e){ return null; } };
+  function menuSaved(){ const k = menuKey(); if(!k) return null;
+    try { const v = JSON.parse(localStorage.getItem(k) || 'null'); if(v && v.data && v.data.dishes && v.data.dishes.length && Date.now() - v.t < MENU_KEEP_MS) return v; localStorage.removeItem(k); } catch(e){}
+    return null; }
+  function menuSave(data){ const k = menuKey(); if(!k) return; try { localStorage.setItem(k, JSON.stringify({ t: Date.now(), data })); } catch(e){} }
+  function menuForget(){ try { Object.keys(localStorage).filter((k) => k.startsWith('feraMenu:')).forEach((k) => localStorage.removeItem(k)); } catch(e){} }
+  window.menuForget = menuForget;
+  const agoText = (t) => { const m = Math.floor((Date.now() - t) / 60000); if(m < 1) return 'just now'; if(m < 60) return m + ' min ago'; const h = Math.floor(m / 60); return h + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '') + ' ago'; };
   const isPremiumPlan = () => { const p = pwPlan(); return !p || p.id === 'premium' || p.id === 'owner'; };   // unknown yet: the server decides
   function menuEl(){ let el = document.getElementById('menuSheet'); if(!el){ el = document.createElement('div'); el.id = 'menuSheet'; el.className = 'sheet-scrim'; el.innerHTML = '<div class="sheet mn-sheet" role="dialog" aria-label="Snap a Menu"></div>'; document.body.appendChild(el); } return el; }
   function menuOpen(){ const el = menuEl(); clearTimeout(mn.closeT); renderMenu(); el.style.display = 'flex'; requestAnimationFrame(() => el.classList.add('open')); document.body.classList.add('sheet-open'); }
@@ -10089,6 +10101,13 @@ async function init(){
   function renderMenu(){
     const sh = menuEl().querySelector('.mn-sheet'); const d = selectedDate;
     if(mn.step === 'intro' || mn.step === 'locked'){ sh.innerHTML = axIntroHTML('menu', mn.step === 'locked', 'mn'); return; }
+    if(mn.step === 'resume'){
+      const v = mn.saved, n = v.data.dishes.length;
+      sh.innerHTML = `<div class="sheet-grab"></div><div class="mn-head"><div><div class="sheet-title">Snap a Menu</div><div class="sheet-sub">Pick up where you left off, or read a new menu</div></div>${closeBtn}</div>
+        <button type="button" class="mn-dish mn-last" data-mn-last><div class="mn-dt"><span class="mn-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span><div class="mn-dn"><b>${v.data.restaurant ? escapeHtml(v.data.restaurant) : 'Your last menu'}</b><small>${n} dish${n === 1 ? '' : 'es'} · snapped ${agoText(v.t)}</small></div><svg class="mn-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></div></button>
+        <div class="mn-btns"><button type="button" class="mn-go" data-mn-new>Snap a new menu</button></div>`;
+      return;
+    }
     if(mn.step === 'locked-old'){
       sh.innerHTML = `<div class="sheet-grab"></div><div class="mn-lockwrap"><div class="mn-decoy" aria-hidden="true">${['Grilled salmon, lemon quinoa', 'Chicken souvlaki plate', 'Harissa grain bowl', 'Steak frites'].map((n, i) => `<div class="mn-dish"><div class="mn-dt"><span class="mn-rank">${i + 1}</span><div class="mn-dn"><b>${n}</b><small>Mains</small></div><div class="mn-k">${[640, 610, 720, 1150][i]}<small>kcal</small></div></div></div>`).join('')}</div>
         <div class="mn-lock"><span class="mn-pro">${crown}Premium</span><h3>Every dish on the menu, estimated</h3><p>Snap a Menu reads any menu and estimates each dish as the restaurant serves it: calories, protein, carbs and fat, with the swaps that save the most.</p>
@@ -10152,6 +10171,7 @@ async function init(){
       const r = await requestCalorieEstimate('', mn.photo, { mode: 'menu' });
       if(mn.step !== 'reading') return;
       mn.data = r; mn.step = 'list'; mn.sort = 'light'; renderMenu(); haptic(10);
+      if(r && r.dishes && r.dishes.length) menuSave(r);
       const sh = document.querySelector('#menuSheet .mn-sheet'); if(sh) sh.scrollTop = 0;
     } catch(e){
       if(e.code === 'premium'){ mn.step = 'locked'; renderMenu(); return; }
@@ -10162,6 +10182,7 @@ async function init(){
     haptic(); mn.meal = currentFoodMeal() || mealForTime(new Date());
     if(!isPremiumPlan()){ mn.step = 'locked'; menuOpen(); return; }
     if(!axSeen('menu')){ mn.step = 'intro'; menuOpen(); return; }
+    const v = menuSaved(); if(v){ mn.saved = v; mn.step = 'resume'; menuOpen(); return; }
     menuInput.click();
   });
   menuInput.addEventListener('change', async () => {
@@ -10176,6 +10197,9 @@ async function init(){
     if(ev.target === el || ev.target.closest('[data-mn-close]')){ menuClose(); return; }
     if(ev.target.closest('[data-mn-premium]')){ menuClose(); openPremium('menu'); return; }
     if(ev.target.closest('[data-mn-go]')){ menuInput.click(); menuClose(); return; }
+    if(ev.target.closest('[data-mn-new]')){ menuInput.click(); menuClose(); return; }
+    if(ev.target.closest('[data-mn-last]')){ haptic(); mn.data = mn.saved.data; mn.photo = null; mn.dish = null; mn.step = 'list'; mn.sort = 'light'; renderMenu();
+      const sh = document.querySelector('#menuSheet .mn-sheet'); if(sh) sh.scrollTop = 0; return; }
     if(ev.target.closest('[data-mn-retake]')){ menuClose(); setTimeout(() => menuInput.click(), 280); return; }
     const ml = ev.target.closest('[data-mn-meal]'); if(ml){ haptic(); mn.meal = ml.dataset.mnMeal; renderMenu(); return; }
     const so = ev.target.closest('[data-mn-sort]'); if(so){ haptic(); mn.sort = so.dataset.mnSort; renderMenu(); return; }
@@ -11430,6 +11454,7 @@ async function init(){
   document.getElementById('signOutBtn').addEventListener('click', ()=>{
     setMenuOpen(false);
     if(window.pwSignedOut) pwSignedOut();
+    if(window.menuForget) menuForget();
     if(typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser) firebase.auth().signOut();
   });
   document.getElementById('goalCtaBtn').addEventListener('click', (ev)=>{

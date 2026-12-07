@@ -1697,6 +1697,19 @@
   .mn-meals button .li{width:14px;height:14px;} .mn-meals button.on{color:#fff;background:rgba(76,141,255,.22);border-color:rgba(76,141,255,.55);}
   .mn-tiles{display:flex;gap:8px;margin:0 0 8px;} .mn-tiles div{flex:1;min-width:0;padding:10px 11px;border-radius:14px;background:rgba(244,245,250,.04);border:1px solid rgba(244,245,250,.07);}
   .mn-tiles b{display:block;font:700 17px 'Sora',sans-serif;font-variant-numeric:tabular-nums;} .mn-tiles span{font:600 10.5px 'Inter',sans-serif;color:var(--muted);}
+  .mn-secs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:14px -16px 0;padding:0 16px;} .mn-secs::-webkit-scrollbar{display:none;}
+  .mn-secs button{flex:none;display:flex;align-items:center;gap:6px;min-height:34px;padding:7px 12px;border-radius:999px;border:1px solid var(--rule);background:rgba(244,245,250,.03);color:var(--muted);font:600 12.5px 'Inter',sans-serif;cursor:pointer;white-space:nowrap;}
+  .mn-secs button i{font-style:normal;font-weight:500;opacity:.7;} .mn-secs button.on{color:#fff;background:rgba(76,141,255,.22);border-color:rgba(76,141,255,.55);}
+  .mn-search{display:flex;align-items:center;gap:8px;height:42px;margin:14px 0 0;padding:0 6px 0 12px;border-radius:12px;background:rgba(244,245,250,.05);border:1px solid rgba(244,245,250,.08);cursor:text;}
+  .mn-search:focus-within{border-color:rgba(76,141,255,.55);} .mn-search > svg{flex:none;width:17px;height:17px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;}
+  .mn-search input{flex:1;min-width:0;height:100%;padding:0;border:0;outline:none;background:none;color:var(--ink);font:500 16px 'Inter',sans-serif;-webkit-appearance:none;appearance:none;}
+  .mn-search input[type=search], .mn-search input[type=search]:focus{width:auto;height:100%;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;outline:none;}
+  .mn-search input::placeholder{color:var(--muted);} .mn-search input::-webkit-search-cancel-button{display:none;}
+  .mn-qx{flex:none;display:flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:rgba(244,245,250,.1);color:var(--ink);cursor:pointer;}
+  .mn-qx[hidden]{display:none;} .mn-qx svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;}
+  .mn-search + .mn-body .mn-secs{margin-top:10px;}
+  .mn-none{padding:26px 12px 18px;text-align:center;} .mn-none p{margin:0 0 12px;color:var(--muted);font:500 14px 'Inter',sans-serif;}
+  .mn-none button{padding:10px 16px;border-radius:12px;border:1px solid rgba(76,141,255,.55);background:rgba(76,141,255,.14);color:#fff;font:600 13.5px 'Inter',sans-serif;cursor:pointer;}
   .mn-seg{display:flex;gap:6px;margin:14px 0 12px;} .mn-seg button{flex:1;padding:8px 0;border-radius:11px;font:600 12.5px 'Inter',sans-serif;color:var(--muted);background:rgba(244,245,250,.04);border:1px solid rgba(244,245,250,.06);cursor:pointer;}
   .mn-seg button.on{color:#fff;background:rgba(76,141,255,.22);border-color:rgba(76,141,255,.55);}
   .mn-dish{display:block;width:100%;text-align:left;color:var(--ink);padding:13px 14px 12px;border-radius:16px;background:rgba(244,245,250,.035);border:1px solid rgba(244,245,250,.07);margin-bottom:9px;cursor:pointer;font:inherit;}
@@ -5518,7 +5531,7 @@ let woSaving = false;
 (function(){
   let S = null, swallow = false;
   const scrimOf = (sh) => sh.parentElement;
-  const startOk = (t) => !t.closest('input, textarea, select, [contenteditable], .mn-meals, .ax-strip, [data-nodrag]');
+  const startOk = (t) => !t.closest('input, textarea, select, [contenteditable], .mn-meals, .mn-secs, .ax-strip, [data-nodrag]');
   function begin(t, x, y, mouse){
     const sh = t.closest && t.closest('.sheet-scrim.open > .sheet'); if(!sh || !startOk(t)) return;
     const r = sh.getBoundingClientRect();
@@ -9180,6 +9193,18 @@ function iconJust(sel){ const e = document.querySelector(sel); if(e) e.classList
 
 // ---------- Snap a Menu (Premium): the dishes, sorted the way the person asks ----------
 const MENU_SORTS = [['light', 'Lightest'], ['protein', 'Most protein'], ['carbs', 'Least carbs']];
+const MENU_SORT_WORDS = { light: 'lightest first', protein: 'most protein first', carbs: 'fewest carbs first' };
+// the menu's sections, in menu order: [{ k, label, n }]. Names that differ only in case or spacing are one section;
+// an all-caps heading reads in title case; dishes with no section go under "Other" (only when there are others)
+const menuNorm = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function menuSections(dishes){
+  const key = (d) => String(d.section || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  const nice = (t) => (t === t.toUpperCase() ? t.toLowerCase().replace(/(^|[\s&/(-])(\w)/g, (m, a, b) => a + b.toUpperCase()) : t);
+  const out = [], by = {};
+  for(const d of dishes){ const k = key(d) || '~other'; if(!by[k]){ by[k] = { k, label: k === '~other' ? 'Other' : nice(String(d.section).trim().replace(/\s+/g, ' ')), n: 0 }; out.push(by[k]); } by[k].n++; }
+  const other = out.findIndex((x) => x.k === '~other'); if(other >= 0) out.push(out.splice(other, 1)[0]);
+  return { list: out, keyOf: (d) => key(d) || '~other' };
+}
 function sortMenu(dishes, sort){
   const r = dishes.map((d, i) => Object.assign({ i }, d));
   if(sort === 'protein') return r.sort((a, c) => (c.protein || 0) - (a.protein || 0) || a.calories - c.calories);
@@ -10066,7 +10091,7 @@ async function init(){
 
   // ---------- Snap a Menu: photo → reading → every dish, sorted → one dish (parts, swap, meal) → logged ----------
   const menuInput = document.getElementById('menuPhotoInput');
-  const mn = { step: null, photo: null, data: null, meal: null, sort: 'light', dish: null, f: null, swap: false, error: null, t0: 0 };
+  const mn = { step: null, photo: null, data: null, meal: null, sort: 'light', section: 'all', q: '', dish: null, f: null, swap: false, error: null, t0: 0 };
   // The last menu stays on this phone for 6 hours, per account (the dish list only, never the photo),
   // so it can be reopened after closing the sheet, e.g. to show someone at the table. Logging uses the meal at reopening time.
   const MENU_KEEP_MS = 6 * 3600e3;
@@ -10128,13 +10153,11 @@ async function init(){
       return;
     }
     if(mn.step === 'list'){
-      const list = sortMenu(mn.data.dishes, mn.sort);
-      const card = (x, r) => `<button type="button" class="mn-dish" data-mn-dish="${x.i}"><div class="mn-dt"><span class="mn-rank">${r}</span><div class="mn-dn"><b>${escapeHtml(x.name)}</b><small>${escapeHtml(x.section || '')}</small></div><div class="mn-k">${fmtN(x.calories)}<small>kcal</small></div></div>
-        <div class="mn-mac"><span style="color:${MACRO_COLOR.protein}">${fmtN(x.protein)} g <i>protein</i></span><span style="color:${MACRO_COLOR.carbs}">${fmtN(x.carbs)} g <i>carbs</i></span><span style="color:${MACRO_COLOR.fat}">${fmtN(x.fat)} g <i>fat</i></span></div>
-        ${x.swap ? `<div class="mn-why">${LI('bulb')}<span>${escapeHtml(x.swap.text.replace(/\.$/, ''))} saves ${fmtN(-x.swap.calories)} kcal</span></div>` : ''}</button>`;
-      sh.innerHTML = `<div class="sheet-grab"></div><div class="mn-head"><div><div class="sheet-title">${mn.data.restaurant ? escapeHtml(mn.data.restaurant) : 'The menu'}</div><div class="sheet-sub">${mn.data.dishes.length} dishes, estimated as served · tap one to log it</div></div>${closeBtn}</div>
-        <div class="mn-seg" role="group" aria-label="Sort">${MENU_SORTS.map(([k, l]) => `<button type="button" class="${mn.sort === k ? 'on' : ''}" data-mn-sort="${k}">${l}</button>`).join('')}</div>
-        <div class="mn-list">${list.map((x, j) => card(x, j + 1)).join('')}</div>`;
+      const showSearch = mn.data.dishes.length >= 8;
+      sh.innerHTML = `<div class="sheet-grab"></div><div class="mn-head"><div><div class="sheet-title">${mn.data.restaurant ? escapeHtml(mn.data.restaurant) : 'The menu'}</div><div class="sheet-sub mn-sub"></div></div>${closeBtn}</div>
+        ${showSearch ? `<label class="mn-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" data-mn-q value="${escapeHtml(mn.q)}" placeholder="Search this menu" aria-label="Search this menu" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button type="button" class="mn-qx" data-mn-qx aria-label="Clear the search"${mn.q ? '' : ' hidden'}>${XICON}</button></label>` : ''}
+        <div class="mn-body"></div>`;
+      menuListBody(sh);
       return;
     }
     if(mn.step === 'dish'){
@@ -10159,6 +10182,33 @@ async function init(){
       chipInView(sh);
     }
   }
+  function menuListBody(sh){
+    const secs = menuSections(mn.data.dishes), many = secs.list.length > 1, lab = (x) => (secs.list.find((y) => y.k === secs.keyOf(x)) || {}).label || '';
+    if(!many || !secs.list.some((x) => x.k === mn.section)) mn.section = 'all';
+    const cur = secs.list.find((x) => x.k === mn.section);
+    const words = menuNorm(mn.q).split(/\s+/).filter(Boolean), q = mn.q.trim();
+    const hits = sortMenu(mn.data.dishes, mn.sort).filter((x) => { if(!words.length) return true;
+      const hay = menuNorm([x.name, lab(x), ...(x.items || []).map((it) => it.name)].join(' ')); return words.every((w) => hay.includes(w)); });
+    const list = hits.filter((x) => !cur || secs.keyOf(x) === cur.k), cnt = (k) => hits.filter((x) => secs.keyOf(x) === k).length;
+    const dn = (n, one, more) => `${n} ${n === 1 ? one : more}`;
+    sh.querySelector('.mn-sub').textContent = (q ? `${dn(list.length, 'match', 'matches')} for “${q}”${cur ? ` in ${cur.label}` : ''}` : cur ? `${cur.label}: ${dn(list.length, 'dish', 'dishes')}` : dn(mn.data.dishes.length, 'dish', 'dishes'))
+      + `, ${MENU_SORT_WORDS[mn.sort]}` + (q ? '' : ' · tap one to log it');
+    const qx = sh.querySelector('[data-mn-qx]'); if(qx) qx.hidden = !mn.q;
+    const card = (x, r) => `<button type="button" class="mn-dish" data-mn-dish="${x.i}"><div class="mn-dt"><span class="mn-rank">${r}</span><div class="mn-dn"><b>${escapeHtml(x.name)}</b>${cur || !many ? '' : `<small>${escapeHtml(lab(x))}</small>`}</div><div class="mn-k">${fmtN(x.calories)}<small>kcal</small></div></div>
+        <div class="mn-mac"><span style="color:${MACRO_COLOR.protein}">${fmtN(x.protein)} g <i>protein</i></span><span style="color:${MACRO_COLOR.carbs}">${fmtN(x.carbs)} g <i>carbs</i></span><span style="color:${MACRO_COLOR.fat}">${fmtN(x.fat)} g <i>fat</i></span></div>
+        ${x.swap ? `<div class="mn-why">${LI('bulb')}<span>${escapeHtml(x.swap.text.replace(/\.$/, ''))} saves ${fmtN(-x.swap.calories)} kcal</span></div>` : ''}</button>`;
+    const chip = (k, label, n, on) => `<button type="button" class="${on ? 'on' : ''}" data-mn-sec="${escapeHtml(k)}" aria-pressed="${on}">${escapeHtml(label)} <i>${n}</i></button>`;
+    const chips = many ? `<div class="mn-secs" role="group" aria-label="Menu section">${chip('all', 'All', hits.length, !cur)}${secs.list.filter((x) => !q || cnt(x.k) || (cur && cur.k === x.k)).map((x) => chip(x.k, x.label, q ? cnt(x.k) : x.n, !!(cur && cur.k === x.k))).join('')}</div>` : '';
+    const none = `<div class="mn-none"><p>No dishes match “${escapeHtml(q)}”${cur ? ` in ${escapeHtml(cur.label)}` : ''}.</p>${cur && hits.length ? `<button type="button" data-mn-sec="all">Show ${dn(hits.length, 'match', 'matches')} in all sections</button>` : `<button type="button" data-mn-qx>Clear the search</button>`}</div>`;
+    sh.querySelector('.mn-body').innerHTML = `${chips}<div class="mn-seg" role="group" aria-label="Sort">${MENU_SORTS.map(([k, l]) => `<button type="button" class="${mn.sort === k ? 'on' : ''}" data-mn-sort="${k}">${l}</button>`).join('')}</div>
+      ${list.length ? `<div class="mn-list">${list.map((x, j) => card(x, j + 1)).join('')}</div>` : none}`;
+    const row = sh.querySelector('.mn-secs'), on = row && row.querySelector('.on'); if(on && cur) row.scrollLeft = Math.max(0, on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2);
+  }
+  // typing in the search: the body follows each letter; the first letter searches the whole menu
+  document.addEventListener('input', (ev) => { const f = ev.target.closest && ev.target.closest('#menuSheet [data-mn-q]'); if(!f) return;
+    if(!mn.q.trim() && f.value.trim()) mn.section = 'all';
+    mn.q = f.value; menuListBody(document.querySelector('#menuSheet .mn-sheet')); });
+  document.addEventListener('keydown', (ev) => { if(ev.key === 'Enter' && ev.target.closest && ev.target.closest('#menuSheet [data-mn-q]')){ ev.preventDefault(); ev.target.blur(); } });
   function chipInView(sh){   // keep the chosen meal in view
     const row = sh.querySelector('.mn-meals'), on = row && row.querySelector('.on');
     if(on) row.scrollLeft = Math.max(0, on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2);
@@ -10170,7 +10220,7 @@ async function init(){
     try {
       const r = await requestCalorieEstimate('', mn.photo, { mode: 'menu' });
       if(mn.step !== 'reading') return;
-      mn.data = r; mn.step = 'list'; mn.sort = 'light'; renderMenu(); haptic(10);
+      mn.data = r; mn.step = 'list'; mn.sort = 'light'; mn.section = 'all'; mn.q = ''; renderMenu(); haptic(10);
       if(r && r.dishes && r.dishes.length){ menuSave(r); axMarkSeen('menu'); }   // a menu read: the intro has done its job
       const sh = document.querySelector('#menuSheet .mn-sheet'); if(sh) sh.scrollTop = 0;
     } catch(e){
@@ -10198,11 +10248,13 @@ async function init(){
     if(ev.target.closest('[data-mn-premium]')){ menuClose(); openPremium('menu'); return; }
     if(ev.target.closest('[data-mn-go]')){ menuInput.click(); menuClose(); return; }
     if(ev.target.closest('[data-mn-new]')){ menuInput.click(); menuClose(); return; }
-    if(ev.target.closest('[data-mn-last]')){ haptic(); mn.data = mn.saved.data; mn.photo = null; mn.dish = null; mn.step = 'list'; mn.sort = 'light'; renderMenu();
+    if(ev.target.closest('[data-mn-last]')){ haptic(); mn.data = mn.saved.data; mn.photo = null; mn.dish = null; mn.step = 'list'; mn.sort = 'light'; mn.section = 'all'; mn.q = ''; renderMenu();
       const sh = document.querySelector('#menuSheet .mn-sheet'); if(sh) sh.scrollTop = 0; return; }
     if(ev.target.closest('[data-mn-retake]')){ menuClose(); setTimeout(() => menuInput.click(), 280); return; }
     const ml = ev.target.closest('[data-mn-meal]'); if(ml){ haptic(); mn.meal = ml.dataset.mnMeal; renderMenu(); return; }
-    const so = ev.target.closest('[data-mn-sort]'); if(so){ haptic(); mn.sort = so.dataset.mnSort; renderMenu(); return; }
+    const sc = ev.target.closest('[data-mn-sec]'); if(sc){ haptic(); mn.section = sc.dataset.mnSec; menuListBody(el.querySelector('.mn-sheet')); return; }
+    if(ev.target.closest('[data-mn-qx]')){ mn.q = ''; const f = el.querySelector('[data-mn-q]'); if(f){ f.value = ''; } menuListBody(el.querySelector('.mn-sheet')); return; }
+    const so = ev.target.closest('[data-mn-sort]'); if(so){ haptic(); mn.sort = so.dataset.mnSort; menuListBody(el.querySelector('.mn-sheet')); return; }
     const di = ev.target.closest('[data-mn-dish]'); if(di){ haptic(); mn.dish = mn.data.dishes[+di.dataset.mnDish]; mn.f = (mn.dish.items && mn.dish.items.length ? mn.dish.items : [0]).map(() => 1);
       mn.swap = false; mn.step = 'dish'; renderMenu();
       const sh = document.querySelector('#menuSheet .mn-sheet'); if(sh) sh.scrollTop = 0; return; }

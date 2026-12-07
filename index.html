@@ -10171,7 +10171,7 @@ async function init(){
       const r = await requestCalorieEstimate('', mn.photo, { mode: 'menu' });
       if(mn.step !== 'reading') return;
       mn.data = r; mn.step = 'list'; mn.sort = 'light'; renderMenu(); haptic(10);
-      if(r && r.dishes && r.dishes.length) menuSave(r);
+      if(r && r.dishes && r.dishes.length){ menuSave(r); axMarkSeen('menu'); }   // a menu read: the intro has done its job
       const sh = document.querySelector('#menuSheet .mn-sheet'); if(sh) sh.scrollTop = 0;
     } catch(e){
       if(e.code === 'premium'){ mn.step = 'locked'; renderMenu(); return; }
@@ -10181,8 +10181,8 @@ async function init(){
   document.getElementById('menuBtn').addEventListener('click', () => {
     haptic(); mn.meal = currentFoodMeal() || mealForTime(new Date());
     if(!isPremiumPlan()){ mn.step = 'locked'; menuOpen(); return; }
+    const v = menuSaved(); if(v){ mn.saved = v; mn.step = 'resume'; menuOpen(); return; }   // before the intro: a saved menu means it's been used
     if(!axSeen('menu')){ mn.step = 'intro'; menuOpen(); return; }
-    const v = menuSaved(); if(v){ mn.saved = v; mn.step = 'resume'; menuOpen(); return; }
     menuInput.click();
   });
   menuInput.addEventListener('change', async () => {

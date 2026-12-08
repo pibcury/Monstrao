@@ -2183,6 +2183,8 @@
   .lg-rc-form button{flex:none;height:38px;padding:0 14px;border-radius:10px;border:0;background:#3D7BFF;color:#fff;font:600 13.5px 'Inter',sans-serif;cursor:pointer;} .lg-rc-form button[disabled]{opacity:.6;}
   .lg-rc-form button.x{width:38px;padding:0;background:rgba(244,245,250,.08);color:var(--muted);font-size:18px;}
   .lg-rc-err{margin:-3px 0 9px;font-size:12px;color:#FF8A8A;}
+  .mn-items .lg-rc-addbtn{padding:11px 12px;border-top-color:rgba(244,245,250,.06);} .mn-items .lg-rc-form{padding:9px 12px;border-top:1px solid rgba(244,245,250,.06);} .mn-items .lg-rc-err{margin:-3px 12px 9px;}
+  .mn-it.moved .lg-amt{color:#8DB6FF;text-decoration-color:rgba(141,182,255,.6);}
   .lg-rc-tot{padding:11px 0 13px;border-top:1px solid rgba(244,245,250,.16);}
   .lg-rc-tot .t{display:flex;justify-content:space-between;align-items:baseline;} .lg-rc-tot .t span{font:600 13.5px 'Inter',sans-serif;color:#C9CCD6;}
   .lg-rc-tot .t b{font:700 26px 'Space Grotesk','Inter',sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;} .lg-rc-tot .t b small{font:500 13px 'Inter',sans-serif;color:var(--muted);margin-left:4px;}
@@ -9384,6 +9386,13 @@ function partStep(p, dir){
   if(next > cap) next = cap;
   return p.qty != null ? next / p.qty : next;
 }
+// Typing an item's exact amount: in its own unit when it has one, else grams, else × the portion. "¾", "3/4", "1 1/2" work.
+function partAmtOf(p){ return p.qty != null ? { v: p.qty * p.f, unit: p.unit, per: p.qty } : p.grams ? { v: p.grams * p.f, unit: 'g', per: p.grams } : { v: p.f, unit: '× the portion', per: 1 }; }
+function parsePartAmt(t){ t = String(t).trim().replace(',', '.').replace(/[¼½¾]/g, (c) => ({ '¼': '.25', '½': '.5', '¾': '.75' })[c]);
+  const mx = t.match(/^(\d+)\s*(\.\d+)$/); if(mx) return +mx[1] + +mx[2];
+  const fr = t.match(/^(\d+)\s+(\d+)\/(\d+)$/); if(fr) return +fr[1] + fr[2] / fr[3];
+  const f2 = t.match(/^(\d+)\/(\d+)$/); if(f2) return f2[1] / f2[2];
+  const m = t.match(/^(\d*)(\.\d+)?$/); return m && t ? Number((m[1] || '0') + (m[2] || '')) : NaN; }
 function partLabel(p){
   if(p.qty == null) return p.f === 1 ? 'the portion as estimated' : p.f === 0 ? 'left out' : `${qtyFmt(p.f)}× the portion`;
   const q = p.qty * p.f, g = p.grams && !isWeight(p.unit) ? ` · about ${fmtN(Math.round(p.grams * p.f))} g` : '';
@@ -9918,12 +9927,8 @@ async function init(){
   // down to nothing takes it out), "Add an item" for what the estimate missed (a small AI call that isn't
   // counted as an estimate), and the total built bottom up from the items.
   let aiItemized = false, aiAmtEdit = null, aiAddState = null;
-  const amtOf = (p) => p.qty != null ? { v: p.qty * p.f, unit: p.unit, per: p.qty } : p.grams ? { v: p.grams * p.f, unit: 'g', per: p.grams } : { v: p.f, unit: '× the portion', per: 1 };
+  const amtOf = partAmtOf, parseAmt = parsePartAmt;
   const amtNum = (v) => { const r = Math.round(v * 100) / 100; return String(r); };
-  function parseAmt(t){ t = String(t).trim().replace(',', '.').replace(/[¼½¾]/g, (c) => ({ '¼': '.25', '½': '.5', '¾': '.75' })[c]);
-    const fr = t.match(/^(\d+)\s+(\d+)\/(\d+)$/) || null; if(fr) return +fr[1] + fr[2] / fr[3];
-    const f2 = t.match(/^(\d+)\/(\d+)$/); if(f2) return f2[1] / f2[2];
-    const m = t.match(/^(\d*)(\.\d+)?$/); return m && t ? Number((m[1] || '0') + (m[2] || '')) : NaN; }
   function aiSumParts(){ const n = { cal: 0 }; MACROS.forEach((m) => { n[m] = 0; });
     aiParts.forEach((p) => { n.cal += p.base.cal * p.f; MACROS.forEach((m) => { n[m] += (p.base[m] || 0) * p.f; }); });
     Object.keys(n).forEach((k) => { n[k] = Math.round(n[k]); }); return n; }
@@ -10257,9 +10262,7 @@ async function init(){
     }
     if(mn.step === 'dish'){
       const x = mn.dish, n = dishNow(), ML = MEAL_BY_KEY[mn.meal].label;
-      const parts = x.items && x.items.length ? x.items.map((it, i) => { const p = { name: it.name, qty: typeof it.qty === 'number' && it.unit ? it.qty : null, unit: it.unit || '', grams: it.grams || null, f: mn.f[i] };
-          return `<div class="mn-it${p.f === 0 ? ' off' : ''}"><span class="lg-bn"><span class="lg-bnm">${escapeHtml(it.name)}</span><small>${partLabel(p)}</small></span><span class="lg-bs"><button type="button" data-mn-step="-1" data-i="${i}" aria-label="Less ${escapeHtml(it.name)}"${p.f === 0 ? ' disabled' : ''}>−</button><button type="button" data-mn-step="1" data-i="${i}" aria-label="More ${escapeHtml(it.name)}">+</button></span><b>${fmtN(Math.round((it.calories || 0) * p.f))}</b></div>`; }).join('')
-        : `<div class="mn-it"><span class="lg-bn"><span class="lg-bnm">The dish</span><small>${partLabel({ qty: null, f: mn.f[0] })}</small></span><span class="lg-bs"><button type="button" data-mn-step="-1" data-i="0"${mn.f[0] === 0 ? ' disabled' : ''}>−</button><button type="button" data-mn-step="1" data-i="0">+</button></span><b>${fmtN(n.cal)}</b></div>`;
+      const parts = partRows(x.items && x.items.length ? x.items : [{ name: 'The dish', calories: x.calories, protein: x.protein, carbs: x.carbs, fat: x.fat }], mn.f, 'data-mn-step', 'mn');
       // the day with this dish: one line and one bar (what's eaten, then this dish, against the goal)
       const t = dayTargets(d), goal = t && t.calorieTarget ? Math.round(t.calorieTarget) : null, eaten = Math.round(consumedTotal(entries[d]) || 0);
       const day = goal ? (() => { const after = goal - eaten - n.cal, tot = Math.max(goal, eaten + n.cal), w = (v) => Math.max(0, v / tot * 100).toFixed(1);
@@ -10269,7 +10272,7 @@ async function init(){
       sh.innerHTML = `<div class="sheet-grab"></div><div class="mn-head"><button type="button" class="mn-back" data-mn-back aria-label="Back to the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button><div style="flex:1;min-width:0"><div class="sheet-title">${escapeHtml(x.name)}</div><div class="sheet-sub">${mn.data.restaurant ? escapeHtml(mn.data.restaurant) + ' · ' : ''}estimated as served</div></div>${closeBtn}</div>
         <div class="mn-tiles four"><div><b>${fmtN(n.cal)}</b><span>kcal</span></div><div><b style="color:${MACRO_COLOR.protein}">${fmtN(n.protein)} g</b><span>protein</span></div><div><b style="color:${MACRO_COLOR.carbs}">${fmtN(n.carbs)} g</b><span>carbs</span></div><div><b style="color:${MACRO_COLOR.fat}">${fmtN(n.fat)} g</b><span>fat</span></div></div>
         ${x.swap ? `<button type="button" class="mn-swap${mn.swap ? ' on' : ''}" data-mn-swap aria-pressed="${mn.swap}"><i>${mn.swap ? LI('check') : ''}</i><span><b>${escapeHtml(x.swap.text.replace(/\.$/, ''))}</b><small>Saves ${fmtN(-x.swap.calories)} kcal${x.swap.protein ? `, ${x.swap.protein > 0 ? '+' : ''}${x.swap.protein} g protein` : ''}</small></span></button>` : ''}
-        <div class="mn-lbl">What’s in it</div><div class="mn-items">${parts}</div>
+        <div class="mn-lbl">What’s in it</div><div class="mn-items">${parts}${addRow('mn')}</div>
         ${x.tip ? `<div class="mn-tip">${LI('bulb')}<span>${escapeHtml(x.tip)}</span></div>` : ''}
         ${day}
         <div class="mn-lbl">Log to</div>${mealChips()}
@@ -10350,7 +10353,7 @@ async function init(){
     const sc = ev.target.closest('[data-mn-sec]'); if(sc){ haptic(); mn.section = sc.dataset.mnSec; menuListBody(el.querySelector('.mn-sheet')); return; }
     if(ev.target.closest('[data-mn-qx]')){ mn.q = ''; const f = el.querySelector('[data-mn-q]'); if(f){ f.value = ''; } menuListBody(el.querySelector('.mn-sheet')); return; }
     const so = ev.target.closest('[data-mn-sort]'); if(so){ haptic(); mn.sort = so.dataset.mnSort; menuListBody(el.querySelector('.mn-sheet')); return; }
-    const di = ev.target.closest('[data-mn-dish]'); if(di){ haptic(); mn.dish = mn.data.dishes[+di.dataset.mnDish]; mn.f = (mn.dish.items && mn.dish.items.length ? mn.dish.items : [0]).map(() => 1);
+    const di = ev.target.closest('[data-mn-dish]'); if(di){ haptic(); mn.dish = JSON.parse(JSON.stringify(mn.data.dishes[+di.dataset.mnDish])); pEdit = null; pAdd = null; mn.f = (mn.dish.items && mn.dish.items.length ? mn.dish.items : [0]).map(() => 1);
       mn.swap = false; mn.step = 'dish'; renderMenu();
       const sh = document.querySelector('#menuSheet .mn-sheet'); if(sh) sh.scrollTop = 0; return; }
     if(ev.target.closest('[data-mn-back]')){ haptic(); mn.step = 'list'; renderMenu(); return; }
@@ -10405,8 +10408,52 @@ async function init(){
       return { name: it.name, qty: typeof it.qty === 'number' && it.unit ? it.qty : null, unit: it.unit || '', grams: it.grams || null, f: (f ? f[i] : 1) * (k || 1),
         base: Object.assign({ cal: it.calories || 0 }, ...MACROS.map((m) => ({ [m]: typeof it[m] === 'number' ? it[m] : (whole[m] || 0) * share }))) }; })
     : [{ name: whole.name, qty: null, unit: '', f: k || 1, base: Object.assign({ cal: whole.calories }, ...MACROS.map((m) => ({ [m]: whole[m] || 0 }))) }]);
-  const partRows = (parts, f, attr) => parts.map((it, i) => { const p = { name: it.name, qty: typeof it.qty === 'number' && it.unit ? it.qty : null, unit: it.unit || '', grams: it.grams || null, f: f[i] };
-    return `<div class="mn-it${p.f === 0 ? ' off' : ''}"><span class="lg-bn"><span class="lg-bnm">${escapeHtml(it.name)}</span><small>${partLabel(p)}</small></span><span class="lg-bs"><button type="button" ${attr}="-1" data-i="${i}" aria-label="Less ${escapeHtml(it.name)}"${p.f === 0 ? ' disabled' : ''}>−</button><button type="button" ${attr}="1" data-i="${i}" aria-label="More ${escapeHtml(it.name)}">+</button></span><b>${fmtN(Math.round((it.calories || 0) * p.f))}</b></div>`; }).join('');
+  // key ('mn' for the dish, 'cu<i>' for a Catch-up meal): the amounts can be typed (tap one), and Add an item follows
+  let pEdit = null, pAdd = null;
+  const partRows = (parts, f, attr, key) => parts.map((it, i) => { const p = { name: it.name, qty: typeof it.qty === 'number' && it.unit ? it.qty : null, unit: it.unit || '', grams: it.grams || null, f: f[i] };
+    const a = partAmtOf(p), amt = !key ? `<small>${partLabel(p)}</small>` : pEdit && pEdit.key === key && pEdit.i === i
+      ? `<span class="lg-amt-ed"><input type="text" inputmode="decimal" enterkeyhint="done" data-pamt-in="${key}" data-i="${i}" value="${Math.round(a.v * 100) / 100}" aria-label="Amount of ${escapeHtml(it.name)}"><span>${escapeHtml(a.unit)}</span></span>`
+      : `<button type="button" class="lg-amt" data-pamt="${key}" data-i="${i}" aria-label="Change the amount of ${escapeHtml(it.name)}">${partLabel(p)}</button>`;
+    return `<div class="mn-it${p.f === 0 ? ' off' : ''}${key && (p.f !== 1 || it.added) ? ' moved' : ''}"><span class="lg-bn"><span class="lg-bnm">${escapeHtml(it.name)}</span>${amt}</span><span class="lg-bs"><button type="button" ${attr}="-1" data-i="${i}" aria-label="Less ${escapeHtml(it.name)}"${p.f === 0 ? ' disabled' : ''}>−</button><button type="button" ${attr}="1" data-i="${i}" aria-label="More ${escapeHtml(it.name)}">+</button></span><b>${fmtN(Math.round((it.calories || 0) * p.f))}</b></div>`; }).join('');
+  const addRow = (key) => !pAdd || pAdd.key !== key ? `<button type="button" class="lg-rc-addbtn" data-padd="${key}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add an item</button>`
+    : `<form class="lg-rc-form" data-pform="${key}"><input type="text" data-pin maxlength="120" placeholder="e.g. 1 tbsp olive oil" value="${escapeHtml(pAdd.text || '')}" enterkeyhint="done" aria-label="What to add"${pAdd.busy ? ' disabled' : ''}><button type="submit"${pAdd.busy ? ' disabled' : ''}>${pAdd.busy ? 'Adding…' : 'Add'}</button><button type="button" class="x" data-pcancel aria-label="Cancel"${pAdd.busy ? ' disabled' : ''}>×</button></form>${pAdd.err ? `<p class="lg-rc-err">${escapeHtml(pAdd.err)}</p>` : ''}`;
+  // where a key's items live: the dish being looked at, or a Catch-up meal; an entry with none gets one item for the whole
+  function partHost(key){
+    if(key === 'mn' && mn.dish) return { o: mn.dish, f: mn.f, render: renderMenu, meal: mn.dish.name };
+    if(/^cu\d+$/.test(key) && ax.data && ax.data.meals){ const m = ax.data.meals[+key.slice(2)]; return m ? { o: m, f: m.f, render: axRender, meal: m.name } : null; }
+    return null;
+  }
+  const hostItems = (h) => { if(!h.o.items || !h.o.items.length){ h.o.items = [{ name: h.o.name, calories: h.o.calories || 0, protein: h.o.protein || 0, carbs: h.o.carbs || 0, fat: h.o.fat || 0 }]; } return h.o.items; };
+  function commitPamt(){ if(!pEdit) return; const e = pEdit, h = partHost(e.key), f = document.querySelector(`[data-pamt-in="${e.key}"]`); pEdit = null; if(!h) return;
+    const items = hostItems(h), it = items[e.i];
+    if(it && f){ const v = parsePartAmt(f.value), per = partAmtOf({ qty: typeof it.qty === 'number' && it.unit ? it.qty : null, unit: it.unit || '', grams: it.grams || null, f: 1 }).per;
+      if(Number.isFinite(v) && v >= 0 && v <= per * 20){ h.f[e.i] = Math.round(v / per * 1000) / 1000; haptic(6); } }
+    h.render(); }
+  document.addEventListener('click', (ev) => {
+    const am = ev.target.closest('[data-pamt]');
+    if(am){ if(pEdit) commitPamt(); const k = am.dataset.pamt, h = partHost(k); if(!h) return; hostItems(h); pEdit = { key: k, i: +am.dataset.i }; h.render();
+      const f = document.querySelector(`[data-pamt-in="${k}"]`); if(f){ f.focus(); f.select(); } return; }
+    const ad = ev.target.closest('[data-padd]');
+    if(ad){ const k = ad.dataset.padd, h = partHost(k); if(!h) return; if(pEdit) commitPamt(); pAdd = { key: k, text: '' }; h.render(); const f = document.querySelector('[data-pform] [data-pin]'); if(f) f.focus(); return; }
+    if(ev.target.closest('[data-pcancel]')){ const h = pAdd && partHost(pAdd.key); pAdd = null; if(h) h.render(); }
+  });
+  document.addEventListener('keydown', (ev) => { if(!ev.target.matches || !ev.target.matches('[data-pamt-in]')) return;
+    if(ev.key === 'Enter'){ ev.preventDefault(); commitPamt(); } else if(ev.key === 'Escape'){ const h = partHost(pEdit && pEdit.key); pEdit = null; if(h) h.render(); } });
+  document.addEventListener('focusout', (ev) => { if(ev.target.matches && ev.target.matches('[data-pamt-in]')) setTimeout(() => { if(pEdit && !(document.activeElement && document.activeElement.matches('[data-pamt-in]'))) commitPamt(); }, 0); });
+  document.addEventListener('input', (ev) => { if(pAdd && ev.target.matches && ev.target.matches('[data-pform] [data-pin]')) pAdd.text = ev.target.value; });
+  document.addEventListener('submit', async (ev) => {
+    const fm = ev.target.closest && ev.target.closest('[data-pform]'); if(!fm) return; ev.preventDefault();
+    const k = fm.dataset.pform, h = partHost(k), text = (pAdd && pAdd.text || '').trim(); if(!h || !text || pAdd.busy) return;
+    pAdd.busy = true; pAdd.err = ''; h.render();
+    try {
+      const it = await requestCalorieEstimate(text, null, { mode: 'item', meal: h.meal || '' });
+      const items = hostItems(h); items.push(Object.assign({ name: it.name, calories: it.calories || 0, protein: it.protein || 0, carbs: it.carbs || 0, fat: it.fat || 0, added: true },
+        typeof it.qty === 'number' && it.unit ? { qty: it.qty, unit: it.unit } : {}, it.grams ? { grams: it.grams } : {}));
+      h.f.push(1); pAdd = null; haptic(10);
+    } catch(e){ pAdd.busy = false; pAdd.err = e.message || 'Couldn\'t add that. Try again.'; }
+    const h2 = partHost(k); if(h2) h2.render();
+    if(pAdd){ const f = document.querySelector('[data-pform] [data-pin]'); if(f) f.focus(); }
+  });
   const dayName = (d) => d === todayStr() ? 'Today' : d === wtAddDays(todayStr(), -1) ? 'Yesterday' : parseISO(d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
   const timeOf = (t) => t ? t.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '';
 
@@ -10478,7 +10525,7 @@ async function init(){
           const m = g.m, n = rnd(scaled(m, m.items, m.f)), open = ax.open === g.i;
           return `<div class="ax-cu${m.on ? ' on' : ''}"><div class="ax-cr"><button type="button" class="ax-ck-btn" data-ax-open="${g.i}" aria-label="Change ${escapeHtml(m.name)}" style="display:flex;align-items:center;gap:11px;flex:1;min-width:0;padding:0;border:0;background:none;color:inherit;text-align:left">${thumb(m.photos)}<span class="ax-on"><span class="ax-meta">${timeOf(m.time)} · <em>${MEAL_BY_KEY[m.meal].label}</em></span><b>${escapeHtml(m.name)}</b>${m.photos.length > 1 ? `<small>${m.photos.length} photos, one meal</small>` : ''}</span><span class="ax-k">${fmtN(n.cal)}<small>kcal</small></span></button>
             <button type="button" class="ax-ck-btn" data-ax-cu="${g.i}" aria-pressed="${m.on}" aria-label="${m.on ? 'Leave out' : 'Include'} ${escapeHtml(m.name)}"><span class="ax-ck">${m.on ? CK : ''}</span></button></div>
-            ${open ? `<div class="ax-cx">${axMeals(m.meal, `data-ax-cmeal="${g.i}" data-k`)}${m.items.length ? `<div class="mn-items">${partRows(m.items, m.f, `data-ax-c="${g.i}" data-ax-cstep`)}</div>` : ''}</div>` : ''}</div>`; }).join('');
+            ${open ? `<div class="ax-cx">${axMeals(m.meal, `data-ax-cmeal="${g.i}" data-k`)}<div class="mn-items">${partRows(m.items.length ? m.items : [{ name: 'The meal', calories: m.calories, protein: m.protein, carbs: m.carbs, fat: m.fat }], m.f, `data-ax-c="${g.i}" data-ax-cstep`, 'cu' + g.i)}${addRow('cu' + g.i)}</div></div>` : ''}</div>`; }).join('');
         const nm = dayName(d), full = parseISO(d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
         return `<div class="ax-day">${nm === full ? full : `${nm}, ${full}`}${none ? ' · nothing logged yet' : ''}</div>${rows}`; }).join('');
       const sk = (ax.data.skipped || []).length;
@@ -10498,7 +10545,7 @@ async function init(){
         : kind === 'recipe' ? await requestCalorieEstimate(ax.text.trim(), ax.photo, { mode: 'recipe', servings: ax.servings })
         : await requestCalorieEstimate('', null, { mode: 'catchup', images: ax.photos.map((p) => ({ data: p.base64, mediaType: p.mediaType, t: p.time ? p.time.toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '' })) });
       if(ax.step !== 'reading' || ax.kind !== kind) return;
-      ax.data = r; ax.step = 'result'; ax.open = -1;
+      ax.data = r; ax.step = 'result'; ax.open = -1; pEdit = null; pAdd = null;
       if(kind === 'delivery'){ ax.sel = r.items.map(() => ({ on: r.items.length === 1, f: 1, n: 1 })); r.items.forEach((it, i) => { ax.sel[i].n = it.qty; }); }
       if(kind === 'recipe'){ ax.servings = r.servings; r.servings0 = r.servings; ax.f = r.ingredients.map(() => 1); ax.eat = 1; ax.save = true; }
       if(kind === 'catchup'){ const now = new Date();
@@ -10610,7 +10657,7 @@ async function init(){
     if((b = q('[data-ax-cu]'))){ haptic(); const i = b.dataset.axCu, m = ax.data.meals[+i]; m.on = !m.on; axRender(); iconJust(`#axSheet [data-ax-cu="${i}"] .ax-ck`); return; }
     if((b = q('[data-ax-open]'))){ haptic(); const i = +b.dataset.axOpen; ax.open = ax.open === i ? -1 : i; axRender(); return; }
     if((b = q('[data-ax-cmeal]'))){ haptic(); ax.data.meals[+b.dataset.axCmeal].meal = b.dataset.k; axRender(); return; }
-    if((b = q('[data-ax-cstep]'))){ const m = ax.data.meals[+b.dataset.axC], i = +b.dataset.i, it = m.items[i];
+    if((b = q('[data-ax-cstep]'))){ const m = ax.data.meals[+b.dataset.axC], i = +b.dataset.i, it = m.items[i] || {};
       const f2 = partStep({ qty: typeof it.qty === 'number' && it.unit ? it.qty : null, unit: it.unit || '', f: m.f[i] }, +b.dataset.axCstep); if(f2 !== m.f[i]){ haptic(6); m.f[i] = f2; axRender(); } return; }
     if(q('[data-ax-log]')){ const btn = q('[data-ax-log]'); if(btn.disabled) return; await axLog(); }
   });

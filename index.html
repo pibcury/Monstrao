@@ -2166,6 +2166,28 @@
   .lg-mix i[data-mx="protein"]{background:#2DD4BF;} .lg-mix i[data-mx="carbs"]{background:#FBBF24;} .lg-mix i[data-mx="fat"]{background:#A78BFA;}
   .lg-mix.empty{visibility:hidden;}
   .lg-hint{margin:8px 2px 0;font-size:11.5px;color:var(--muted);}
+  /* an itemized estimate reads like a receipt: the items, then the total built from them */
+  #aiResult.itemized #aiNutri, #aiResult.itemized #aiMix, #aiResult.itemized #aiHint{display:none !important;}
+  .lg-rc{margin-top:14px;padding:0 12px;border:1px solid var(--rule);border-radius:14px;background:rgba(244,245,250,.025);} .lg-rc[hidden]{display:none;}
+  .lg-rc-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:11px 0 7px;font:600 12.5px 'Inter',sans-serif;color:#C9CCD6;} .lg-rc-h em{font-style:normal;font-weight:500;font-size:11.5px;color:var(--muted);}
+  .lg-rc-list .lg-bi{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--rule);}
+  .lg-rc-list .lg-bk{text-align:right;font:700 13.5px 'Inter',sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);}
+  .lg-amt{display:block;margin-top:3px;padding:0;border:0;background:none;color:var(--muted);font:500 12px 'Inter',sans-serif;text-decoration:underline dotted rgba(244,245,250,.35);text-underline-offset:3px;cursor:pointer;text-align:left;}
+  .lg-bi.moved .lg-amt{color:#8DB6FF;text-decoration-color:rgba(141,182,255,.6);}
+  .lg-amt-ed{display:flex;align-items:center;gap:6px;margin-top:3px;font:500 12px 'Inter',sans-serif;color:var(--muted);}
+  .lg-amt-ed input{width:68px;height:30px;padding:0 8px;border-radius:8px;border:1px solid rgba(76,141,255,.6);background:rgba(244,245,250,.06);color:var(--ink);font:600 16px 'Inter',sans-serif;outline:none;}
+  .lg-rc-addbtn{display:flex;align-items:center;gap:7px;width:100%;padding:11px 0;border:0;border-radius:0;box-shadow:none;border-top:1px solid var(--rule);background:none;color:#8DB6FF;font:600 13px 'Inter',sans-serif;cursor:pointer;text-align:left;}
+  .lg-rc-addbtn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;}
+  .lg-rc-form{display:flex;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--rule);}
+  .lg-rc-form input{flex:1;min-width:0;height:38px;padding:0 11px;border-radius:10px;border:1px solid rgba(244,245,250,.14);background:rgba(244,245,250,.05);color:var(--ink);font:500 16px 'Inter',sans-serif;outline:none;} .lg-rc-form input:focus{border-color:rgba(76,141,255,.6);}
+  .lg-rc-form button{flex:none;height:38px;padding:0 14px;border-radius:10px;border:0;background:#3D7BFF;color:#fff;font:600 13.5px 'Inter',sans-serif;cursor:pointer;} .lg-rc-form button[disabled]{opacity:.6;}
+  .lg-rc-form button.x{width:38px;padding:0;background:rgba(244,245,250,.08);color:var(--muted);font-size:18px;}
+  .lg-rc-err{margin:-3px 0 9px;font-size:12px;color:#FF8A8A;}
+  .lg-rc-tot{padding:11px 0 13px;border-top:1px solid rgba(244,245,250,.16);}
+  .lg-rc-tot .t{display:flex;justify-content:space-between;align-items:baseline;} .lg-rc-tot .t span{font:600 13.5px 'Inter',sans-serif;color:#C9CCD6;}
+  .lg-rc-tot .t b{font:700 26px 'Space Grotesk','Inter',sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;} .lg-rc-tot .t b small{font:500 13px 'Inter',sans-serif;color:var(--muted);margin-left:4px;}
+  .lg-rc-tot .m{display:flex;gap:14px;margin-top:4px;font:600 12.5px 'Inter',sans-serif;} .lg-rc-tot .m i{font-style:normal;font-weight:500;color:var(--muted);}
+  .lg-rc-tot .bar{display:flex;gap:3px;height:4px;margin-top:10px;border-radius:2px;overflow:hidden;} .lg-rc-tot .bar i{display:block;height:100%;border-radius:2px;}
   .lg-actions{display:flex;flex-direction:column-reverse;gap:6px;margin-top:12px;}
   .lg-retry{align-self:center;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;white-space:nowrap;border-radius:999px;border:0;background:transparent;color:var(--muted);font:600 13.5px 'Inter',sans-serif;cursor:pointer;}
   .lg-retry:hover{color:var(--ink);}
@@ -3458,6 +3480,12 @@
             <textarea id="aiLabelInput" class="ai-label-textarea" rows="2" aria-label="Item name"></textarea>
           </div>
           <div class="ax-share" id="aiShare" hidden></div>
+          <div class="lg-rc" id="aiRc" hidden>
+            <div class="lg-rc-h"><span>What's in it</span><em>Tap an amount to change it</em></div>
+            <div class="lg-rc-list" id="aiRcList"></div>
+            <div id="aiRcAdd"></div>
+            <div class="lg-rc-tot" id="aiRcTot"></div>
+          </div>
           <div class="nutri-grid lg-nutri" id="aiNutri"></div>
           <div class="lg-mix" id="aiMix" aria-hidden="true"><i data-mx="protein"></i><i data-mx="carbs"></i><i data-mx="fat"></i></div>
           <div class="lg-ctx" id="aiCtx" hidden>
@@ -9222,6 +9250,7 @@ async function requestCalorieEstimate(description, photo, opts){
   if(photo) payload.image = { data: photo.base64, mediaType: photo.mediaType };
   if(opts && opts.images) payload.images = opts.images;
   if(opts && opts.servings) payload.servings = opts.servings;
+  if(opts && typeof opts.meal === 'string') payload.meal = opts.meal;
   const resp = await fetch(AI_ESTIMATE_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
@@ -9235,6 +9264,7 @@ async function requestCalorieEstimate(description, photo, opts){
     if(body && body.code) err.code = body.code;
     throw err;
   }
+  if(opts && opts.mode === 'item'){ if(!body || !body.item || typeof body.item.calories !== 'number') throw new Error('Got an unusable response — try again.'); return body.item; }
   if(opts && opts.mode === 'menu'){ if(!body || !Array.isArray(body.dishes)) throw new Error('Got an unusable response — try again.'); return body; }
   if(opts && opts.mode === 'delivery'){ if(!body || !Array.isArray(body.items)) throw new Error('Got an unusable response — try again.'); return body; }
   if(opts && opts.mode === 'recipe'){ if(!body || !Array.isArray(body.ingredients) || typeof body.calories !== 'number') throw new Error('Got an unusable response — try again.'); return body; }
@@ -9365,7 +9395,7 @@ function partLabel(p){
 const PARTS_KEEP_DAYS = 30;
 function partsToStore(list){
   const r1 = (v) => Math.round((Number(v) || 0) * 10) / 10;
-  const out = (list || []).filter((p) => p && p.name).slice(0, 8).map((p) => { const o = { n: String(p.name).slice(0, 60), b: [r1(p.base.cal)].concat(MACROS.map((m) => r1(p.base[m]))), f: Math.round(p.f * 1000) / 1000 };
+  const out = (list || []).filter((p) => p && p.name).slice(0, 12).map((p) => { const o = { n: String(p.name).slice(0, 60), b: [r1(p.base.cal)].concat(MACROS.map((m) => r1(p.base[m]))), f: Math.round(p.f * 1000) / 1000 };
     if(p.qty != null){ o.q = p.qty; o.u = String(p.unit || '').slice(0, 20); } if(p.grams) o.g = Math.round(p.grams); return o; });
   return out.length >= 1 ? out : null;
 }
@@ -9818,6 +9848,7 @@ async function init(){
     aiResult.classList.remove('leaving');
     aiLabelInput.value = ''; setNutri('aiNutri', {}); lastAiEstimate = null;
     document.getElementById('aiCtx').hidden = true;
+    aiItemized = false; aiAmtEdit = null; aiAddState = null; aiResult.classList.remove('itemized'); document.getElementById('aiRc').hidden = true;
     aiShare = null; renderShare(); syncTip();
   }
   // the context behind the number: where it came from, how sure, what was assumed, what's in it
@@ -9849,7 +9880,10 @@ async function init(){
       return { name: x.name, qty: typeof x.qty === 'number' && x.unit ? x.qty : null, unit: x.unit || '', grams: x.grams || null, base, f: 1 };
     });
     aiAnchor = null;
-    renderAiParts();
+    aiItemized = aiParts.length > 0; aiAmtEdit = null; aiAddState = null;
+    aiResult.classList.toggle('itemized', aiItemized);
+    document.getElementById('aiRc').hidden = !aiItemized;
+    if(aiItemized){ br.hidden = true; renderReceipt(); } else renderAiParts();
   }
   // What's in it: every item can go up or down. Counts step by halves (a quarter below a half), weights by
   // 10, 25 or 50 g depending on size; without an amount, by quarters of the portion. Down to nothing
@@ -9880,6 +9914,65 @@ async function init(){
     setNutri('aiNutri', n); updateMix('aiNutri', 'aiMix');
     renderAiParts();
   });
+  // Itemized estimates read like a receipt: each item with its amount (tap it to type the real one, or − / +;
+  // down to nothing takes it out), "Add an item" for what the estimate missed (a small AI call that isn't
+  // counted as an estimate), and the total built bottom up from the items.
+  let aiItemized = false, aiAmtEdit = null, aiAddState = null;
+  const amtOf = (p) => p.qty != null ? { v: p.qty * p.f, unit: p.unit, per: p.qty } : p.grams ? { v: p.grams * p.f, unit: 'g', per: p.grams } : { v: p.f, unit: '× the portion', per: 1 };
+  const amtNum = (v) => { const r = Math.round(v * 100) / 100; return String(r); };
+  function parseAmt(t){ t = String(t).trim().replace(',', '.').replace(/[¼½¾]/g, (c) => ({ '¼': '.25', '½': '.5', '¾': '.75' })[c]);
+    const fr = t.match(/^(\d+)\s+(\d+)\/(\d+)$/) || null; if(fr) return +fr[1] + fr[2] / fr[3];
+    const f2 = t.match(/^(\d+)\/(\d+)$/); if(f2) return f2[1] / f2[2];
+    const m = t.match(/^(\d*)(\.\d+)?$/); return m && t ? Number((m[1] || '0') + (m[2] || '')) : NaN; }
+  function aiSumParts(){ const n = { cal: 0 }; MACROS.forEach((m) => { n[m] = 0; });
+    aiParts.forEach((p) => { n.cal += p.base.cal * p.f; MACROS.forEach((m) => { n[m] += (p.base[m] || 0) * p.f; }); });
+    Object.keys(n).forEach((k) => { n[k] = Math.round(n[k]); }); return n; }
+  function renderReceipt(){
+    document.getElementById('aiRcList').innerHTML = aiParts.map((p, i) => { const a = amtOf(p);
+      const amt = aiAmtEdit === i ? `<span class="lg-amt-ed"><input type="text" inputmode="decimal" enterkeyhint="done" data-amt-in value="${amtNum(a.v)}" aria-label="Amount of ${escapeHtml(p.name)}"><span>${escapeHtml(a.unit)}</span></span>`
+        : `<button type="button" class="lg-amt" data-amt="${i}" aria-label="Change the amount of ${escapeHtml(p.name)}">${partLabel(p)}</button>`;
+      return `<div class="lg-bi${p.f === 0 ? ' off' : ''}${p.f !== 1 || p.added ? ' moved' : ''}" data-bi="${i}">
+        <span class="lg-bn"><span class="lg-bnm">${escapeHtml(p.name)}</span>${amt}</span>
+        <span class="lg-bs"><button type="button" data-bi-step="-1" aria-label="Less ${escapeHtml(p.name)}"${p.f === 0 ? ' disabled' : ''}>−</button><button type="button" data-bi-step="1" aria-label="More ${escapeHtml(p.name)}">+</button></span>
+        <b class="lg-bk">${fmtN(Math.round(p.base.cal * p.f))}</b></div>`; }).join('');
+    const add = document.getElementById('aiRcAdd');
+    add.innerHTML = !aiAddState ? `<button type="button" class="lg-rc-addbtn" data-rc-add><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add an item</button>`
+      : `<form class="lg-rc-form" data-rc-form><input type="text" data-rc-in maxlength="120" placeholder="e.g. 1 tbsp olive oil" value="${escapeHtml(aiAddState.text || '')}" enterkeyhint="done" aria-label="What to add"${aiAddState.busy ? ' disabled' : ''}><button type="submit"${aiAddState.busy ? ' disabled' : ''}>${aiAddState.busy ? 'Adding…' : 'Add'}</button><button type="button" class="x" data-rc-cancel aria-label="Cancel"${aiAddState.busy ? ' disabled' : ''}>×</button></form>${aiAddState.err ? `<p class="lg-rc-err">${escapeHtml(aiAddState.err)}</p>` : ''}`;
+    const n = aiSumParts(); setNutri('aiNutri', n); updateMix('aiNutri', 'aiMix');
+    const kc = { protein: n.protein * 4, carbs: n.carbs * 4, fat: n.fat * 9 }, ks = kc.protein + kc.carbs + kc.fat;
+    document.getElementById('aiRcTot').innerHTML = `<div class="t"><span>Total</span><b>${fmtN(n.cal)}<small>kcal</small></b></div>
+      <div class="m">${MACROS.map((m) => `<span style="color:${MACRO_COLOR[m]}">${fmtN(n[m])} g <i>${m}</i></span>`).join('')}</div>
+      <div class="bar" aria-hidden="true">${ks ? MACROS.map((m) => `<i style="width:${(kc[m] / ks * 100).toFixed(1)}%;background:${MACRO_COLOR[m]}"></i>`).join('') : ''}</div>`;
+  }
+  function commitAmt(){ if(aiAmtEdit == null) return; const i = aiAmtEdit, p = aiParts[i], f = document.querySelector('#aiRcList [data-amt-in]'); aiAmtEdit = null;
+    if(p && f){ const v = parseAmt(f.value); if(Number.isFinite(v) && v >= 0 && v <= amtOf(p).per * 20){ p.f = Math.round(v / amtOf(Object.assign({}, p, { f: 1 })).per * 1000) / 1000; haptic(6); } }
+    renderReceipt(); }
+  const rc = document.getElementById('aiRc');
+  rc.addEventListener('click', (ev) => {
+    const st = ev.target.closest('[data-bi-step]');
+    if(st){ ev.preventDefault(); const p = aiParts[+st.closest('[data-bi]').dataset.bi]; if(!p) return; if(aiAmtEdit != null) commitAmt();
+      const f2 = partStep(p, +st.dataset.biStep); if(f2 === p.f) return; haptic(6); p.f = f2; renderReceipt(); return; }
+    const am = ev.target.closest('[data-amt]');
+    if(am){ if(aiAmtEdit != null) commitAmt(); aiAmtEdit = +am.dataset.amt; renderReceipt(); const f = rc.querySelector('[data-amt-in]'); if(f){ f.focus(); f.select(); } return; }
+    if(ev.target.closest('[data-rc-add]')){ aiAddState = { text: '' }; renderReceipt(); const f = rc.querySelector('[data-rc-in]'); if(f) f.focus(); return; }
+    if(ev.target.closest('[data-rc-cancel]')){ aiAddState = null; renderReceipt(); return; }
+  });
+  rc.addEventListener('keydown', (ev) => { if(ev.key === 'Enter' && ev.target.matches('[data-amt-in]')){ ev.preventDefault(); commitAmt(); } if(ev.key === 'Escape' && ev.target.matches('[data-amt-in]')){ aiAmtEdit = null; renderReceipt(); } });
+  rc.addEventListener('focusout', (ev) => { if(ev.target.matches('[data-amt-in]')) setTimeout(() => { if(aiAmtEdit != null && !rc.contains(document.activeElement)) commitAmt(); }, 0); });
+  rc.addEventListener('input', (ev) => { if(ev.target.matches('[data-rc-in]') && aiAddState){ aiAddState.text = ev.target.value; } });
+  rc.addEventListener('submit', async (ev) => {
+    if(!ev.target.matches('[data-rc-form]')) return; ev.preventDefault();
+    const text = (aiAddState && aiAddState.text || '').trim(); if(!text || aiAddState.busy) return;
+    aiAddState.busy = true; aiAddState.err = ''; renderReceipt();
+    try {
+      const it = await requestCalorieEstimate(text, null, { mode: 'item', meal: aiLabelInput.value.trim() });
+      const base = { cal: it.calories || 0 }; MACROS.forEach((m) => { base[m] = typeof it[m] === 'number' ? it[m] : 0; });
+      aiParts.push({ name: it.name, qty: typeof it.qty === 'number' && it.unit ? it.qty : null, unit: it.unit || '', grams: it.grams || null, base, f: 1, added: true });
+      aiAddState = null; haptic(10);
+    } catch(e){ aiAddState.busy = false; aiAddState.err = e.message || 'Couldn\'t add that. Try again.'; }
+    renderReceipt();
+    if(aiAddState){ const f = rc.querySelector('[data-rc-in]'); if(f) f.focus(); }
+  });
   const aiComposer = document.getElementById('aiComposer');
   const aiThinking = document.getElementById('aiThinking');
   // composer look: text present (shows the clear button), ready to estimate (lights up the button)
@@ -9908,7 +10001,8 @@ async function init(){
     if(!aiShare){ box.hidden = true; box.innerHTML = ''; return; }
     const w = aiShare.whole;
     box.hidden = false;
-    box.innerHTML = `<div class="t">How much did you have?<span>${aiShare.now < 1 ? `All of it: ${fmtN(w.cal)} kcal` : 'Shared? Pick your part'}</span></div>
+    const all = aiItemized ? Math.round(aiSumParts().cal / aiShare.now) : w.cal;   // itemized: the items as they stand now
+    box.innerHTML = `<div class="t">How much did you have?<span>${aiShare.now < 1 ? `All of it: ${fmtN(all)} kcal` : 'Shared? Pick your part'}</span></div>
       <div class="ax-chips" role="group" aria-label="How much you had">${SHARES.map(([v, l]) => `<button type="button" class="${Math.abs(aiShare.now - v) < 0.04 ? 'on' : ''}" data-share="${v}">${l}</button>`).join('')}</div>`;
   }
   document.getElementById('aiShare').addEventListener('click', (ev) => {
@@ -9917,6 +10011,7 @@ async function init(){
     haptic(6);
     const r = v / aiShare.now, w = aiShare.whole, n = readNutri('aiNutri');
     aiParts.forEach((p) => { p.f = Math.round(p.f * r * 1000) / 1000; });
+    if(aiItemized){ aiShare.now = v; renderReceipt(); renderShare(); return; }
     n.cal = Math.round(w.cal * v); MACROS.forEach((m) => { if(Number.isFinite(w[m])) n[m] = Math.round(w[m] * v); });
     aiShare.now = v; aiAnchor = null;
     setNutri('aiNutri', n); updateMix('aiNutri', 'aiMix'); renderAiParts(); renderShare();
@@ -10553,7 +10648,7 @@ async function init(){
       document.getElementById('aiMealTag').innerHTML = m ? `${m.e}${m.label}` : '';
       renderAiContext(est);
       // shared food: the estimate is their part; the whole is what All means
-      const sh = typeof est.share === 'number' && est.share > 0 && est.share <= 1 ? est.share : (photoSrc ? 1 : null);
+      const sh = typeof est.share === 'number' && est.share > 0 && est.share <= 1 ? est.share : null;
       aiShare = sh ? { now: sh, whole: est.whole ? { cal: est.whole.calories, protein: est.whole.protein, carbs: est.whole.carbs, fat: est.whole.fat } : { cal: est.calories / sh, protein: est.protein / sh, carbs: est.carbs / sh, fat: est.fat / sh } } : null;
       renderShare();
       aiResult.style.display = '';
@@ -10585,6 +10680,7 @@ async function init(){
   });
 
   document.getElementById('aiAddBtn').addEventListener('click', guardTap(async ()=>{
+    if(aiAmtEdit != null) commitAmt();   // an amount being typed counts
     const d = selectedDate;
     const desc = aiLabelInput.value.trim();
     const n = readNutri('aiNutri');
@@ -10601,7 +10697,7 @@ async function init(){
     entries[d].mode = 'items';
     entries[d].items = entries[d].items || [];
     const added = tagMeal(Object.assign(itemFromNutri(desc, n, lastAiEstimate), { src: 'ai' }));
-    if(aiParts.length && !document.getElementById('aiBreak').hidden){ const pp = partsToStore(aiParts); if(pp) added.parts = pp; }
+    if(aiParts.length && (aiItemized || !document.getElementById('aiBreak').hidden)){ const pp = partsToStore(aiParts); if(pp) added.parts = pp; }
     entries[d].items.push(added);
     haptic(12);
     aiResult.classList.add('leaving');

@@ -11694,12 +11694,12 @@ async function init(){
   document.getElementById('openDataBtn').addEventListener('click', ()=>{ setMenuOpen(false); haptic(); openYourData(); });
   document.getElementById('wearablesBackBtn').addEventListener('click', ()=>{ document.getElementById('healthOverlay').style.display = 'none'; healthMsg = null; renderAll(); });
   document.getElementById('wearablesBody').addEventListener('click', (ev)=>{ const b = ev.target.closest('[data-ah]'); if(b) healthAction(b.dataset.ah, b); });
-  // the admin console is its own page (admin.html); the server only answers the owner there
-  // in the iPhone app the console isn't bundled: it opens in Safari, from the web app's address
+  // the admin console lives at admin.getfera.app (behind Cloudflare Access, then the owner sign-in); it opens
+  // in a new tab on the web and in Safari in the iPhone app
   document.getElementById('openAdminBtn').addEventListener('click', ()=>{
     setMenuOpen(false); haptic();
-    if(IS_NATIVE){ const a = document.createElement('a'); a.href = 'https://pibcury.github.io/Monstrao/admin.html'; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); return; }
-    window.location.href = 'admin.html';
+    const a = document.createElement('a'); a.href = 'https://admin.getfera.app'; a.target = '_blank'; a.rel = 'noopener';
+    document.body.appendChild(a); a.click(); a.remove();
   });
   wireYourDataExtras();
   document.getElementById('signOutBtn').addEventListener('click', ()=>{

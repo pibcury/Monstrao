@@ -4265,6 +4265,13 @@ function namespaceLocalKeys(uid){
   WEIGHT_KEY = 'weight-log:' + uid;
   PROFILE_KEY = 'user-profile:' + uid;
   GOALS_KEY = 'user-goals:' + uid;
+  // Apple Health's read switch and the record of meals saved to Health are kept per device, not per
+  // account: when someone else signs in on this phone, they start off (connect again, write again)
+  try {
+    const was = localStorage.getItem('fera-device-uid');
+    if(was && was !== uid){ localStorage.removeItem('fera-native-health'); localStorage.removeItem('hk-written'); }
+    if(was !== uid) localStorage.setItem('fera-device-uid', uid);
+  } catch(e){}
 }
 let fbFns = null;
 try{ fbFns = firebase.app().functions('us-central1'); }catch(e){ /* functions SDK unavailable — app runs local-only */ }

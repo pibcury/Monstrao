@@ -3253,8 +3253,10 @@
   @keyframes vtOutL{to{transform:translateX(-100vw);}} @keyframes vtInL{from{transform:translateX(100vw);}}
   @keyframes vtOutR{to{transform:translateX(100vw);}} @keyframes vtInR{from{transform:translateX(-100vw);}}
   html.vt-swipe [data-view-card]{animation:none !important;}
-  #swipePeek{position:fixed;top:0;left:0;width:100vw;z-index:65;pointer-events:none;overflow:hidden;background:var(--bg);will-change:transform;}
-  #swipePeek img{display:block;width:100%;height:100%;}
+  #swipePeek{position:fixed;top:0;bottom:0;left:0;width:100vw;z-index:65;pointer-events:none;overflow:hidden;background:var(--bg);will-change:transform;backface-visibility:hidden;}
+  #swipePeek img{display:block;width:100%;}
+  /* while a page is pictured or put in place after a swipe, nothing on it animates */
+  html.pic-still .wrap, html.pic-still .wrap *, html.pic-still .tabbar, html.pic-still .tabbar *{transition:none !important;animation:none !important;}
   #swipePeek .sp-in{max-width:460px;margin:0 auto;padding:max(44px, calc(env(safe-area-inset-top) + 24px)) 18px 0;}
   #swipePeek .page-title{display:flex;align-items:center;gap:10px;height:44px;margin:0;font:700 28px 'Sora',sans-serif;letter-spacing:-0.02em;color:var(--ink);}
   html{scrollbar-gutter:stable;}
@@ -8757,7 +8759,8 @@ function daySummaryInsights(x){
 }
 // ---------- render all ----------
 function renderAll(){
-  if(window.__tabSnapSoon) window.__tabSnapSoon(1500);   // keep the picture of this page fresh for swiping
+  window.__snapRev = (window.__snapRev || 0) + 1;   // the pictures used for swiping are out of date now
+  if(window.__tabSnapSoon) window.__tabSnapSoon(1200);
   if(typeof renderAiState === 'function') try { renderAiState(); } catch(e){}
   if(typeof renderWeighNudge === 'function') try { renderWeighNudge(); } catch(e){}
   if(typeof renderPlanNudge === 'function') try { renderPlanNudge(); renderLearnPage(); } catch(e){}
@@ -11732,7 +11735,7 @@ async function init(){
   if(bmrLearnState()) learnBmr();       // re-check the learned resting burn with the latest days
   syncDerivedBurns();
   // estimated burn keeps growing through the day
-  setInterval(()=>{ if(!isEditingField()){ syncDerivedBurns(); renderRing(); renderBurnCard(); } }, 5 * 60000); // today's base grows through the day
+  setInterval(()=>{ if(!isEditingField()){ syncDerivedBurns(); renderRing(); renderBurnCard(); window.__snapRev = (window.__snapRev || 0) + 1; if(window.__tabSnapSoon) window.__tabSnapSoon(1200); } }, 5 * 60000); // today's base grows through the day
   document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && typeof calAutoStep === 'function') setTimeout(() => { try { calAutoStep(); } catch(e){} }, 900); if(!document.hidden && IS_NATIVE) nativeHealthSync(3).catch(()=>{}); if(!document.hidden){ syncDerivedBurns(); renderAll(); maybeShowDaySummary(); } });
   if(!userProfile.name && authDisplayName()){ userProfile.name = authDisplayName(); persistProfile(); }
   renderAll();
@@ -15077,6 +15080,7 @@ window.addEventListener('scroll', () => {
     const sign = userGoals && userGoals.weightGoal === 'lose' ? -1 : userGoals && userGoals.weightGoal === 'gain' ? 1 : 0;
     return { date: d, eaten: Math.round(eaten), burned: Math.round(burned), target: t ? Math.round(t.calorieTarget) : 0,
       protein: Math.round(protein), proteinGoal: t ? Math.round(t.proteinTarget || 0) : 0,
+      burnTarget: t ? Math.round(t.burnTarget || 0) : 0, netGoal: t ? Math.round((t.calorieTarget || 0) - (t.burnTarget || 0)) : 0, hasGoal: !!t,
       balance: Math.round(eaten - burned), planBalance: t ? sign * Math.round(t.dailyDelta || 0) : 0,
       hide: !!(userProfile && userProfile.widgetHide), updatedAt: Date.now() };
   }
@@ -15183,7 +15187,7 @@ window.addEventListener('scroll', () => {
     if(!opts.keepScroll) window.scrollTo(0, 0);
     if(changed && !opts.fromHistory){ try { history.pushState({ view: v }, '', v === 'home' ? location.pathname + location.search : '#' + v); } catch(e){} }
     compact();
-    if(window.__tabSnapSoon) window.__tabSnapSoon(700);
+    if(!opts.quiet && window.__tabSnapSoon) window.__tabSnapSoon(900);
   }
   window.setView = setView;
   window.currentView = () => current;
@@ -15209,22 +15213,70 @@ window.addEventListener('scroll', () => {
     const reduced = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const W = () => window.innerWidth;
     // ---- pictures of each page ----
+    // In the iPhone app each page keeps a picture of how it looks right now, decoded and ready. When the app has
+    // been still for a moment, any picture that's out of date (another day picked, something logged) is taken
+    // again: a still image of the screen is laid over the app natively, the page and its two neighbours are
+    // shown and pictured underneath, and the still image lifts. It takes a fraction of a second and nothing on
+    // screen changes; a touch during it stops it straight away.
     const snaps = {};
-    let snapTimer = null;
-    const snapper = () => { const P = typeof nativeHealth === 'function' && nativeHealth(); return P && typeof P.snapshotView === 'function' ? P : null; };
+    let refreshTimer = null, refreshing = false, abortRefresh = false, lastTouch = 0, lastScroll = 0, lastRefresh = 0;
+    window.__snapRev = window.__snapRev || 0;
+    const snapper = () => { const P = typeof nativeHealth === 'function' && nativeHealth(); return P && typeof P.snapshotView === 'function' && typeof P.coverScreen === 'function' ? P : null; };
+    const snapKey = () => `${typeof selectedDate !== 'undefined' ? selectedDate : ''}|${window.__snapRev}|${window.innerWidth}x${window.innerHeight}`;
+    const fresh = (v) => !!(snaps[v] && snaps[v].key === snapKey());
+    const frames = (n) => new Promise((r) => { const f = (k) => k ? requestAnimationFrame(() => f(k - 1)) : r(); f(n || 2); });
     const barTop = () => { const t = document.querySelector('.tabbar'); const r = t && t.getBoundingClientRect(); return r && r.height ? Math.max(100, Math.floor(r.top) - 6) : window.innerHeight; };
-    async function takeSnap(){
-      const P = snapper();
-      if(!P || lock || swapping || document.hidden || window.scrollY > 4 || somethingOpen()) return;
-      const v = current, h = barTop();
-      try {
-        const r = await P.snapshotView({ height: h });
-        if(r && r.url && v === current && window.scrollY <= 4 && !lock && !swapping) snaps[v] = { url: r.url, h };
-      } catch(e){}
+    async function keep(v, url, h, key){
+      const img = new Image(); img.alt = ''; img.decoding = 'async'; img.src = url;
+      try { await img.decode(); } catch(e){ return; }
+      snaps[v] = { img, h, key };
     }
-    function snapSoon(ms){ if(!snapper()) return; clearTimeout(snapTimer); snapTimer = setTimeout(takeSnap, ms || 700); }
-    window.__tabSnapSoon = snapSoon;
+    const stillEnough = () => !lock && !swapping && !document.hidden && !somethingOpen() && !document.getElementById('tipPop') && !document.querySelector('.tabbar:active')
+      && Date.now() - lastTouch > 900 && Date.now() - lastScroll > 500;
+    async function refreshPictures(){
+      const P = snapper();
+      if(!P || refreshing) return;
+      if(!stillEnough()){ scheduleRefresh(700); return; }
+      const i = VIEWS.indexOf(current);
+      const want = [current, VIEWS[i - 1], VIEWS[i + 1]].filter((v) => v && !fresh(v));
+      if(!want.length) return;
+      refreshing = true; abortRefresh = false; lastRefresh = Date.now();
+      const back = current, y = window.scrollY, key = snapKey(), root = document.documentElement;
+      const chartAnim = window.Chart && Chart.defaults ? Chart.defaults.animation : undefined;
+      let covered = false;
+      try {
+        await P.coverScreen(); covered = true;
+        root.classList.add('pic-still');
+        if(window.Chart && Chart.defaults) Chart.defaults.animation = false;
+        for(const v of want){
+          if(abortRefresh) break;
+          if(v !== current) setView(v, { fromHistory: true, quiet: true }); else window.scrollTo(0, 0);
+          await frames(2);
+          if(abortRefresh) break;
+          const h = barTop();
+          const r = await P.snapshotView({ height: h }).catch(() => null);
+          if(r && r.url && !abortRefresh) await keep(v, r.url, h, key);
+        }
+      } catch(e){}
+      finally {
+        if(current !== back) setView(back, { fromHistory: true, quiet: true, keepScroll: true });
+        window.scrollTo(0, y);
+        await frames(2);
+        if(window.Chart && Chart.defaults && chartAnim !== undefined) Chart.defaults.animation = chartAnim;
+        root.classList.remove('pic-still');
+        if(covered) await P.uncoverScreen().catch(() => {});
+        refreshing = false;
+        if(abortRefresh) scheduleRefresh(1500);
+      }
+    }
+    function scheduleRefresh(ms){ if(!snapper()) return; clearTimeout(refreshTimer); refreshTimer = setTimeout(refreshPictures, Math.max(ms || 900, 1200 - (Date.now() - lastRefresh))); }
+    window.__tabSnapSoon = (ms) => { if(!refreshing) scheduleRefresh(ms); };
     window.__tabSnaps = snaps;
+    window.__refreshPictures = refreshPictures;
+    { const P = snapper(); if(P && P.addListener) try { P.addListener('coverTouched', () => { abortRefresh = true; }); } catch(e){} }
+    document.addEventListener('touchstart', () => { lastTouch = Date.now(); if(refreshing) abortRefresh = true; }, { passive: true, capture: true });
+    document.addEventListener('touchend', () => { lastTouch = Date.now(); }, { passive: true, capture: true });
+    window.addEventListener('scroll', () => { lastScroll = Date.now(); }, { passive: true });
     // ---- the incoming page ----
     const peek = document.createElement('div');
     peek.id = 'swipePeek'; peek.setAttribute('aria-hidden', 'true'); peek.hidden = true;
@@ -15235,34 +15287,39 @@ window.addEventListener('scroll', () => {
       peekFor = v;
       const sn = snaps[v];
       peek.style.transition = 'none'; peek.style.opacity = '1';
-      if(sn){ peek.className = 'sp-img'; peek.style.height = sn.h + 'px'; peek.innerHTML = `<img src="${sn.url}" alt="">`; }
+      peek.innerHTML = '';
+      if(sn){ peek.className = 'sp-img'; sn.img.style.height = sn.h + 'px'; peek.appendChild(sn.img); }
       else {
         const t = TITLES[v] || ['', ''];
-        peek.className = 'sp-plain'; peek.style.height = barTop() + 'px';
+        peek.className = 'sp-plain';
         peek.innerHTML = t[1] ? `<div class="sp-in"><div class="page-title">${LI(t[0], 'pt-ico')}<span>${t[1]}</span></div></div>` : '';
       }
       peek.hidden = false;
     }
-    function hidePeek(){ peek.hidden = true; peek.innerHTML = ''; peek.style.transform = ''; peek.style.transition = ''; peek.style.opacity = ''; peekFor = null; }
+    function hidePeek(){ peek.hidden = true; peek.innerHTML = ''; peek.style.transform = ''; peek.style.transition = ''; peek.style.opacity = ''; peekFor = null; page.style.willChange = ''; }
     const place = (x) => {
       const i = VIEWS.indexOf(current), j = i + (x < 0 ? 1 : -1);
       edge = j < 0 || j >= VIEWS.length;
-      page.style.transform = `translateX(${(edge ? x * 0.25 : x).toFixed(1)}px)`;
-      if(edge || x === 0){ if(!peek.hidden) hidePeek(); return; }
+      page.style.transform = `translate3d(${(edge ? x * 0.25 : x).toFixed(1)}px,0,0)`;
+      if(edge || x === 0){ if(!peek.hidden) hidePeek(); page.style.willChange = 'transform'; return; }
       showPeek(VIEWS[j]);
-      peek.style.transform = `translateX(${(x + (x < 0 ? W() : -W())).toFixed(1)}px)`;
+      peek.style.transform = `translate3d(${(x + (x < 0 ? W() : -W())).toFixed(1)}px,0,0)`;
     };
-    const EASE = 'transform .26s cubic-bezier(.2,.8,.2,1)';
+    // springs: a let-go finishes in 180-340ms depending on how far is left and how fast the finger was going
+    const CURVE = 'cubic-bezier(.22,.75,.25,1)';
     const springBack = () => {
-      page.style.transition = EASE; page.style.transform = '';
-      if(!peek.hidden){ peek.style.transition = EASE; peek.style.transform = `translateX(${dx < 0 ? W() : -W()}px)`; }
-      setTimeout(() => { page.style.transition = ''; if(!lock) hidePeek(); }, 280);
+      const t = 240;
+      page.style.transition = `transform ${t}ms ${CURVE}`; page.style.transform = 'translate3d(0,0,0)';
+      if(!peek.hidden){ peek.style.transition = `transform ${t}ms ${CURVE}`; peek.style.transform = `translate3d(${dx < 0 ? W() : -W()}px,0,0)`; }
+      setTimeout(() => { page.style.transition = ''; page.style.transform = ''; if(!lock) hidePeek(); scheduleRefresh(900); }, t + 20);
     };
     document.addEventListener('touchstart', (e) => {
       track = false; lock = null; dx = 0;
-      if(swapping || e.touches.length !== 1 || !document.body.classList.contains('tabs') || blocked(e.target) || somethingOpen()) return;
+      if(swapping || refreshing || e.touches.length !== 1 || !document.body.classList.contains('tabs') || blocked(e.target) || somethingOpen()) return;
       const t = e.touches[0]; sx = t.clientX; sy = t.clientY; st = Date.now(); track = true;
+      lastX = sx; lastT = performance.now(); vx = 0;
     }, { passive: true });
+    let lastX = 0, lastT = 0, vx = 0;
     document.addEventListener('touchmove', (e) => {
       if(!track) return;
       if(e.touches.length !== 1){ track = false; if(lock === 'x') springBack(); lock = null; return; }
@@ -15270,11 +15327,13 @@ window.addEventListener('scroll', () => {
       if((cv && cv.style.touchAction === 'none') || (typeof wkHold !== 'undefined' && wkHold && wkHold.active)){ track = false; if(lock === 'x') springBack(); lock = null; return; }   // a chart is reading days
       const t = e.touches[0], mx = t.clientX - sx, my = t.clientY - sy;
       if(lock == null){
-        if(Math.abs(mx) > 10 && Math.abs(mx) > Math.abs(my) * 1.3){ lock = 'x'; clearTimeout(snapTimer); page.style.transition = 'none'; }
+        if(Math.abs(mx) > 10 && Math.abs(mx) > Math.abs(my) * 1.3){ lock = 'x'; clearTimeout(refreshTimer); page.style.transition = 'none'; page.style.willChange = 'transform'; }
         else if(Math.abs(my) > 10){ track = false; return; }
         else return;
       }
       if(e.cancelable) e.preventDefault();   // a sideways drag: the page doesn't scroll up or down meanwhile
+      const now = performance.now();
+      if(now - lastT > 0){ vx = 0.7 * ((t.clientX - lastX) / (now - lastT)) + 0.3 * vx; lastX = t.clientX; lastT = now; }
       dx = mx;
       place(dx);
     }, { passive: false });
@@ -15282,35 +15341,49 @@ window.addEventListener('scroll', () => {
       if(!track) return; track = false;
       if(lock !== 'x'){ lock = null; return; }
       lock = null;
-      const ms = Math.max(1, Date.now() - st), v = Math.abs(dx) / ms;
       const i = VIEWS.indexOf(current), j = i + (dx < 0 ? 1 : -1);
-      const go = !edge && e.type === 'touchend' && (Math.abs(dx) > W() * 0.33 || (Math.abs(dx) > 50 && v > 0.35))
+      const flick = Math.abs(vx) > 0.45 && Math.sign(vx) === Math.sign(dx);   // px per ms, in the direction of the drag
+      const go = !edge && e.type === 'touchend' && (Math.abs(dx) > W() * 0.33 || (Math.abs(dx) > 40 && flick))
         && !(window.getSelection && String(window.getSelection()).length);
       if(!go){ springBack(); return; }
-      haptic(); slideTo(VIEWS[j], dx < 0 ? 1 : -1);
+      haptic(); slideTo(VIEWS[j], dx < 0 ? 1 : -1, Math.abs(vx));
     };
     document.addEventListener('touchend', end, { passive: true });
     document.addEventListener('touchcancel', end, { passive: true });
-    // finish the slide: both pages go the rest of the way, then the real page replaces the picture
-    function slideTo(v, dir){
+    // finish the slide: both pages go the rest of the way, then the real page is put in under the picture.
+    // Nothing animates while it goes in, so it lands exactly as pictured and the picture simply goes.
+    function slideTo(v, dir, speed){
       const root = document.documentElement;
       if(reduced()){ page.style.transform = ''; hidePeek(); setView(v); return; }
       swapping = true;
+      clearTimeout(refreshTimer);
       showPeek(v);
-      if(!peek.style.transform) peek.style.transform = `translateX(${dir > 0 ? W() : -W()}px)`;
+      if(!peek.style.transform) peek.style.transform = `translate3d(${dir > 0 ? W() : -W()}px,0,0)`;
       void peek.offsetWidth;
-      page.style.transition = EASE; peek.style.transition = EASE;
-      page.style.transform = `translateX(${dir > 0 ? -W() : W()}px)`; peek.style.transform = 'translateX(0px)';
-      const hadPicture = peek.className === 'sp-img';
-      setTimeout(() => {
-        root.classList.add('vt-swipe');   // no fade-in on the cards: the page is already in place
-        page.style.transition = 'none'; page.style.transform = '';
-        setView(v);
-        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
-          peek.style.transition = 'opacity .14s ease'; peek.style.opacity = '0';
-          setTimeout(() => { hidePeek(); root.classList.remove('vt-swipe'); page.style.transition = ''; swapping = false; }, 150);
-        }, hadPicture ? 40 : 0)));
-      }, 270);
+      const left = W() - Math.abs(dx);
+      const t = Math.round(Math.min(340, Math.max(180, speed > 0.2 ? left / speed * 1.6 : 300)));
+      page.style.willChange = 'transform';
+      page.style.transition = `transform ${t}ms ${CURVE}`; peek.style.transition = `transform ${t}ms ${CURVE}`;
+      page.style.transform = `translate3d(${dir > 0 ? -W() : W()}px,0,0)`; peek.style.transform = 'translate3d(0,0,0)';
+      const exact = peek.className === 'sp-img' && fresh(v);
+      setTimeout(async () => {
+        const chartAnim = window.Chart && Chart.defaults ? Chart.defaults.animation : undefined;
+        root.classList.add('vt-swipe', 'pic-still');
+        if(window.Chart && Chart.defaults) Chart.defaults.animation = false;
+        page.style.transition = 'none'; page.style.transform = ''; page.style.willChange = '';
+        setView(v, { quiet: true });
+        await frames(2);
+        const done = () => {
+          hidePeek();
+          if(window.Chart && Chart.defaults && chartAnim !== undefined) Chart.defaults.animation = chartAnim;
+          root.classList.remove('vt-swipe', 'pic-still');
+          page.style.transition = ''; swapping = false;
+          scheduleRefresh(900);
+        };
+        if(exact){ done(); return; }
+        peek.style.transition = 'opacity .16s ease'; peek.style.opacity = '0';
+        setTimeout(done, 170);
+      }, t + 10);
     }
     window.__slideTo = slideTo;
     window.__tabSwipe = { blocked, somethingOpen };

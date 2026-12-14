@@ -38,6 +38,7 @@
   }
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0;}
+  html{overscroll-behavior-y:auto;}   /* the page bounces at the top and bottom (iPhone) */
   html{background:var(--bg);}
   body{
     background:transparent;
@@ -157,17 +158,18 @@
   @keyframes gradientShift{ 0%{background-position:0% 50%;} 100%{background-position:100% 50%;} }
 
   @keyframes cardIn{ from{opacity:0; transform:translateY(14px) scale(0.985);} to{opacity:1; transform:none;} }
-  .wrap > *{ animation:cardIn 0.55s cubic-bezier(.22,1,.36,1) both; }
-  .wrap > *:nth-child(1){animation-delay:0s;}
-  .wrap > *:nth-child(2){animation-delay:0.04s;}
-  .wrap > *:nth-child(3){animation-delay:0.08s;}
-  .wrap > *:nth-child(4){animation-delay:0.12s;}
-  .wrap > *:nth-child(5){animation-delay:0.16s;}
-  .wrap > *:nth-child(6){animation-delay:0.20s;}
-  .wrap > *:nth-child(7){animation-delay:0.24s;}
-  .wrap > *:nth-child(8){animation-delay:0.28s;}
-  .wrap > *:nth-child(9){animation-delay:0.32s;}
-  .wrap > *:nth-child(10){animation-delay:0.36s;}
+  /* the page's blocks rise in once, as the app opens; never again when a page is switched or handed over */
+  body.intro .wrap:not(.slot-page) > *{ animation:cardIn 0.55s cubic-bezier(.22,1,.36,1) both; }
+  body.intro .wrap > *:nth-child(1){animation-delay:0s;}
+  body.intro .wrap > *:nth-child(2){animation-delay:0.04s;}
+  body.intro .wrap > *:nth-child(3){animation-delay:0.08s;}
+  body.intro .wrap > *:nth-child(4){animation-delay:0.12s;}
+  body.intro .wrap > *:nth-child(5){animation-delay:0.16s;}
+  body.intro .wrap > *:nth-child(6){animation-delay:0.20s;}
+  body.intro .wrap > *:nth-child(7){animation-delay:0.24s;}
+  body.intro .wrap > *:nth-child(8){animation-delay:0.28s;}
+  body.intro .wrap > *:nth-child(9){animation-delay:0.32s;}
+  body.intro .wrap > *:nth-child(10){animation-delay:0.36s;}
   @media (prefers-reduced-motion: reduce){
     *, *::before, *::after{
       animation-duration:0.001ms !important;
@@ -956,6 +958,27 @@
     padding:calc(env(safe-area-inset-top, 0px) + 56px) 20px calc(env(safe-area-inset-bottom, 0px) + 32px);
   }
   .auth-inner{width:100%;max-width:400px;}
+  /* Dec 14: the opening screen. The arm draws itself on the blue tile, then flexes while Fera signs you in. */
+  .boot-splash{display:none;}
+  .auth-screen.splash{align-items:center;background:radial-gradient(circle at 50% 38%, rgba(76,141,255,0.16), transparent 55%), var(--bg);transition:opacity .28s ease;}
+  .auth-screen.splash .auth-inner{display:none;}
+  .auth-screen.splash .boot-splash{display:flex;flex-direction:column;align-items:center;margin-top:-6vh;}
+  .auth-screen.splash.bs-out{opacity:0;pointer-events:none;}
+  .bs-tile{width:108px;height:108px;border-radius:31px;display:flex;align-items:center;justify-content:center;background:var(--accent-strong);
+    box-shadow:0 14px 34px -12px rgba(59,123,245,0.75), inset 0 1px 0 rgba(255,255,255,0.18);animation:bsGlow 1.7s ease-in-out 1.15s infinite;}
+  .bs-arm{width:100%;height:100%;display:block;transform-origin:46% 70%;animation:bsFlex 1.7s cubic-bezier(.45,0,.3,1) 1.15s infinite;}
+  .bs-arm path{stroke-dasharray:1 1;stroke-dashoffset:1;animation:bsDraw 1s cubic-bezier(.55,.1,.3,1) .1s forwards;}
+  .bs-word{margin-top:20px;font:700 30px/1 'Sora',sans-serif;letter-spacing:-0.03em;color:var(--ink);opacity:0;transform:translateY(6px);animation:bsWord .6s ease .75s forwards;}
+  .bs-dots{display:flex;gap:7px;margin-top:22px;opacity:0;animation:bsWord .4s ease 1.05s forwards;}
+  .bs-dots i{width:6px;height:6px;border-radius:50%;background:var(--accent);opacity:.25;animation:bsDot 1.2s ease-in-out infinite;}
+  .bs-dots i:nth-child(2){animation-delay:.18s;} .bs-dots i:nth-child(3){animation-delay:.36s;}
+  @keyframes bsDraw{to{stroke-dashoffset:0;}}
+  @keyframes bsFlex{0%,100%{transform:none;} 42%{transform:scale(1.09) rotate(-4deg);} 60%{transform:scale(1.07) rotate(-3deg);}}
+  @keyframes bsGlow{0%,100%{box-shadow:0 14px 34px -12px rgba(59,123,245,0.75), 0 0 0 0 rgba(76,141,255,0), inset 0 1px 0 rgba(255,255,255,0.18);}
+    42%{box-shadow:0 18px 48px -10px rgba(76,141,255,0.95), 0 0 0 12px rgba(76,141,255,0.10), inset 0 1px 0 rgba(255,255,255,0.22);}}
+  @keyframes bsWord{to{opacity:1;transform:none;}}
+  @keyframes bsDot{0%,100%{opacity:.25;transform:none;} 40%{opacity:1;transform:translateY(-3px);}}
+  @media (prefers-reduced-motion: reduce){ .bs-arm, .bs-tile, .bs-dots i{animation:none;} .bs-arm path{animation:none;stroke-dashoffset:0;} .bs-word, .bs-dots{animation:none;opacity:1;transform:none;} }
   .auth-brand{display:flex;align-items:center;gap:12px;}
   .auth-brand .brand-tile{width:46px;height:46px;border-radius:14px;}
   .auth-brand .tile-emoji{font-size:27px;}
@@ -1250,6 +1273,10 @@
   .ah-hero-t{flex:1;min-width:0;}
   .ah-empty p{margin:0;font-size:13.5px;color:var(--muted);}
   .ah-where{font-size:12.5px;color:var(--muted);margin:4px 2px 0;}
+  .bc-wo-x{display:inline-block;align-self:flex-start;width:auto;margin-top:6px;padding:3px 10px;border-radius:999px;border:1px solid var(--rule);background:rgba(244,245,250,.04);color:var(--muted);font:600 11.5px 'Inter',sans-serif;cursor:pointer;}
+  .bc-wo-x.on{color:var(--accent);border-color:rgba(76,141,255,.4);background:rgba(76,141,255,.08);}
+  .bc-wo.off .bc-wo-t b, .bc-wo.off .bc-wo-k{color:var(--muted);text-decoration:line-through;text-decoration-color:rgba(139,144,160,.6);}
+  .bc-wo.off .bc-wo-e{opacity:.5;}
   .ah-wo{font-size:11.5px;color:var(--muted);padding:0 2px 8px;margin-top:-4px;line-height:1.4;}
   .ah-wo i{font-style:normal;margin:0 6px;opacity:.6;}
   .ah-where .bc-link{font-size:inherit;}
@@ -1844,21 +1871,21 @@
   body.tabs .ai-fab .ai-fab-lbl{max-width:0;opacity:0;padding-left:0;}
   body.tabs .wrap{padding-bottom:96px;}
   /* Today: the dashboard, no cards. A section: its card alone, open, under the date */
-  body[data-view="home"] [data-view-card]{display:none !important;}
-  body.tabs:not([data-view="home"]) [data-view-card]{display:none;}
-  body.tabs[data-view="food"] [data-view-card="food"],body.tabs[data-view="burn"] [data-view-card="burn"],
-  body.tabs[data-view="weight"] [data-view-card="weight"],body.tabs[data-view="trends"] [data-view-card="trends"]{display:block;animation:viewIn .28s ease both;}
+  .pv[data-pv="home"] [data-view-card]{display:none !important;}
+  body.tabs .pv:not([data-pv="home"]) [data-view-card]{display:none;}
+  body.tabs .pv[data-pv="food"] [data-view-card="food"],body.tabs .pv[data-pv="burn"] [data-view-card="burn"],
+  body.tabs .pv[data-pv="weight"] [data-view-card="weight"],body.tabs .pv[data-pv="trends"] [data-view-card="trends"]{display:block;}
   @keyframes viewIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
-  body.tabs:not([data-view="home"]) #headerStats,body.tabs:not([data-view="home"]) #myGoals,body.tabs:not([data-view="home"]) .wnudge,
-  body.tabs:not([data-view="home"]) #ringSection .metrics,body.tabs:not([data-view="home"]) #ringNet,body.tabs:not([data-view="home"]) #ringLearn,body.tabs:not([data-view="home"]) #firstWeek,body.tabs:not([data-view="home"]) #goalCtaBtn,
-  body.tabs:not([data-view="home"]) #dq,body.tabs:not([data-view="home"]) #dayAsk,body.tabs:not([data-view="home"]) #balances{display:none !important;}
-  body[data-view="trends"] #ringSection{display:none !important;}
-  body[data-view="trends"] #globalDateSelector,body[data-view="trends"] #dateTodayBtn{display:none !important;}   /* Trends steps by week, month or year */
-  body.tabs:not([data-view="home"]) .date-today-btn{margin:4px auto 0;}
-  body.tabs:not([data-view="home"]) #ringSection .today-card{background:none;border:0;box-shadow:none;padding:0;margin:0 0 4px;}
-  body.tabs:not([data-view="home"]) .app-header-inner > .date-selector{margin-bottom:2px;}
-  body.tabs:not([data-view="home"]) [data-view-card] .burn-summary-row{pointer-events:none;}
-  body.tabs:not([data-view="home"]) [data-view-card] .burn-chevron{display:none;}
+  body.tabs .pv:not([data-pv="home"]) #headerStats,body.tabs .pv:not([data-pv="home"]) #myGoals,body.tabs .pv:not([data-pv="home"]) .wnudge,
+  body.tabs .pv:not([data-pv="home"]) #ringSection .metrics,body.tabs .pv:not([data-pv="home"]) #ringNet,body.tabs .pv:not([data-pv="home"]) #ringLearn,body.tabs .pv:not([data-pv="home"]) #firstWeek,body.tabs .pv:not([data-pv="home"]) #goalCtaBtn,
+  body.tabs .pv:not([data-pv="home"]) #dq,body.tabs .pv:not([data-pv="home"]) #dayAsk,body.tabs .pv:not([data-pv="home"]) #balances{display:none !important;}
+  .pv[data-pv="trends"] #ringSection{display:none !important;}
+  .pv[data-pv="trends"] #globalDateSelector,.pv[data-pv="trends"] #dateTodayBtn{display:none !important;}   /* Trends steps by week, month or year */
+  body.tabs .pv:not([data-pv="home"]) .date-today-btn{margin:4px auto 0;}
+  body.tabs .pv:not([data-pv="home"]) #ringSection .today-card{background:none;border:0;box-shadow:none;padding:0;margin:0 0 4px;}
+  body.tabs .pv:not([data-pv="home"]) .app-header-inner > .date-selector{margin-bottom:2px;}
+  body.tabs .pv:not([data-pv="home"]) [data-view-card] .burn-summary-row{pointer-events:none;}
+  body.tabs .pv:not([data-pv="home"]) [data-view-card] .burn-chevron{display:none;}
   /* ---- Fera AI: floating button, chat page ---- */
   .ai-fab{position:fixed;z-index:70;right:max(16px, calc((100vw - 460px) / 2 + 2px));bottom:calc(env(safe-area-inset-bottom, 0px) + 16px);
     display:flex;align-items:center;gap:0;height:52px;padding:0 15px;border-radius:26px;border:1px solid rgba(255,255,255,0.16);
@@ -2037,6 +2064,13 @@
   .fl-total i, .fi-nums i{font-style:normal;opacity:.45;}
   .fl-total-lbl{font-size:11px;text-transform:uppercase;letter-spacing:.05em;}
   .fl-tg{display:grid;column-gap:6px;margin-top:2px;}
+  .fl-total.fl-rings{display:grid;gap:6px;padding:6px 0 14px;}
+  .fl-ring{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;}
+  .fl-ring svg{width:100%;max-width:64px;aspect-ratio:1;display:block;}
+  .fl-ring > b{position:absolute;top:0;left:0;right:0;height:min(64px, 100%);aspect-ratio:auto;display:flex;align-items:center;justify-content:center;font:700 14px 'Sora',sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-0.02em;pointer-events:none;}
+  .fl-ring small{margin-top:5px;display:flex;flex-direction:column;align-items:center;font-size:10.5px;font-weight:600;color:var(--muted);text-align:center;line-height:1.3;white-space:nowrap;}
+  .fl-ring small .fl-n{color:#C9CCD4;}
+  .fl-ring .fl-over{color:#FF8A9C;}
   .fl-tg > div{min-width:0;display:flex;flex-direction:column;gap:1px;}
   .fl-tv{display:flex;align-items:baseline;gap:2px;white-space:nowrap;} .fl-tv b{font-size:15px !important;}
   .fl-tv em{font-style:normal;font-size:11px;font-weight:600;color:rgba(244,245,250,.38);font-variant-numeric:tabular-nums;}
@@ -2963,20 +2997,20 @@
   body .app-menu-dropdown{top:46px;}
   body .app-header .eyebrow{padding-right:52px;}
   /* Today: a small logo row, then the greeting as the page title */
-  body[data-view="home"] .app-header-inner{display:grid;grid-template-columns:auto minmax(0, 1fr);column-gap:12px;}
-  body[data-view="home"] .app-header-inner > *{grid-column:1 / -1;}
-  body[data-view="home"] .app-header-inner > h1.brand{grid-column:1;grid-row:1;}
+  .pv[data-pv="home"] .app-header-inner{display:grid;grid-template-columns:auto minmax(0, 1fr);column-gap:12px;}
+  .pv[data-pv="home"] .app-header-inner > *{grid-column:1 / -1;}
+  .pv[data-pv="home"] .app-header-inner > h1.brand{grid-column:1;grid-row:1;}
   body h1.brand{margin:0 0 12px;height:44px;gap:0;align-items:center;}
   body h1.brand .brand-tile{width:34px;height:34px;border-radius:10px;box-shadow:none;}
   body h1.brand .tile-emoji{font-size:20px;}
   body h1.brand .title-word{display:none;}
-  body[data-view="home"] .app-header-inner > #greetingLine{grid-column:2;grid-row:1;}
+  .pv[data-pv="home"] .app-header-inner > #greetingLine{grid-column:2;grid-row:1;}
   body #greetingLine{align-self:center;font:700 22px 'Sora',sans-serif;color:var(--ink);letter-spacing:-0.02em;margin:0 0 12px;padding-right:52px;min-width:0;line-height:44px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   /* other tabs: just the tab's name, large, where the logo was */
-  body:not([data-view="home"]) h1.brand, body:not([data-view="home"]) #greetingLine{display:none;}
-  body:not([data-view="home"]) .page-title{display:flex;align-items:center;gap:10px;height:44px;margin:0 0 12px;padding-right:52px;font:700 28px 'Sora',sans-serif;letter-spacing:-0.02em;color:var(--ink);}
+  .pv:not([data-pv="home"]) h1.brand, .pv:not([data-pv="home"]) #greetingLine{display:none;}
+  .pv:not([data-pv="home"]) .page-title{display:flex;align-items:center;gap:10px;height:44px;margin:0 0 12px;padding-right:52px;font:700 28px 'Sora',sans-serif;letter-spacing:-0.02em;color:var(--ink);}
   .page-title .pt-ico{width:26px;height:26px;color:var(--accent);stroke-width:2;}
-  body.tabs:not([data-view="home"]) [data-view-card] > .burn-summary-row{display:none;}
+  body.tabs .pv:not([data-pv="home"]) [data-view-card] > .burn-summary-row{display:none;}
   /* one card level: what sits inside a card is separated by space and hairlines, not more boxes */
   body #trendRingSection .today-card{background:none;border:0;padding:4px 0 0;border-radius:0;}
   body .wk, body .wp{background:none;border:0;border-radius:0;padding:14px 0 6px;border-top:1px solid var(--rule);}
@@ -3060,14 +3094,14 @@
 
 
   /* ===== Insights (prototype) ===== */
-  body.tabs[data-view="insights"] [data-view-card="insights"]{display:block;animation:viewIn .28s ease both;}
-  body[data-view="insights"] #ringSection, body[data-view="insights"] #globalDateSelector, body[data-view="insights"] #dateTodayBtn{display:none !important;}
+  body.tabs .pv[data-pv="insights"] [data-view-card="insights"]{display:block;}
+  .pv[data-pv="insights"] #ringSection, .pv[data-pv="insights"] #globalDateSelector, .pv[data-pv="insights"] #dateTodayBtn{display:none !important;}
   body.ins-tab .tabbar button{width:min(56px, calc((min(100vw, 460px) - 32px - 52px - 8px - 18px) / 6));}
   body.ins-tab .tabbar button span{font-size:11px;letter-spacing:-0.01em;}
   body.ins-tab .tabbar button .li{width:21px;height:21px;}
   /* Today: a row of insight headlines */
   .ins-teaser{margin:18px 0 4px;}
-  body.tabs:not([data-view="home"]) .ins-teaser{display:none !important;}
+  body.tabs .pv:not([data-pv="home"]) .ins-teaser{display:none !important;}
   .ins-th{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
   .ins-th > span{display:inline-flex;align-items:center;gap:7px;font:800 11px Inter,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);}
   .ins-th > span .li{width:15px;height:15px;color:#C4B5FD;}
@@ -3155,6 +3189,28 @@
   .ins-win button::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%);}
   .ins-win button.on{border-color:rgba(76,141,255,.5);background:rgba(76,141,255,.12);color:var(--ink);}
   .ins-goal{display:flex;flex-wrap:wrap;gap:6px;}
+  .ins-wsub{margin:-4px 0 14px;font-size:12.5px;color:var(--muted);}
+  .ins-wcal{margin-bottom:16px;}
+  .ins-wcal-h, .ins-wcal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;}
+  .ins-wcal-h span{text-align:center;font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.04em;margin-bottom:5px;}
+  .ins-wcal-g i{font-style:normal;aspect-ratio:1.55;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:600;color:rgba(244,245,250,.32);background:rgba(244,245,250,.04);font-variant-numeric:tabular-nums;}
+  .ins-wcal-g i.pad{background:none;color:rgba(244,245,250,.14);}
+  .ins-wcal i.l1{background:rgba(76,141,255,.22);color:#C9DBFF;} .ins-wcal i.l2{background:rgba(76,141,255,.42);color:#E3ECFF;}
+  .ins-wcal i.l3{background:rgba(76,141,255,.66);color:#fff;} .ins-wcal i.l4{background:#4C8DFF;color:#fff;}
+  .ins-wcal-k{display:flex;align-items:center;justify-content:flex-end;gap:4px;margin-top:8px;font-size:10.5px;color:var(--muted);}
+  .ins-wcal-k i{width:11px;height:11px;border-radius:3px;} .ins-wcal-k span:first-child{margin-right:2px;} .ins-wcal-k span:last-child{margin-left:2px;}
+  .ins-wts{display:flex;flex-direction:column;gap:12px;margin-bottom:18px;}
+  .ins-wt{display:flex;align-items:center;gap:11px;}
+  .ins-wti{flex:0 0 34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:rgba(76,141,255,.12);color:#8DB6FF;}
+  .ins-wti .li{width:18px;height:18px;}
+  .ins-wtm{flex:1;min-width:0;}
+  .ins-wtn{display:flex;justify-content:space-between;gap:8px;font-size:13px;} .ins-wtn b{font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .ins-wtn span{flex:none;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;}
+  .ins-wtb{margin-top:6px;height:5px;border-radius:3px;background:rgba(244,245,250,.06);overflow:hidden;} .ins-wtb i{display:block;height:100%;border-radius:3px;background:#4C8DFF;}
+  .ins-wt em{flex:0 0 44px;text-align:right;font:700 14px 'Sora',sans-serif;font-style:normal;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.1;}
+  .ins-wt em small{display:block;font:600 9.5px Inter,sans-serif;color:var(--muted);}
+  .ins-wst b .ins-wsm{display:inline;font-size:16px;color:inherit;font-weight:inherit;margin:0;}
+  .ins-wst b i{font-style:normal;font-size:12px;color:var(--muted);font-weight:600;}
   .ins-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;} .ins-tiles.four{grid-template-columns:repeat(2,1fr);row-gap:14px;}
   .ins-tiles > div, .ins-vs > div, .ins-pace > div{min-width:0;}
   .ins-tiles span, .ins-vs span, .ins-pace span, .ins-sv span{display:block;font-size:11.5px;font-weight:600;color:var(--muted);}
@@ -3253,18 +3309,25 @@
   @keyframes vtOutL{to{transform:translateX(-100vw);}} @keyframes vtInL{from{transform:translateX(100vw);}}
   @keyframes vtOutR{to{transform:translateX(100vw);}} @keyframes vtInR{from{transform:translateX(-100vw);}}
   html.vt-swipe [data-view-card]{animation:none !important;}
-  #swipePeek{position:fixed;top:0;bottom:0;left:0;width:100vw;z-index:65;pointer-events:none;overflow:hidden;background:var(--bg);will-change:transform;backface-visibility:hidden;}
-  #swipePeek img{display:block;width:100%;}
-  /* while a page is pictured or put in place after a swipe, nothing on it animates */
-  html.pic-still .wrap, html.pic-still .wrap *, html.pic-still .tabbar, html.pic-still .tabbar *{transition:none !important;animation:none !important;}
-  #swipePeek .sp-in{max-width:460px;margin:0 auto;padding:max(44px, calc(env(safe-area-inset-top) + 24px)) 18px 0;}
-  #swipePeek .page-title{display:flex;align-items:center;gap:10px;height:44px;margin:0;font:700 28px 'Sora',sans-serif;letter-spacing:-0.02em;color:var(--ink);}
+  /* the pages either side of the current one, waiting off screen while you swipe (same padding as the body) */
+  .swipe-slot{position:fixed;top:0;left:0;width:100vw;height:100vh;height:100lvh;z-index:65;pointer-events:none;overflow:hidden;visibility:hidden;
+    padding:max(44px, calc(env(safe-area-inset-top) + 24px)) 18px 0;box-sizing:border-box;will-change:transform;backface-visibility:hidden;contain:layout paint;}
+  .swipe-slot.on{visibility:visible;}
+  /* appear-animations (the chip fading in, icons popping in) are shown already finished, as the page will look */
+  .swipe-slot *{animation-delay:-10s !important;}
+  /* while a page is switched or handed over: no transitions for that moment, and anything that would appear with an
+     animation is already there (shown finished). The settle class stays longer than any of those animations last,
+     so none of them replays afterwards either. */
+  html.vt-swipe .wrap, html.vt-swipe .wrap *{transition:none !important;}
+  html.vt-swipe .wrap *, html.vt-settle .wrap *{animation-delay:-10s !important;}
+  /* the live dots keep pulsing in step everywhere (they're timed from the page's clock, see syncPulses) */
+  html.vt-swipe .wrap .ds-live, html.vt-settle .wrap .ds-live, html.vt-swipe .wrap .rn-live, html.vt-settle .wrap .rn-live, .swipe-slot .ds-live, .swipe-slot .rn-live{animation-delay:0s !important;}
   html{scrollbar-gutter:stable;}
 </style>
 </head>
-<body>
+<body class="intro">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="fera-arm" viewBox="0 0 1024 1024"><path d="M460.0 793.5 497.9 793.6 531.5 793.6 560.8 793.6 585.7 793.5 606.2 793.4 622.4 793.3 634.2 793.1 641.6 792.9 644.7 792.6 648.1 792.3 651.7 791.8 655.5 791.2 659.6 790.4 663.9 789.5 668.5 788.5 673.3 787.4 678.4 786.1 683.2 784.9 687.9 783.6 692.4 782.2 696.7 780.8 700.9 779.4 704.8 778.0 708.6 776.5 712.1 775.0 715.6 773.4 719.0 771.8 722.3 770.0 725.6 768.2 728.7 766.4 731.8 764.4 734.8 762.3 737.7 760.2 740.5 758.0 743.2 755.6 745.7 753.1 748.1 750.5 750.4 747.8 752.6 744.9 754.6 742.0 756.6 738.8 758.3 735.6 759.9 732.1 761.3 728.5 762.5 724.7 763.5 720.7 764.4 716.6 765.0 712.3 765.5 707.8 765.7 702.1 765.7 695.1 765.3 686.8 764.7 677.4 763.8 666.6 762.6 654.6 761.1 641.4 759.3 626.9 757.6 613.2 755.8 600.2 753.9 588.0 752.1 576.6 750.3 565.9 748.4 556.0 746.5 546.8 744.6 538.4 742.6 530.2 740.5 522.3 738.4 514.5 736.1 507.0 733.8 499.7 731.4 492.6 728.9 485.7 726.4 479.0 723.2 471.5 719.5 463.3 715.2 454.2 710.4 444.4 705.0 433.7 699.0 422.3 692.4 410.0 685.2 397.0 678.5 385.0 672.3 374.0 666.6 364.1 661.3 355.2 656.5 347.3 652.1 340.4 648.2 334.6 644.8 329.8 641.1 324.9 637.0 319.9 632.7 314.8 628.0 309.6 623.0 304.3 617.8 298.9 612.2 293.3 606.2 287.7 600.2 282.2 594.1 276.9 588.0 271.7 581.7 266.6 575.3 261.7 568.8 256.9 562.3 252.3 555.6 247.8 548.9 243.8 542.2 240.4 535.4 237.5 528.5 235.1 521.7 233.2 514.7 231.9 507.8 231.1 500.8 230.8 494.4 230.6 488.6 230.5 483.5 230.4 479.0 230.4 475.2 230.5 471.9 230.7 469.4 231.0 467.4 231.3 465.0 232.6 462.1 234.9 458.7 238.2 454.9 242.5 450.6 247.8 445.9 254.0 440.7 261.3 435.0 269.5 430.0 276.9 425.6 283.6 421.9 289.4 418.9 294.5 416.5 298.7 414.7 302.1 413.6 304.8 413.2 306.6 412.9 308.3 412.7 310.0 412.6 311.5 412.7 312.8 412.8 314.1 413.0 315.2 413.4 316.3 413.8 317.2 414.4 318.2 415.1 319.2 415.9 320.2 416.8 321.3 417.8 322.4 418.9 323.6 420.1 324.8 421.5 326.1 422.6 327.6 423.5 329.4 424.1 331.4 424.5 333.6 424.7 336.1 424.6 338.8 424.3 341.8 423.7 345.0 423.3 348.0 423.0 350.7 422.8 353.1 422.8 355.3 422.9 357.3 423.1 358.9 423.4 360.3 423.9 361.5 424.4 362.6 425.0 363.6 425.6 364.7 426.3 365.6 427.1 366.5 427.9 367.4 428.8 368.2 429.7 369.0 431.0 369.8 432.8 370.6 434.9 371.3 437.4 372.0 440.4 372.7 443.7 373.4 447.5 374.1 451.6 374.8 455.5 375.5 459.3 376.4 462.9 377.2 466.3 378.2 469.5 379.2 472.5 380.3 475.3 381.5 478.0 382.7 480.7 383.9 483.4 385.0 486.1 386.0 488.9 387.1 491.6 388.0 494.5 388.9 497.3 389.7 500.2 390.5 503.1 391.2 506.0 391.8 509.0 392.3 512.0 392.6 515.0 392.9 518.0 393.1 521.1 393.2 524.2 393.1 527.5 392.9 530.8 392.6 534.3 392.2 537.9 391.5 541.7 390.8 545.6 389.9 549.6 388.9 553.7 387.7 557.5 386.6 560.8 385.8 563.8 385.1 566.3 384.6 568.5 384.3 570.3 384.1 571.6 384.1 572.6 384.2 573.6 384.5 574.5 384.8 575.4 385.2 576.3 385.7 577.2 386.3 578.0 386.9 578.8 387.6 579.6 388.4 580.4 389.4 581.2 390.5 582.0 391.7 582.8 393.1 583.6 394.6 584.4 396.3 585.3 398.1 586.1 400.1 586.9 402.2 587.7 404.7 588.4 407.3 589.2 410.2 589.9 413.3 590.6 416.6 591.3 420.2 591.9 424.0 592.5 428.9 593.0 434.8 593.4 441.8 593.8 449.9 594.1 459.1 594.2 469.4 594.3 480.7 594.4 493.2 594.5 505.1 594.7 516.6 594.9 527.6 595.3 538.1 595.7 548.1 596.2 557.7 596.8 566.8 597.4 575.4 597.9 583.0 598.3 589.6 598.5 595.2 598.6 599.8 598.6 603.4 598.4 605.9 598.0 607.5 597.5 608.0 597.0 608.5 596.5 608.9 595.9 609.2 595.3 609.5 594.7 609.7 594.1 609.9 593.4 610.0 592.7 610.0 591.9 609.9 590.9 609.7 589.9 609.3 588.6 608.7 587.3 608.1 585.8 607.3 584.2 606.3 582.5 605.2 580.6 603.6 578.5 601.3 576.2 598.5 573.7 595.1 571.0 591.2 568.2 586.6 565.1 581.5 561.9 575.8 558.7 570.5 555.5 565.4 552.3 560.5 549.1 556.0 546.0 551.8 542.8 547.9 539.7 544.2 536.7 540.9 533.5 537.7 530.3 534.6 527.1 531.6 523.7 528.7 520.4 526.0 516.9 523.4 513.4 520.9 509.8 518.6 506.3 516.3 502.7 514.2 499.1 512.2 495.6 510.4 492.0 508.6 488.5 507.0 484.9 505.5 481.3 504.2 477.7 502.9 474.0 501.7 470.2 500.5 466.3 499.4 462.4 498.4 458.4 497.5 454.4 496.6 450.2 495.8 445.9 495.1 441.5 494.6 437.0 494.1 432.4 493.8 427.6 493.6 422.7 493.5 417.6 493.5 412.4 493.6 407.3 493.9 402.2 494.3 397.2 494.9 392.2 495.6 387.2 496.4 382.3 497.4 377.4 498.5 372.6 499.7 367.9 501.0 363.3 502.5 358.8 504.0 354.4 505.6 350.2 507.4 346.0 509.2 342.0 511.1 338.1 513.2 334.2 515.4 330.4 517.7 326.5 520.2 322.7 522.9 319.0 525.7 315.2 528.7 311.5 531.8 307.8 535.1 304.3 538.5 300.9 542.1 297.6 545.7 294.5 549.5 291.5 553.4 288.7 557.4 285.9 561.6 283.4 565.9 281.0 570.1 278.7 574.3 276.7 578.5 274.8 582.6 273.1 586.7 271.5 590.8 270.1 594.9 268.9 598.9 267.8 602.9 266.7 607.0 265.7 611.1 264.8 615.3 263.9 619.5 263.0 623.6 262.2 627.9 261.5 632.1 260.9 636.5 260.3 641.1 259.8 645.8 259.4 650.7 259.0 655.8 258.7 661.0 258.5 666.3 258.3 671.9 258.3 677.3 258.3 682.5 258.6 687.6 258.9 692.6 259.4 697.5 260.0 702.3 260.7 706.9 261.5 711.4 262.5 715.7 263.6 720.0 264.8 724.2 266.1 728.3 267.5 732.3 269.1 736.2 270.7 739.9 272.5 743.6 274.4 747.2 276.4 750.7 278.5 754.1 280.8 757.3 283.2 760.5 285.6 763.6 288.2 766.6 291.0 769.5 293.6 772.1 296.2 774.6 298.6 776.9 301.0 779.0 303.3 780.9 305.6 782.7 307.7 784.2 309.8 785.5 311.8 786.7 313.6 787.8 315.4 788.8 317.1 789.7 318.6 790.4 320.1 791.0 321.5 791.6 322.7 792.0 323.8 792.3 324.8 792.6 325.6 792.8 326.2 793.0 326.7 793.2 327.0 793.3 327.2 793.3 327.2 793.3 331.9 793.3 341.4 793.4 355.6 793.4 374.6 793.4 398.3 793.4 426.8 793.5Z" fill="none" stroke="#fff" stroke-width="56" stroke-linejoin="round"/></symbol></svg>
-<div class="wrap">
+<div class="wrap pv" data-pv="home">
   <div class="app-header" id="appHeader">
     <button class="app-menu-btn" id="appMenuBtn" type="button" aria-label="Open menu" aria-haspopup="true">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
@@ -3665,8 +3728,7 @@
           <div class="wc-add-val"><input type="number" id="weightValueInput" placeholder="182.4" inputmode="decimal" step="0.1" aria-label="Weight"><span id="weightUnitLbl">lb</span></div>
           <button class="btn-small btn-accent" id="saveWeightBtn" type="button">Save</button>
         </div>
-        <div class="wc-add-foot"><button class="bc-link" id="importWeightBtn" type="button">Import a CSV from your scale</button><span id="weightHealthNote"></span></div>
-        <input type="file" id="importWeightFile" accept=".csv,text/csv">
+        <div class="wc-add-foot"><span id="weightHealthNote"></span></div>
       </div>
       <p class="status" id="weightStatus"></p>
       <div class="wc-list-h" id="weightListHead">Recent weigh-ins<span id="weightListDay" hidden></span></div>
@@ -4175,7 +4237,13 @@
 </div>
 
 <!-- ============ Sign in / create account ============ -->
-<div class="auth-screen" id="authScreen" style="display:none;">
+<div class="auth-screen splash" id="authScreen" style="display:flex;">
+  <div class="boot-splash" id="bootSplash" role="status" aria-label="Fera is loading">
+    <span class="bs-tile"><svg class="bs-arm" viewBox="0 0 1024 1024" aria-hidden="true"><path id="bsArmPath" pathLength="1" fill="none" stroke="#fff" stroke-width="56" stroke-linejoin="round" stroke-linecap="round"/></svg></span>
+    <span class="bs-word">Fera</span>
+    <span class="bs-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+  </div>
+  <script>(function(){ var s = document.querySelector('#fera-arm path'), t = document.getElementById('bsArmPath'); if(s && t) t.setAttribute('d', s.getAttribute('d')); })();</script>
   <div class="auth-inner">
     <div class="auth-brand">
       <span class="brand-tile"><svg class="arm-mark" viewBox="0 0 1024 1024" aria-hidden="true"><use href="#fera-arm"/></svg></span>
@@ -4218,7 +4286,7 @@
       <button class="auth-link" id="authGateSignOutBtn" type="button">Sign out</button>
     </div>
 
-    <div class="auth-loading" id="authLoading" style="display:none;"><span class="auth-spinner"></span>Signing you in…</div>
+    <div class="auth-loading" id="authLoading" style="display:none;"></div>
     <p class="auth-legal">By creating an account you agree to the <a href="https://getfera.app/terms/" target="_blank" rel="noopener">Terms of Use</a> and <a href="https://getfera.app/privacy/" target="_blank" rel="noopener">Privacy Policy</a>. Fera is a wellness tool, not medical advice.</p>
   </div>
 </div>
@@ -4744,12 +4812,14 @@ function renderRingNet(d, cal, burn){
 // The two big rings and the deficit/surplus chip between them: the rings get as large as the space
 // allows (up to 100px) while staying clear of the chip, the chip sits level with the rings' centers,
 // and both numbers share one font size, shrunk together if either would spill out of its ring.
-function layoutRingPair(s){
-  const sec = document.getElementById(s ? 'trendRingSection' : 'ringSection');
+// root: lay out the copy of a page shown while swiping (its own copies of these elements) instead of the page itself
+function layoutRingPair(s, root){
+  const q = (id) => root ? root.querySelector('#' + id) : document.getElementById(id);
+  const sec = q(s ? 'trendRingSection' : 'ringSection');
   const top = sec && sec.querySelector('.metrics-top');
-  const figs = [document.getElementById('mFigCal' + s), document.getElementById('mFigBurn' + s)];
+  const figs = [q('mFigCal' + s), q('mFigBurn' + s)];
   if(!top || !top.clientWidth || !figs[0] || !figs[1]) return;
-  const chip = document.getElementById(s ? 'ringNetT' : 'ringNet');
+  const chip = q(s ? 'ringNetT' : 'ringNet');
   const rings = figs.map((f) => f.closest('.mring'));
   const chipOn = !!(chip && chip.getClientRects().length);
   if(chipOn){ const nb = chip.querySelector('b'); if(nb){ nb.style.fontSize = ''; let f = parseFloat(getComputedStyle(nb).fontSize); while(nb.scrollWidth > chip.clientWidth - 8 && f > 12){ f -= 0.5; nb.style.fontSize = f + 'px'; } } }
@@ -5454,12 +5524,18 @@ const woWatchName = (h) => burnPath() === 'watch' ? 'Apple Watch' : h && h.src &
 const woHkLine = (h) => `${escapeHtml(h.name)}${h.start ? ` at ${fmtClock(h.start)}` : ''}, ${h.min} min${h.kcal != null ? `, ${fmtN(h.kcal)} kcal` : ''}`;
 function hkWorkoutsHTML(p, q){
   const list = p.health && Array.isArray(p.health.workouts) ? p.health.workouts : null;
-  if(!list || !list.length) return '';
+  if(!list || !(list.length || (p.health.hiddenWorkouts || []).length)) return '';
   const sum = list.reduce((s, w) => s + (w.kcal || 0), 0);
   const rest = Math.round(q.value - sum);
+  const iso = p.iso || selectedDate, hidden = (p.health && p.health.hiddenWorkouts) || [];
   const rows = list.map(w => `<div class="bc-wo static"><span class="bc-wo-e" aria-hidden="true">${LI(HK_WO_ICON[w.name] || 'spark')}</span>
-    <span class="bc-wo-t"><b>${escapeHtml(w.name)}</b><small>${w.start ? fmtClock(w.start) + ' · ' : ''}${w.min} min${w.src ? ' · ' + escapeHtml(w.src) : ''}${w.restOff ? `: ${fmtN(w.kcalAll)} − ${fmtN(w.restOff)} resting` : ''}</small></span>
-    <span class="bc-wo-k">${w.kcal != null ? '+' + fmtN(w.kcal) + '<small class="bc-u">kcal</small>' : '—'}</span></div>`).join('');
+    <span class="bc-wo-t"><b>${escapeHtml(w.name)}</b><small>${w.start ? fmtClock(w.start) + ' · ' : ''}${w.min} min${w.src ? ' · ' + escapeHtml(w.src) : ''}${w.restOff ? `: ${fmtN(w.kcalAll)} − ${fmtN(w.restOff)} resting` : ''}</small>
+      <button type="button" class="bc-wo-x" data-hkw="${escapeHtml(w.key || '')}" data-how="off" data-iso="${iso}">Don't count</button></span>
+    <span class="bc-wo-k">${w.kcal != null ? '+' + fmtN(w.kcal) + '<small class="bc-u">kcal</small>' : '—'}</span></div>`).join('')
+    + hidden.map(w => `<div class="bc-wo static off"><span class="bc-wo-e" aria-hidden="true">${LI(HK_WO_ICON[w.name] || 'spark')}</span>
+    <span class="bc-wo-t"><b>${escapeHtml(w.name)}</b><small>${w.start ? fmtClock(w.start) + ' · ' : ''}${w.min} min${w.src ? ' · ' + escapeHtml(w.src) : ''} · ${w.why === 'dup' ? `same session as ${escapeHtml(w.ofName || 'another workout')}, counted once` : 'not counted'}</small>
+      <button type="button" class="bc-wo-x on" data-hkw="${escapeHtml(w.key)}" data-how="on" data-iso="${iso}">Count it</button></span>
+    <span class="bc-wo-k">${w.kcal != null ? fmtN(w.kcal) + '<small class="bc-u">kcal</small>' : '—'}</span></div>`).join('');
   const other = rest > (q.key === 'active' ? 15 : 0) ? `<div class="bc-wo static dim"><span class="bc-wo-e" aria-hidden="true">${LI('steps')}</span><span class="bc-wo-t"><b>${q.key === 'active' ? 'Other movement' : 'Everyday movement'}</b><small>${q.key === 'active' ? 'Recorded by your watch beyond steps and workouts' : 'Walking around, chores, the rest of the day'}</small></span><span class="bc-wo-k">+${fmtN(rest)}<small class="bc-u">kcal</small></span></div>` : '';
   return `<div class="bc-extra"><div class="bc-wos">${rows}${other}</div></div>`;
 }
@@ -6293,7 +6369,7 @@ function renderWeightCard(){
   const startAvg = firstDay ? wtAvg7(W, wtAddDays(firstDay, 6)) : null;
   let top;
   if(!R){
-    top = emptyStateHTML({ icon: 'scale', title: 'No weigh-ins yet', text: `Weigh in each morning, before breakfast. Add it below${weightFromHealth() ? '' : ', import a CSV from your scale,'} or connect Apple Health to bring in your smart scale.` });
+    top = emptyStateHTML({ icon: 'scale', title: 'No weigh-ins yet', text: `Weigh in each morning, before breakfast. Add it below, or let your smart scale send it through Apple Health (Profile → Apple Health).` });
   } else {
     const dayBox = last
       ? `<div class="wt-day"><span>${isToday ? 'Today' : escapeHtml(dayLabel(d))}</span><b>${(+dayW).toFixed(1)}<small>${unit}</small></b><span>${last.src === 'apple' ? AH_ICON + 'Apple Health' : 'You'} · ${fmtClock(lastTs.slice(11, 16))}</span></div>`
@@ -6889,21 +6965,72 @@ function healthFor(iso){ const h = hkNet(healthData[iso], iso); return h && (typ
 // active total. Other sources (Apple Watch, Oura, Garmin) write active-only and are left as they are.
 // A copy: the stored Apple Health data (and its export) stays as Apple Health has it.
 const HK_TOTAL_SRC = /whoop/i, _hkNetCache = new WeakMap();
+// Duplicates (Dec 14): two apps often write the same session (a run in WHOOP and in Runkeeper, same start and
+// end). Two workouts from different sources that overlap for most of the shorter one are one session: Fera
+// counts one, the device's (WHOOP, Apple Watch, Oura, Garmin…) over an app's, then the one with calories, then
+// the longer. Apple Health's own active-energy total already merges overlapping sources, so it isn't changed.
+// The person can also choose, per workout: "Don't count" (its calories come off the day's active energy too,
+// since the device counted them there) or "Count it" for one Fera took as a duplicate.
+const HK_DEVICE_SRC = /whoop|watch|oura|garmin|fitbit|polar|coros|suunto|withings|amazfit|ultrahuman/i;
+const hkMinOf = (t) => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; };
+function hkKey(w){ return w.id || [w.start || '', w.name || '', w.src || '', w.min || ''].join('|'); }
+function hkSort(ws){
+  const score = (w) => (HK_DEVICE_SRC.test(w.src || '') ? 4 : 0) + (typeof w.kcal === 'number' ? 2 : 0);
+  const dup = new Map();   // key of a duplicate -> the workout it duplicates
+  for(let i = 0; i < ws.length; i++) for(let j = i + 1; j < ws.length; j++){
+    const a = ws[i], b = ws[j], sa = hkMinOf(a.start), sb = hkMinOf(b.start);
+    if(sa == null || sb == null || !(a.min > 0) || !(b.min > 0)) continue;
+    if((a.src || '') === (b.src || '')) continue;
+    const ov = Math.min(sa + a.min, sb + b.min) - Math.max(sa, sb);
+    if(ov < 0.6 * Math.min(a.min, b.min)) continue;
+    if(dup.has(hkKey(a)) || dup.has(hkKey(b))) continue;
+    const keepA = score(a) !== score(b) ? score(a) > score(b) : a.min !== b.min ? a.min > b.min : true;
+    if(keepA) dup.set(hkKey(b), a); else dup.set(hkKey(a), b);
+  }
+  return dup;
+}
 function hkNet(h, iso){
-  if(!h || !Array.isArray(h.workouts) || !h.workouts.some((w) => HK_TOTAL_SRC.test(w.src || ''))) return h;
-  const e = entries[iso], bmr = e && typeof e.restLock === 'number' ? e.restLock : bmrNow();
-  if(bmr == null) return h;
-  const c = _hkNetCache.get(h); if(c && c.bmr === Math.round(bmr)) return c.out;
-  let off = 0;
-  const workouts = h.workouts.map((w) => {
-    if(typeof w.kcal !== 'number' || !(w.min > 0) || !HK_TOTAL_SRC.test(w.src || '')) return w;
-    const r = Math.min(w.kcal, Math.round(bmr / 1440 * w.min)); off += r;
+  if(!h || !Array.isArray(h.workouts) || !h.workouts.length) return h;
+  const e = entries[iso], off = (e && e.hkOff) || {}, keepDup = (e && e.hkOn) || {};
+  const bmr = e && typeof e.restLock === 'number' ? e.restLock : bmrNow();
+  const ver = `${bmr == null ? '' : Math.round(bmr)}|${Object.keys(off).join(',')}|${Object.keys(keepDup).join(',')}`;
+  const c = _hkNetCache.get(h); if(c && c.ver === ver) return c.out;
+  const dup = hkSort(h.workouts);
+  const counted = [], hidden = [];
+  let offKcal = 0;
+  h.workouts.forEach((w) => {
+    const k = hkKey(w);
+    if(off[k]){ hidden.push(Object.assign({}, w, { why: 'off', key: k })); if(typeof w.kcal === 'number') offKcal += w.kcal; return; }
+    if(dup.has(k) && !keepDup[k]){ const of = dup.get(k); hidden.push(Object.assign({}, w, { why: 'dup', key: k, ofName: of.src || of.name })); return; }
+    counted.push(Object.assign({}, w, { key: k, dupKept: dup.has(k) }));
+  });
+  // WHOOP: its workout calories include resting during the workout; that part comes off (see above)
+  let restOff = 0;
+  const workouts = counted.map((w) => {
+    if(bmr == null || typeof w.kcal !== 'number' || !(w.min > 0) || !HK_TOTAL_SRC.test(w.src || '')) return w;
+    const r = Math.min(w.kcal, Math.round(bmr / 1440 * w.min)); restOff += r;
     return Object.assign({}, w, { kcal: w.kcal - r, kcalAll: w.kcal, restOff: r });
   });
-  const out = Object.assign({}, h, { workouts }, typeof h.active === 'number' ? { active: Math.max(0, h.active - off), activeAll: h.active } : {});
-  _hkNetCache.set(h, { bmr: Math.round(bmr), out });
+  const out = Object.assign({}, h, { workouts, hiddenWorkouts: hidden },
+    typeof h.active === 'number' ? { active: Math.max(0, h.active - restOff - offKcal), activeAll: h.active } : {});
+  _hkNetCache.set(h, { ver, out });
   return out;
 }
+// Don't count / Count it, from the Burn page
+async function setHkWorkout(iso, key, how){
+  const e = entries[iso] || (entries[iso] = { mode: 'items', items: [] });
+  if(how === 'off'){ e.hkOff = Object.assign({}, e.hkOff, { [key]: true }); if(e.hkOn) delete e.hkOn[key]; }
+  else if(how === 'on'){ if(e.hkOff) delete e.hkOff[key]; e.hkOn = Object.assign({}, e.hkOn, { [key]: true }); }
+  ['hkOff', 'hkOn'].forEach((f) => { if(e[f] && !Object.keys(e[f]).length) delete e[f]; });
+  syncDerivedBurns();
+  await persist();
+  renderAll();
+}
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-hkw]'); if(!b) return;
+  ev.preventDefault(); haptic();
+  setHkWorkout(b.dataset.iso || selectedDate, b.dataset.hkw, b.dataset.how);
+});
 function healthConnected(){ return !!(sessionInfo && sessionInfo.health && sessionInfo.health.connected); }
 
 // ---------- where each day's burn comes from ----------
@@ -8759,8 +8886,7 @@ function daySummaryInsights(x){
 }
 // ---------- render all ----------
 function renderAll(){
-  window.__snapRev = (window.__snapRev || 0) + 1;   // the pictures used for swiping are out of date now
-  if(window.__tabSnapSoon) window.__tabSnapSoon(1200);
+  if(window.__pager) window.__pager.dirty();   // the pages waiting beside this one copy the header again
   if(typeof renderAiState === 'function') try { renderAiState(); } catch(e){}
   if(typeof renderWeighNudge === 'function') try { renderWeighNudge(); } catch(e){}
   if(typeof renderPlanNudge === 'function') try { renderPlanNudge(); renderLearnPage(); } catch(e){}
@@ -9643,8 +9769,18 @@ function foodListHTML(d, items){
   const sum = (k, list) => (list || items).reduce((s, it) => s + (Number(k === 'cal' ? it.cal : it[k]) || 0), 0);
   // the day's totals, each with its goal beside it in a quieter shade
   const T = dayTargets(d), goalOf = (k) => !T ? null : k === 'cal' ? T.calorieTarget : macroTarget(k, T);
-  const tot = `<div class="fl-total"><span class="fl-total-lbl">Total</span><div class="fl-tg" style="${flColsStyle(keys)}">${keys.map(k => { const g = goalOf(k);
-      return `<div><span class="fl-tv"><b${k === 'cal' ? '' : ` style="color:${MACRO_COLOR[k]}"`}>${fmtN(sum(k))}</b>${g ? `<em>/ ${fmtN(g)}</em>` : ''}</span><small>${k === 'cal' ? 'kcal' : 'g ' + (k === 'fat' ? 'fat' : k)}</small></div>`; }).join('')}</div></div>`;
+  // Dec 14: the day's totals as small rings, each against its goal (red under it once it's over)
+  const R0 = 26, C0 = 2 * Math.PI * R0;
+  const ring = (k) => {
+    const v = sum(k), g = goalOf(k), col = k === 'cal' ? '#4C8DFF' : MACRO_COLOR[k];
+    const f = g ? Math.min(1, v / g) : 0, over = g ? Math.round(v - g) : 0, unit = k === 'cal' ? 'kcal' : 'g';
+    const name = { cal: 'Calories', protein: 'Protein', carbs: 'Carbs', fat: 'Fat' }[k] || k;
+    const foot = `<span class="fl-n">${name}</span>` + (!g ? `<span>${unit}</span>` : over > (k === 'cal' ? 25 : 2) ? `<span class="fl-over">${fmtN(over)} ${unit} over</span>` : `<span>of ${fmtN(g)}${unit === 'g' ? ' g' : ''}</span>`);
+    return `<div class="fl-ring"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="${R0}" fill="none" stroke="rgba(244,245,250,.07)" stroke-width="6"/>
+      ${f > 0 ? `<circle cx="32" cy="32" r="${R0}" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(C0 * f).toFixed(1)} ${C0.toFixed(1)}" transform="rotate(-90 32 32)"/>` : ''}</svg>
+      <b style="color:${k === 'cal' ? 'var(--ink)' : col}">${fmtN(v)}</b><small>${foot}</small></div>`;
+  };
+  const tot = `<div class="fl-total fl-rings" style="grid-template-columns:repeat(${keys.length},minmax(0,1fr))">${keys.map(ring).join('')}</div>`;
   const cols = `grid-template-columns:repeat(${keys.length}, minmax(0, 1fr))`;
   const row = it => {
     if(it.id === foodEditId) return `<div class="fi editing" data-item="${it.id}">
@@ -11265,32 +11401,7 @@ async function init(){
   document.getElementById('trendNextBtn').addEventListener('click', ()=>{ haptic(); if(trendOffset > 0){ trendOffset--; renderTrendsAll(); } });
 
   const weightStatus = document.getElementById('weightStatus');
-  const importWeightFile = document.getElementById('importWeightFile');
-  document.getElementById('importWeightBtn').addEventListener('click', ()=> importWeightFile.click());
-  importWeightFile.addEventListener('change', async (ev)=>{
-    const file = ev.target.files[0];
-    if(!file) return;
-    try{
-      const text = await file.text();
-      const parsed = parseWeightCSV(text);
-      let added = 0;
-      for(const ts in parsed){
-        if(!weightReadings[ts]){ weightReadings[ts] = parsed[ts]; added++; }
-      }
-      await persistWeights();
-      renderWeightChart();
-      renderWeightCard();
-      weightStatus.textContent = added
-        ? `Imported ${added} new reading${added===1?'':'s'}.`
-        : 'No new readings found — already up to date.';
-      weightStatus.className = 'status success';
-    }catch(e){
-      weightStatus.textContent = 'Could not read that file.';
-      weightStatus.className = 'status error';
-    }
-    setTimeout(()=>{ weightStatus.textContent=''; weightStatus.className='status'; }, 3000);
-    importWeightFile.value = '';
-  });
+  // (Dec 14: no more CSV import. Weigh-ins come from Apple Health or are added here.)
 
   // ---- collapsible "The Weight" card: manual entry or CSV import ----
   const weightTimeInput = document.getElementById('weightTimeInput');
@@ -11735,7 +11846,7 @@ async function init(){
   if(bmrLearnState()) learnBmr();       // re-check the learned resting burn with the latest days
   syncDerivedBurns();
   // estimated burn keeps growing through the day
-  setInterval(()=>{ if(!isEditingField()){ syncDerivedBurns(); renderRing(); renderBurnCard(); window.__snapRev = (window.__snapRev || 0) + 1; if(window.__tabSnapSoon) window.__tabSnapSoon(1200); } }, 5 * 60000); // today's base grows through the day
+  setInterval(()=>{ if(!isEditingField()){ syncDerivedBurns(); renderRing(); renderBurnCard(); if(window.__pager) window.__pager.dirty(); } }, 5 * 60000); // today's base grows through the day
   document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && typeof calAutoStep === 'function') setTimeout(() => { try { calAutoStep(); } catch(e){} }, 900); if(!document.hidden && IS_NATIVE) nativeHealthSync(3).catch(()=>{}); if(!document.hidden){ syncDerivedBurns(); renderAll(); maybeShowDaySummary(); } });
   if(!userProfile.name && authDisplayName()){ userProfile.name = authDisplayName(); persistProfile(); }
   renderAll();
@@ -11788,10 +11899,27 @@ function relTime(ms){
 function shortDate(ms){ return ms ? new Date(ms).toLocaleDateString(undefined, { month:'short', day:'numeric' }) : '—'; }
 function money(n){ n = n || 0; return n < 0.01 && n > 0 ? '<$0.01' : '$' + n.toFixed(2); }
 
-function showAuth(view){ // 'form' | 'gate' | 'loading' | null (hide)
-  const scr = document.getElementById('authScreen');
-  if(!view){ scr.style.display = 'none'; document.body.classList.remove('auth-open'); return; }
+let splashTok = 0;
+function showAuth(view){ // 'form' | 'gate' | 'loading' (the opening splash) | null (hide)
+  const scr = document.getElementById('authScreen'), tok = ++splashTok;
+  if(!view){
+    document.body.classList.remove('auth-open');
+    if(!scr.classList.contains('splash') || scr.style.display === 'none'){ scr.style.display = 'none'; return; }
+    // the splash: in the app, let the arm finish drawing (about a second from launch), then fade into the app
+    const native = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+    const wait = native ? Math.max(0, 1150 - performance.now()) : 0;
+    setTimeout(() => {
+      if(tok !== splashTok) return;
+      scr.classList.add('bs-out');
+      document.body.classList.remove('intro'); void document.body.offsetWidth; document.body.classList.add('intro');   // the cards rise in as it fades
+      setTimeout(() => document.body.classList.remove('intro'), 1400);
+      setTimeout(() => { if(tok !== splashTok) return; scr.style.display = 'none'; scr.classList.remove('splash', 'bs-out'); }, 300);
+    }, wait);
+    return;
+  }
   scr.style.display = 'flex';
+  scr.classList.remove('bs-out');
+  scr.classList.toggle('splash', view === 'loading');
   document.body.classList.add('auth-open');
   document.getElementById('authFormCard').style.display = view === 'form' ? '' : 'none';
   document.getElementById('authGateCard').style.display = view === 'gate' ? '' : 'none';
@@ -12236,8 +12364,9 @@ function healthTableHTML(){
       const has = !!healthData[d];
       html += `<div class="ah-tr${has ? '' : ' none'}${d === today ? ' today' : ''}" style="${grid}"><span>${d === today ? 'Today' : parseISO(d).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' })}</span>${cols.map(c => `<span>${healthCell(c.k, d)}</span>`).join('')}</div>`;
       // the workouts Apple Health recorded that day, one short line under it
-      const wos = has && Array.isArray(healthData[d].workouts) ? healthData[d].workouts : [];
-      if(wos.length) html += `<div class="ah-wo">${wos.map(w => `${escapeHtml(w.name || 'Workout')} ${w.min ? fmtN(Math.round(w.min)) + ' min' : ''}${typeof w.kcal === 'number' ? ' · ' + fmtN(Math.round(w.kcal)) + ' kcal' : ''}`).join('<i>·</i>')}</div>`;
+      const hn = has ? hkNet(healthData[d], d) : null;
+      const wos = hn && Array.isArray(hn.workouts) ? hn.workouts.concat(hn.hiddenWorkouts || []) : [];
+      if(wos.length) html += `<div class="ah-wo">${wos.map(w => `${escapeHtml(w.name || 'Workout')} ${w.min ? fmtN(Math.round(w.min)) + ' min' : ''}${typeof (w.kcalAll != null ? w.kcalAll : w.kcal) === 'number' ? ' · ' + fmtN(Math.round(w.kcalAll != null ? w.kcalAll : w.kcal)) + ' kcal' : ''}${w.src ? ' · ' + escapeHtml(w.src) : ''}${w.why ? ' (not counted)' : ''}`).join('<i>·</i>')}</div>`;
     });
   });
   html += `</div>`;
@@ -14598,6 +14727,8 @@ function insightsHTML(N, opts){
     out.push(insCard('Burn', head, `<div class="ins-tiles four">${t.join('')}</div>`,
       `<p><b>Daily burn</b> is everything you burn in a day: resting, movement (steps), workouts and digestion. <b>Active share</b> is the part from moving and workouts.</p><p>Most and least active are the days of the week with the highest and lowest average burn. Comparisons are with the ${insSpan(N)} before this window.</p>`));
   }
+  // 7b. workouts (Dec 14): every workout in the window, Fera's and Apple Health's (duplicates counted once)
+  { const W = insWorkouts(N, D); if(W) out.push(W); }
   // 8. highlights and lowlights: up to 15 each, strongest first
   const H = D.hl, u = unit, good = [], bad = [], tgtPOf = D.tgtP;
   const wkTo = (c) => `${c < 0 ? '−' : '+'}${wtFmt(Math.abs(c))} ${u}`;
@@ -14649,6 +14780,61 @@ function insightsHTML(N, opts){
   if(good.length) out.push(insCard('Highlights', hlHead(good[0]), `<div class="ins-hl">${hlRows(good, 'g')}</div>`, hlTip));
   if(bad.length) out.push(insCard('Lowlights', hlHead(bad[0]), `<div class="ins-hl">${hlRows(bad, 'r')}</div>`, hlTip));
   return { D, html: seg + out.join('') };
+}
+// The Workouts card: a headline, a calendar of workout days shaded by kcal, the types, and four standouts.
+// Counts every day in the window, logged or not, from allWorkoutsOn (Apple Health duplicates already merged).
+function insWorkoutIcon(w){ return (w.w && WORKOUT_BY_KEY[w.w.type] && WORKOUT_BY_KEY[w.w.type].ic) || HK_WO_ICON[w.name] || 'dumbbell'; }
+function insWorkoutList(from, to){ const out = []; for(let d = from; d <= to; d = wtAddDays(d, 1)) allWorkoutsOn(d).forEach((w) => out.push(w)); return out; }
+function insWorkouts(N, D){
+  const end = wtAddDays(todayStr(), -1), from = wtAddDays(end, -(N - 1));
+  const list = insWorkoutList(from, end);
+  if(!list.length) return null;
+  const kcal = list.reduce((s, w) => s + (w.kcal || 0), 0), mins = list.reduce((s, w) => s + (w.min || 0), 0);
+  // share of active burn: workout kcal against everything burned moving (steps, active energy, workouts) on the same days
+  let actK = 0, woK = 0;
+  for(let d = from; d <= end; d = wtAddDays(d, 1)){
+    let bp = null; try { bp = burnParts(d); } catch(err){}
+    if(!bp || !bp.parts) continue;
+    const a = bp.parts.filter((q) => q.key !== 'rest' && q.key !== 'digest').reduce((x, q) => x + (q.value || 0), 0);
+    if(a > 0){ actK += a; woK += allWorkoutsOn(d).reduce((x, w) => x + (w.kcal || 0), 0); }
+  }
+  const share = actK > 0 ? Math.min(1, woK / actK) : null;
+  const perWk = list.length / (N / 7), hrs = mins / 60;
+  const sub = [`${perWk.toFixed(1)} a week`, mins ? `${hrs >= 10 ? Math.round(hrs) : hrs.toFixed(1)} hours` : null, share != null && share > 0.01 ? `${Math.round(share * 100)}% of your active burn` : null].filter(Boolean).join(' · ');
+  // calendar: the last four weeks of the window (fewer for a one-week window), Monday first
+  // whole weeks, Monday to Sunday, through the window's last day (later days in that week stay blank)
+  const wkRows = Math.min(4, Math.ceil(N / 7)), mon = wtAddDays(end, -((parseISO(end).getDay() + 6) % 7)), cFrom = wtAddDays(mon, -7 * (wkRows - 1)), byDay = {};
+  list.forEach((w) => { const x = byDay[w.d] || (byDay[w.d] = { n: 0, kcal: 0 }); x.n++; x.kcal += w.kcal || 0; });
+  insWorkoutList(cFrom < from ? cFrom : from, wtAddDays(from, -1)).forEach((w) => { if(w.d >= cFrom){ const x = byDay[w.d] || (byDay[w.d] = { n: 0, kcal: 0 }); x.n++; x.kcal += w.kcal || 0; } });
+  const peak = Math.max(1, ...Object.keys(byDay).filter((d) => d >= cFrom).map((d) => byDay[d].kcal));
+  const cells = [];
+  for(let d = cFrom, i = 0; i < wkRows * 7; d = wtAddDays(d, 1), i++){
+    if(d > end){ cells.push(`<i class="pad">${parseISO(d).getDate()}</i>`); continue; }
+    const x = byDay[d], lv = !x ? 0 : !x.kcal ? 1 : Math.max(1, Math.ceil(x.kcal / peak * 4));
+    cells.push(`<i class="l${lv}" title="${insDl(d)}${x ? ` · ${x.n} workout${x.n > 1 ? 's' : ''}${x.kcal ? ', ' + fmtN(x.kcal) + ' kcal' : ''}` : ''}">${parseISO(d).getDate()}</i>`);
+  }
+  const cal = `<div class="ins-wcal"><div class="ins-wcal-h">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((x) => `<span>${x}</span>`).join('')}</div><div class="ins-wcal-g">${cells.join('')}</div>
+    <div class="ins-wcal-k"><span>Less</span>${[1, 2, 3, 4].map((l) => `<i class="l${l}"></i>`).join('')}<span>More kcal</span></div></div>`;
+  // types, by kcal
+  const ty = {}; list.forEach((w) => { const k = w.name || 'Workout', t = ty[k] || (ty[k] = { name: k, ic: insWorkoutIcon(w), n: 0, kcal: 0, min: 0, minN: 0 }); t.n++; t.kcal += w.kcal || 0; if(w.min){ t.min += w.min; t.minN++; } });
+  const types = Object.values(ty).sort((a, b) => b.kcal - a.kcal || b.n - a.n), topK = Math.max(1, ...types.map((t) => t.kcal));
+  const rows = types.slice(0, 6).map((t) => `<div class="ins-wt"><span class="ins-wti">${LI(t.ic)}</span><div class="ins-wtm"><div class="ins-wtn"><b>${escapeHtml(t.name)}</b><span>${t.n} · ${fmtN(t.kcal)} kcal</span></div>
+      <div class="ins-wtb"><i style="width:${Math.max(4, t.kcal / topK * 100).toFixed(0)}%"></i></div></div><em>${t.minN ? `${Math.round(t.min / t.minN)}<small>min avg</small>` : ''}</em></div>`).join('');
+  // standouts
+  const big = list.filter((w) => w.kcal).sort((a, b) => b.kcal - a.kcal)[0], long = list.filter((w) => w.min).sort((a, b) => b.min - a.min)[0];
+  const dowN = [0, 0, 0, 0, 0, 0, 0]; Object.keys(byDay).forEach((d) => { if(d >= from && d <= end) dowN[parseISO(d).getDay()]++; });
+  const DN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], wks = N / 7, mostN = Math.max(...dowN);
+  const fav = mostN >= Math.max(2, wks * 0.5) ? [1, 2, 3, 4, 5, 6, 0].filter((i) => dowN[i] >= Math.max(2, mostN * 0.75)).slice(0, 4) : [];
+  const prev = insWorkoutList(wtAddDays(from, -N), wtAddDays(from, -1)), prevKcal = prev.reduce((s, w) => s + (w.kcal || 0), 0);
+  const tile = (k, v, sub) => `<div><span>${k}</span><b>${v}</b><small>${sub || ''}</small></div>`, t = [];
+  if(big) t.push(tile('Biggest workout', `${fmtN(big.kcal)}<i> kcal</i>`, `${escapeHtml(big.name)} · ${insDl(big.d)}`));
+  if(long) t.push(tile('Longest', `${long.min}<i> min</i>`, `${escapeHtml(long.name)} · ${insDl(long.d)}`));
+  t.push(tile('Your workout days', `<span class="${fav.length > 2 || !fav.length ? 'ins-wsm' : ''}">${fav.length ? fav.map((i) => DN[i]).join(', ') : 'No pattern'}</span>`, fav.length ? (mostN >= Math.round(wks) ? 'every week' : `most weeks`) : 'they move around'));
+  t.push(tile(`vs. the ${insSpan(N)} before`, prev.length ? `${list.length >= prev.length ? '+' : '−'}${Math.abs(list.length - prev.length)}` : 'New',
+    prev.length ? `workouts · ${signedN(Math.round(kcal - prevKcal))} kcal` : 'none in the window before'));
+  return insCard('Workouts', `${insB(list.length + ' workout' + (list.length === 1 ? '' : 's'))}, ${insB(fmtN(kcal) + ' kcal')}`,
+    `<p class="ins-wsub">${sub}</p>${cal}<div class="ins-wts">${rows}</div><div class="ins-tiles four ins-wst">${t.join('')}</div>`,
+    '<p>Every workout in this window: the ones you logged in Fera and the ones Apple Health recorded (Apple Watch, WHOOP, apps). When two apps recorded the same session, it counts once.</p><p>The calendar shades each day by the calories its workouts burned. <b>Active burn</b> is everything you burned moving: steps plus workouts.</p>');
 }
 function renderInsights(){
   document.querySelectorAll('[data-ins-target]').forEach((box) => { if(!box.getClientRects().length) return; box.innerHTML = insightsHTML(insWindow).html; });
@@ -15080,6 +15266,8 @@ window.addEventListener('scroll', () => {
     const sign = userGoals && userGoals.weightGoal === 'lose' ? -1 : userGoals && userGoals.weightGoal === 'gain' ? 1 : 0;
     return { date: d, eaten: Math.round(eaten), burned: Math.round(burned), target: t ? Math.round(t.calorieTarget) : 0,
       protein: Math.round(protein), proteinGoal: t ? Math.round(t.proteinTarget || 0) : 0,
+      carbs: Math.round(consumedMacro(e, 'carbs') || 0), carbsGoal: t ? Math.round(t.carbsTarget || 0) : 0,
+      fat: Math.round(consumedMacro(e, 'fat') || 0), fatGoal: t ? Math.round(t.fatTarget || 0) : 0,
       burnTarget: t ? Math.round(t.burnTarget || 0) : 0, netGoal: t ? Math.round((t.calorieTarget || 0) - (t.burnTarget || 0)) : 0, hasGoal: !!t,
       balance: Math.round(eaten - burned), planBalance: t ? sign * Math.round(t.dailyDelta || 0) : 0,
       hide: !!(userProfile && userProfile.widgetHide), updatedAt: Date.now() };
@@ -15167,13 +15355,18 @@ window.addEventListener('scroll', () => {
     trends: () => { if(!trendsExpanded) document.getElementById('trendsSummaryBtn').click(); else requestAnimationFrame(() => { window.dispatchEvent(new Event('resize')); if(window.renderTrendsRingAndRuler) renderTrendsRingAndRuler(); }); }
   };
   let current = 'home';
+  const page = document.querySelector('.wrap');   // the app's page (the pages shown while swiping come later in the document)
   function setView(v, opts){
     if(typeof closeTip === 'function') closeTip();
     opts = opts || {};
     if(!VIEWS.includes(v)) v = 'home';
     const changed = v !== current;
+    if(window.__pager) window.__pager.before(v);   // its cards back from the page beside, if they're waiting there
     current = v;
     document.body.dataset.view = v;
+    page.dataset.pv = v;
+    // the page lands laid out already (rings sized for this page) so nothing moves a frame later
+    try { layoutRings(); } catch(e){}
     requestAnimationFrame(() => { try { layoutRings(); } catch(e){} });
     { const t = document.getElementById('pageTitle'), P = { food: ['fork', 'Food'], burn: ['flame', 'Burn'], weight: ['scale', 'Weight'], trends: ['trends', 'Trends'], insights: ['bulb', 'Insights'] }[v];
       if(t) t.innerHTML = P ? `${LI(P[0], 'pt-ico')}<span>${P[1]}</span>` : ''; }
@@ -15187,7 +15380,7 @@ window.addEventListener('scroll', () => {
     if(!opts.keepScroll) window.scrollTo(0, 0);
     if(changed && !opts.fromHistory){ try { history.pushState({ view: v }, '', v === 'home' ? location.pathname + location.search : '#' + v); } catch(e){} }
     compact();
-    if(!opts.quiet && window.__tabSnapSoon) window.__tabSnapSoon(900);
+    if(window.__pager) window.__pager.after(opts.quiet);
   }
   window.setView = setView;
   window.currentView = () => current;
@@ -15203,123 +15396,126 @@ window.addEventListener('scroll', () => {
     const somethingOpen = () => ['sheet-open', 'chat-open', 'ob-open', 'auth-open', 'typing'].some((c) => document.body.classList.contains(c))
       || [...document.querySelectorAll('[id$="Overlay"], [role="dialog"], #appMenuDropdown')].some(shown);
     const blocked = (el) => !!(el && el.closest && el.closest('input, textarea, select, [contenteditable="true"], [data-no-swipe], .tabbar')) || sideScroll(el);
-    // The page follows the finger, and the next page comes in beside it (Dec 12). In the iPhone app the next
-    // page is a picture of how it looked when last shown (taken natively, a moment after each page settles);
-    // the first time a page is reached in a session it's a plain page with its title. Let go past a third of
-    // the screen, or with a quick flick, and both slide the rest of the way; the real page is then put in
-    // under the picture, which fades away. Otherwise both spring back. Rubber band at the first and last tab.
-    const page = document.querySelector('.wrap');
-    let lock = null, dx = 0, edge = false, swapping = false, peekFor = null;
+    // The page follows the finger, and the real next page comes in beside it (Dec 14). The pages either side
+    // of the current one wait just off screen, fully drawn: a copy of the header as that page shows it, and
+    // that page's own cards (moved there, still live, so whatever is logged updates them too). Let go past a
+    // third of the screen, or with a quick flick, and both slide the rest of the way; then, in one step, the
+    // cards go back to the app's page, which switches to that tab. It's the same elements in the same place,
+    // so nothing changes on screen. Otherwise both spring back. Rubber band at the first and last tab.
+    let lock = null, dx = 0, edge = false, swapping = false;
     const reduced = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const W = () => window.innerWidth;
-    // ---- pictures of each page ----
-    // In the iPhone app each page keeps a picture of how it looks right now, decoded and ready. When the app has
-    // been still for a moment, any picture that's out of date (another day picked, something logged) is taken
-    // again: a still image of the screen is laid over the app natively, the page and its two neighbours are
-    // shown and pictured underneath, and the still image lifts. It takes a fraction of a second and nothing on
-    // screen changes; a touch during it stops it straight away.
-    const snaps = {};
-    let refreshTimer = null, refreshing = false, abortRefresh = false, lastTouch = 0, lastScroll = 0, lastRefresh = 0;
-    window.__snapRev = window.__snapRev || 0;
-    const snapper = () => { const P = typeof nativeHealth === 'function' && nativeHealth(); return P && typeof P.snapshotView === 'function' && typeof P.coverScreen === 'function' ? P : null; };
-    const snapKey = () => `${typeof selectedDate !== 'undefined' ? selectedDate : ''}|${window.__snapRev}|${window.innerWidth}x${window.innerHeight}`;
-    const fresh = (v) => !!(snaps[v] && snaps[v].key === snapKey());
-    const frames = (n) => new Promise((r) => { const f = (k) => k ? requestAnimationFrame(() => f(k - 1)) : r(); f(n || 2); });
-    const barTop = () => { const t = document.querySelector('.tabbar'); const r = t && t.getBoundingClientRect(); return r && r.height ? Math.max(100, Math.floor(r.top) - 6) : window.innerHeight; };
-    async function keep(v, url, h, key){
-      const img = new Image(); img.alt = ''; img.decoding = 'async'; img.src = url;
-      try { await img.decode(); } catch(e){ return; }
-      snaps[v] = { img, h, key };
+    const TITLE = { food: ['fork', 'Food'], burn: ['flame', 'Burn'], weight: ['scale', 'Weight'], trends: ['trends', 'Trends'], insights: ['bulb', 'Insights'] };
+    // ---- the pages waiting either side ----
+    const SLOT = {};   // view -> { el, pg, parked: [{ card, ph }], fresh }
+    let parkTimer = null, lastTouch = 0, headersStale = true;
+    const ord = (v) => VIEWS.indexOf(v);
+    function copyHeader(v){
+      const src = document.getElementById('appHeader');
+      const hd = src.cloneNode(true);
+      const dd = hd.querySelector('#appMenuDropdown'); if(dd) dd.remove();
+      const t = hd.querySelector('#pageTitle'), P = TITLE[v];
+      if(t) t.innerHTML = P ? `${LI(P[0], 'pt-ico')}<span>${P[1]}</span>` : '';
+      const from = src.querySelectorAll('canvas'), to = hd.querySelectorAll('canvas');
+      to.forEach((c, i) => { try { if(from[i] && from[i].width) c.getContext('2d').drawImage(from[i], 0, 0); } catch(e){} });
+      return hd;
     }
-    const stillEnough = () => !lock && !swapping && !document.hidden && !somethingOpen() && !document.getElementById('tipPop') && !document.querySelector('.tabbar:active')
-      && Date.now() - lastTouch > 900 && Date.now() - lastScroll > 500;
-    async function refreshPictures(){
-      const P = snapper();
-      if(!P || refreshing) return;
-      if(!stillEnough()){ scheduleRefresh(700); return; }
-      const i = VIEWS.indexOf(current);
-      const want = [current, VIEWS[i - 1], VIEWS[i + 1]].filter((v) => v && !fresh(v));
-      if(!want.length) return;
-      refreshing = true; abortRefresh = false; lastRefresh = Date.now();
-      const back = current, y = window.scrollY, key = snapKey(), root = document.documentElement;
-      const chartAnim = window.Chart && Chart.defaults ? Chart.defaults.animation : undefined;
-      let covered = false;
-      try {
-        await P.coverScreen(); covered = true;
-        root.classList.add('pic-still');
+    function park(v){
+      if(v === current || !VIEWS.includes(v)) return;
+      let sl = SLOT[v];
+      if(!sl){
+        const el = document.createElement('div');
+        el.className = 'swipe-slot'; el.setAttribute('aria-hidden', 'true'); el.inert = true;
+        const pg = document.createElement('div');
+        pg.className = 'wrap pv slot-page'; pg.dataset.pv = v;
+        el.appendChild(pg); document.body.appendChild(el);
+        sl = SLOT[v] = { el, pg, parked: [] };
+      }
+      sl.el.style.transform = `translate3d(${ord(v) < ord(current) ? -W() : W()}px,0,0)`;
+      const old = sl.pg.querySelector(':scope > .app-header'), hd = copyHeader(v);
+      if(old) old.replaceWith(hd); else sl.pg.prepend(hd);
+      if(!sl.parked.length){
+        [...page.querySelectorAll(':scope > [data-view-card="' + v + '"]')].forEach((card) => {
+          const ph = document.createComment('card'); card.before(ph); sl.pg.appendChild(card); sl.parked.push({ card, ph });
+        });
+        // drawn as it will be when it's the page: opened (expanded) and rendered, charts without their grow-in
+        const ca = window.Chart && Chart.defaults ? Chart.defaults.animation : undefined;
         if(window.Chart && Chart.defaults) Chart.defaults.animation = false;
-        for(const v of want){
-          if(abortRefresh) break;
-          if(v !== current) setView(v, { fromHistory: true, quiet: true }); else window.scrollTo(0, 0);
-          await frames(2);
-          if(abortRefresh) break;
-          const h = barTop();
-          const r = await P.snapshotView({ height: h }).catch(() => null);
-          if(r && r.url && !abortRefresh) await keep(v, r.url, h, key);
-        }
-      } catch(e){}
-      finally {
-        if(current !== back) setView(back, { fromHistory: true, quiet: true, keepScroll: true });
-        window.scrollTo(0, y);
-        await frames(2);
-        if(window.Chart && Chart.defaults && chartAnim !== undefined) Chart.defaults.animation = chartAnim;
-        root.classList.remove('pic-still');
-        if(covered) await P.uncoverScreen().catch(() => {});
-        refreshing = false;
-        if(abortRefresh) scheduleRefresh(1500);
+        try { if(open[v]) open[v](); } catch(e){}
+        if(window.Chart && Chart.defaults && ca !== undefined) requestAnimationFrame(() => { Chart.defaults.animation = ca; });
       }
+      try { layoutRingPair('', sl.pg); layoutRingPair('T', sl.pg); } catch(e){}
+      syncPulses();
     }
-    function scheduleRefresh(ms){ if(!snapper()) return; clearTimeout(refreshTimer); refreshTimer = setTimeout(refreshPictures, Math.max(ms || 900, 1200 - (Date.now() - lastRefresh))); }
-    window.__tabSnapSoon = (ms) => { if(!refreshing) scheduleRefresh(ms); };
-    window.__tabSnaps = snaps;
-    window.__refreshPictures = refreshPictures;
-    { const P = snapper(); if(P && P.addListener) try { P.addListener('coverTouched', () => { abortRefresh = true; }); } catch(e){} }
-    document.addEventListener('touchstart', () => { lastTouch = Date.now(); if(refreshing) abortRefresh = true; }, { passive: true, capture: true });
+    // every live dot pulses from the same moment, so a copy and the real one are always in step
+    function syncPulses(){ try { document.getAnimations().forEach((a) => { if(a.animationName === 'rnPulse') a.startTime = 0; }); } catch(e){} }
+    window.__syncPulses = syncPulses;
+    function unpark(v){
+      const sl = SLOT[v]; if(!sl) return;
+      sl.parked.forEach(({ card, ph }) => { if(ph.parentNode) ph.replaceWith(card); else page.appendChild(card); });
+      sl.el.remove(); delete SLOT[v];
+    }
+    // the two neighbours of the current page wait beside it; any other page is put back
+    function parkNeighbours(){
+      if(lock || swapping) return;
+      const i = ord(current), want = [VIEWS[i - 1], VIEWS[i + 1]].filter(Boolean);
+      Object.keys(SLOT).forEach((v) => { if(!want.includes(v)) unpark(v); });
+      want.forEach(park);
+      headersStale = false;
+    }
+    function scheduleParking(ms){
+      clearTimeout(parkTimer);
+      parkTimer = setTimeout(() => {
+        if(lock || swapping || Date.now() - lastTouch < 250){ scheduleParking(250); return; }
+        parkNeighbours();
+      }, ms == null ? 120 : ms);
+    }
+    window.__pager = {
+      before(v){ if(SLOT[v]) unpark(v); },
+      after(quiet){ if(!quiet) scheduleParking(120); },
+      dirty(){ headersStale = true; requestAnimationFrame(syncPulses); if(!lock && !swapping) scheduleParking(400); },
+      slots: SLOT, park, unpark, parkNeighbours
+    };
+    document.addEventListener('touchstart', () => { lastTouch = Date.now(); }, { passive: true, capture: true });
     document.addEventListener('touchend', () => { lastTouch = Date.now(); }, { passive: true, capture: true });
-    window.addEventListener('scroll', () => { lastScroll = Date.now(); }, { passive: true });
-    // ---- the incoming page ----
-    const peek = document.createElement('div');
-    peek.id = 'swipePeek'; peek.setAttribute('aria-hidden', 'true'); peek.hidden = true;
-    document.body.appendChild(peek);
-    const TITLES = { home: ['', ''], food: ['fork', 'Food'], burn: ['flame', 'Burn'], weight: ['scale', 'Weight'], trends: ['trends', 'Trends'], insights: ['bulb', 'Insights'] };
-    function showPeek(v){
-      if(peekFor === v && !peek.hidden) return;
-      peekFor = v;
-      const sn = snaps[v];
-      peek.style.transition = 'none'; peek.style.opacity = '1';
-      peek.innerHTML = '';
-      if(sn){ peek.className = 'sp-img'; sn.img.style.height = sn.h + 'px'; peek.appendChild(sn.img); }
-      else {
-        const t = TITLES[v] || ['', ''];
-        peek.className = 'sp-plain';
-        peek.innerHTML = t[1] ? `<div class="sp-in"><div class="page-title">${LI(t[0], 'pt-ico')}<span>${t[1]}</span></div></div>` : '';
+    // ---- following the finger ----
+    let showing = null;
+    const show = (v) => {
+      if(showing === v) return;
+      if(showing && SLOT[showing]) SLOT[showing].el.classList.remove('on');
+      showing = v;
+      if(v){
+        if(!SLOT[v] || headersStale){ parkNeighbours(); }
+        if(SLOT[v]) SLOT[v].el.classList.add('on');
       }
-      peek.hidden = false;
-    }
-    function hidePeek(){ peek.hidden = true; peek.innerHTML = ''; peek.style.transform = ''; peek.style.transition = ''; peek.style.opacity = ''; peekFor = null; page.style.willChange = ''; }
+    };
     const place = (x) => {
-      const i = VIEWS.indexOf(current), j = i + (x < 0 ? 1 : -1);
+      const i = ord(current), j = i + (x < 0 ? 1 : -1);
       edge = j < 0 || j >= VIEWS.length;
       page.style.transform = `translate3d(${(edge ? x * 0.25 : x).toFixed(1)}px,0,0)`;
-      if(edge || x === 0){ if(!peek.hidden) hidePeek(); page.style.willChange = 'transform'; return; }
-      showPeek(VIEWS[j]);
-      peek.style.transform = `translate3d(${(x + (x < 0 ? W() : -W())).toFixed(1)}px,0,0)`;
+      if(edge || x === 0){ show(null); return; }
+      const v = VIEWS[j]; show(v);
+      if(SLOT[v]) SLOT[v].el.style.transform = `translate3d(${(x + (x < 0 ? W() : -W())).toFixed(1)}px,0,0)`;
     };
     // springs: a let-go finishes in 180-340ms depending on how far is left and how fast the finger was going
     const CURVE = 'cubic-bezier(.22,.75,.25,1)';
     const springBack = () => {
-      const t = 240;
+      const t = 240, v = showing, sl = v && SLOT[v];
       page.style.transition = `transform ${t}ms ${CURVE}`; page.style.transform = 'translate3d(0,0,0)';
-      if(!peek.hidden){ peek.style.transition = `transform ${t}ms ${CURVE}`; peek.style.transform = `translate3d(${dx < 0 ? W() : -W()}px,0,0)`; }
-      setTimeout(() => { page.style.transition = ''; page.style.transform = ''; if(!lock) hidePeek(); scheduleRefresh(900); }, t + 20);
+      if(sl){ sl.el.style.transition = `transform ${t}ms ${CURVE}`; sl.el.style.transform = `translate3d(${dx < 0 ? W() : -W()}px,0,0)`; }
+      setTimeout(() => {
+        page.style.transition = ''; page.style.transform = ''; page.style.willChange = '';
+        if(sl){ sl.el.style.transition = ''; }
+        if(!lock) show(null);
+      }, t + 20);
     };
+    let lastX = 0, lastT = 0, vx = 0;
     document.addEventListener('touchstart', (e) => {
       track = false; lock = null; dx = 0;
-      if(swapping || refreshing || e.touches.length !== 1 || !document.body.classList.contains('tabs') || blocked(e.target) || somethingOpen()) return;
+      if(swapping || e.touches.length !== 1 || !document.body.classList.contains('tabs') || blocked(e.target) || somethingOpen()) return;
       const t = e.touches[0]; sx = t.clientX; sy = t.clientY; st = Date.now(); track = true;
       lastX = sx; lastT = performance.now(); vx = 0;
     }, { passive: true });
-    let lastX = 0, lastT = 0, vx = 0;
     document.addEventListener('touchmove', (e) => {
       if(!track) return;
       if(e.touches.length !== 1){ track = false; if(lock === 'x') springBack(); lock = null; return; }
@@ -15327,7 +15523,7 @@ window.addEventListener('scroll', () => {
       if((cv && cv.style.touchAction === 'none') || (typeof wkHold !== 'undefined' && wkHold && wkHold.active)){ track = false; if(lock === 'x') springBack(); lock = null; return; }   // a chart is reading days
       const t = e.touches[0], mx = t.clientX - sx, my = t.clientY - sy;
       if(lock == null){
-        if(Math.abs(mx) > 10 && Math.abs(mx) > Math.abs(my) * 1.3){ lock = 'x'; clearTimeout(refreshTimer); page.style.transition = 'none'; page.style.willChange = 'transform'; }
+        if(Math.abs(mx) > 10 && Math.abs(mx) > Math.abs(my) * 1.3){ lock = 'x'; clearTimeout(parkTimer); page.style.transition = 'none'; page.style.willChange = 'transform'; }
         else if(Math.abs(my) > 10){ track = false; return; }
         else return;
       }
@@ -15341,50 +15537,48 @@ window.addEventListener('scroll', () => {
       if(!track) return; track = false;
       if(lock !== 'x'){ lock = null; return; }
       lock = null;
-      const i = VIEWS.indexOf(current), j = i + (dx < 0 ? 1 : -1);
+      const i = ord(current), j = i + (dx < 0 ? 1 : -1);
       const flick = Math.abs(vx) > 0.45 && Math.sign(vx) === Math.sign(dx);   // px per ms, in the direction of the drag
       const go = !edge && e.type === 'touchend' && (Math.abs(dx) > W() * 0.33 || (Math.abs(dx) > 40 && flick))
-        && !(window.getSelection && String(window.getSelection()).length);
+        && !(window.getSelection && String(window.getSelection()).length) && SLOT[VIEWS[j]];
       if(!go){ springBack(); return; }
       haptic(); slideTo(VIEWS[j], dx < 0 ? 1 : -1, Math.abs(vx));
     };
     document.addEventListener('touchend', end, { passive: true });
     document.addEventListener('touchcancel', end, { passive: true });
-    // finish the slide: both pages go the rest of the way, then the real page is put in under the picture.
-    // Nothing animates while it goes in, so it lands exactly as pictured and the picture simply goes.
+    // finish the slide, then hand the page over: the cards go back to the app's page and it becomes that tab,
+    // in one step, with nothing animating, so the frame after is the frame before
     function slideTo(v, dir, speed){
       const root = document.documentElement;
-      if(reduced()){ page.style.transform = ''; hidePeek(); setView(v); return; }
+      if(!SLOT[v]) parkNeighbours();
+      const sl = SLOT[v];
+      if(reduced() || !sl){ page.style.transform = ''; show(null); setView(v); return; }
       swapping = true;
-      clearTimeout(refreshTimer);
-      showPeek(v);
-      if(!peek.style.transform) peek.style.transform = `translate3d(${dir > 0 ? W() : -W()}px,0,0)`;
-      void peek.offsetWidth;
+      clearTimeout(parkTimer);
+      show(v);
       const left = W() - Math.abs(dx);
       const t = Math.round(Math.min(340, Math.max(180, speed > 0.2 ? left / speed * 1.6 : 300)));
       page.style.willChange = 'transform';
-      page.style.transition = `transform ${t}ms ${CURVE}`; peek.style.transition = `transform ${t}ms ${CURVE}`;
-      page.style.transform = `translate3d(${dir > 0 ? -W() : W()}px,0,0)`; peek.style.transform = 'translate3d(0,0,0)';
-      const exact = peek.className === 'sp-img' && fresh(v);
-      setTimeout(async () => {
-        const chartAnim = window.Chart && Chart.defaults ? Chart.defaults.animation : undefined;
-        root.classList.add('vt-swipe', 'pic-still');
-        if(window.Chart && Chart.defaults) Chart.defaults.animation = false;
-        page.style.transition = 'none'; page.style.transform = ''; page.style.willChange = '';
-        setView(v, { quiet: true });
-        await frames(2);
-        const done = () => {
-          hidePeek();
-          if(window.Chart && Chart.defaults && chartAnim !== undefined) Chart.defaults.animation = chartAnim;
-          root.classList.remove('vt-swipe', 'pic-still');
-          page.style.transition = ''; swapping = false;
-          scheduleRefresh(900);
-        };
-        if(exact){ done(); return; }
-        peek.style.transition = 'opacity .16s ease'; peek.style.opacity = '0';
-        setTimeout(done, 170);
-      }, t + 10);
+      void sl.el.offsetWidth;
+      page.style.transition = `transform ${t}ms ${CURVE}`; sl.el.style.transition = `transform ${t}ms ${CURVE}`;
+      page.style.transform = `translate3d(${dir > 0 ? -W() : W()}px,0,0)`; sl.el.style.transform = 'translate3d(0,0,0)';
+      setTimeout(() => handOver(v), t + 10);
     }
+    function handOver(v){
+      const root = document.documentElement;
+      root.classList.add('vt-swipe', 'vt-settle'); clearTimeout(window.__settleT); window.__settleT = setTimeout(() => root.classList.remove('vt-settle'), 700);
+      page.style.transition = 'none'; page.style.transform = ''; page.style.willChange = '';
+      showing = null;
+      setView(v, { quiet: true });   // takes the cards back from the page beside (and removes it)
+      syncPulses();
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        root.classList.remove('vt-swipe'); page.style.transition = ''; swapping = false;
+        scheduleParking(60);
+      }));
+    }
+    // for checks: put the page beside exactly where a finished slide leaves it, then hand over
+    window.__pager.stage = (v) => { if(!SLOT[v]) parkNeighbours(); show(v); const d = ord(v) > ord(current) ? 1 : -1; page.style.transform = `translate3d(${d > 0 ? -W() : W()}px,0,0)`; SLOT[v].el.style.transform = 'translate3d(0,0,0)'; swapping = true; };
+    window.__pager.handOver = handOver;
     window.__slideTo = slideTo;
     window.__tabSwipe = { blocked, somethingOpen };
   })();
@@ -15392,13 +15586,18 @@ window.addEventListener('scroll', () => {
     const b = ev.target.closest('[data-view]'); if(!b) return;
     haptic();
     if(b.dataset.view === current){ window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    // the new tab appears in one step, nothing on it animating in
+    const root = document.documentElement; root.classList.add('vt-swipe', 'vt-settle');
+    clearTimeout(window.__settleT); window.__settleT = setTimeout(() => root.classList.remove('vt-settle'), 700);
     setView(b.dataset.view);
+    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('vt-swipe')));
   });
   window.addEventListener('popstate', (ev) => { const v = (ev.state && ev.state.view) || (location.hash || '').slice(1) || 'home'; setView(v, { fromHistory: true }); });
   let tick = false;
   function compact(){ bar.classList.remove('compact'); }   // the bar stays full: icon and label
   window.addEventListener('scroll', () => { if(tick) return; tick = true; requestAnimationFrame(() => { tick = false; compact(); }); }, { passive: true });
   document.body.classList.add('tabs');
+  setTimeout(() => document.body.classList.remove('intro'), 1400);   // after the opening rise-in
   const start = (location.hash || '').slice(1);
   document.body.dataset.view = 'home';
   try { history.replaceState({ view: 'home' }, '', location.pathname + location.search); } catch(e){}

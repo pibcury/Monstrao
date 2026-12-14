@@ -15261,7 +15261,8 @@ window.addEventListener('scroll', () => {
   function widgetSnapshot(){
     const d = todayStr(), e = entries[d], t = computeTargets();
     const eaten = consumedTotal(e) || 0;
-    const burned = hasBurned(e) ? e.burned : 0;
+    const live = widgetLive(d);   // today's burn worked out now, so the widget can carry on from this moment
+    const burned = live ? live.burned : hasBurned(e) ? e.burned : 0;
     const protein = consumedMacro(e, 'protein') || 0;
     const sign = userGoals && userGoals.weightGoal === 'lose' ? -1 : userGoals && userGoals.weightGoal === 'gain' ? 1 : 0;
     return { date: d, eaten: Math.round(eaten), burned: Math.round(burned), target: t ? Math.round(t.calorieTarget) : 0,
@@ -15270,8 +15271,28 @@ window.addEventListener('scroll', () => {
       fat: Math.round(consumedMacro(e, 'fat') || 0), fatGoal: t ? Math.round(t.fatTarget || 0) : 0,
       burnTarget: t ? Math.round(t.burnTarget || 0) : 0, netGoal: t ? Math.round((t.calorieTarget || 0) - (t.burnTarget || 0)) : 0, hasGoal: !!t,
       balance: Math.round(eaten - burned), planBalance: t ? sign * Math.round(t.dailyDelta || 0) : 0,
-      hide: !!(userProfile && userProfile.widgetHide), updatedAt: Date.now() };
+      hide: !!(userProfile && userProfile.widgetHide), updatedAt: Date.now(), live };
   }
+  // Dec 14: what the widget needs to keep today's burn moving between app opens. The resting burn (and the
+  // everyday-movement estimate) grow with the hour; the movement part follows Apple Health's steps and active
+  // energy, which the widget reads itself. raw* are Apple Health's totals now (what the widget will compare
+  // against); steps/active are the same after Fera's adjustments (duplicates, steps inside workouts), which the
+  // widget moves by the change in the raw totals and runs through the same formula as burnParts.
+  function widgetLive(d){
+    let p = null; try { p = burnParts(d); } catch(err){}
+    if(!p || p.manual || !p.isToday) return null;
+    const ed = (k) => p.parts.some((q) => q.key === k && q.edited), val = (k) => (p.parts.find((q) => q.key === k) || {}).auto || 0;
+    const restPerDay = p.frac > 0.02 ? ((ed('rest') ? 0 : val('rest')) + (ed('living') ? 0 : val('living'))) / p.frac : 0;
+    const raw = healthData[d] || {}, h = p.health;
+    let mode = null;
+    if(h && !p.noHealth && !ed('steps') && !ed('active') && !ed('watch')) mode = p.path === 'watch' ? 'watch' : p.path === 'phone' ? 'phone' : p.path === 'wearable' ? 'wearable' : null;
+    return { at: Date.now(), burned: Math.round(p.total), restPerDay: Math.round(restPerDay), mode,
+      perStep: mode ? +(walkKcal(1000) / 1000).toFixed(5) : 0,
+      rawSteps: mode ? Math.round(raw.steps || 0) : 0, rawActive: mode ? Math.round(raw.active || 0) : 0,
+      steps: mode ? Math.max(0, Math.round((h.steps || 0) - (p.woSteps || 0))) : 0, active: mode ? Math.round(h.active || 0) : 0,
+      workouts: mode ? Math.round(hkWorkoutKcal(h)) : 0, allDay: !!(h && Array.isArray(h.workouts)) };
+  }
+  window.__widgetSnapshot = widgetSnapshot;   // for checks
   let timer = null, last = '';
   window.feraWidgetSync = function(){
     clearTimeout(timer);
@@ -15279,7 +15300,7 @@ window.addEventListener('scroll', () => {
       const p = P(); if(!p || typeof p.saveWidgetData !== 'function' || !appStarted) return;
       const today = widgetSnapshot();
       const config = { apiKey: firebaseConfig.apiKey, estimateUrl: AI_ESTIMATE_URL, aiAllowed: aiConsented() };
-      const key = JSON.stringify([today, config].map((x) => Object.assign({}, x, { updatedAt: 0 })));
+      const key = JSON.stringify([today, config].map((x) => Object.assign({}, x, { updatedAt: 0 }, x.live ? { live: Object.assign({}, x.live, { at: 0 }), burned: 0, balance: 0 } : {})));
       if(key === last) return;
       last = key;
       try { await p.saveWidgetData({ today, config }); } catch(e){}

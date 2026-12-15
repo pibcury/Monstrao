@@ -7013,10 +7013,24 @@ function hkNet(h, iso){
   const c = _hkNetCache.get(h); if(c && c.ver === ver) return c.out;
   const dup = hkSort(h.workouts);
   const counted = [], hidden = [];
+  // Dec 15: Apple Health's active energy counts a session recorded by two apps once. So "Don't count" on one
+  // copy takes nothing off while the other copy still counts, and when the whole session is off it comes off
+  // once (at the kept copy's kcal), not once per copy.
+  const partner = new Map();
+  dup.forEach((of, k) => { const w = h.workouts.find((x) => hkKey(x) === k); if(w){ partner.set(k, of); partner.set(hkKey(of), w); } });
+  const counts = (w) => { const k = hkKey(w); return !off[k] && !(dup.has(k) && !keepDup[k]); };
+  const sessOff = new Set();
   let offKcal = 0;
   h.workouts.forEach((w) => {
     const k = hkKey(w);
-    if(off[k]){ hidden.push(Object.assign({}, w, { why: 'off', key: k })); if(typeof w.kcal === 'number') offKcal += w.kcal; return; }
+    if(off[k]){
+      hidden.push(Object.assign({}, w, { why: 'off', key: k }));
+      const pt = partner.get(k);
+      if(!pt){ if(typeof w.kcal === 'number') offKcal += w.kcal; }
+      else if(!counts(pt)){ const sk = [k, hkKey(pt)].sort().join('~'), kept = dup.has(k) ? pt : w;
+        if(!sessOff.has(sk)){ sessOff.add(sk); if(typeof kept.kcal === 'number') offKcal += kept.kcal; } }
+      return;
+    }
     if(dup.has(k) && !keepDup[k]){ const of = dup.get(k); hidden.push(Object.assign({}, w, { why: 'dup', key: k, ofName: of.src || of.name })); return; }
     counted.push(Object.assign({}, w, { key: k, dupKept: dup.has(k) }));
   });
@@ -8189,9 +8203,14 @@ function renderHealthCharts(){
       const dates = filterDatesByHorizon(Array.from(new Set(sortedDates().concat(Object.keys(healthData)))).sort(), trendHorizon);
       const labels = dates.map(trendLabel);
       const wk = (d) => { const p = burnParts(d); const q = p && p.parts.find(x => x.key === 'workouts'); return q && q.value > 0 ? q.value : null; };
+      // Dec 15: active energy (or Apple Watch activity) is the Burn page's own line for the day, so the two
+      // always agree (WHOOP resting netted, duplicates once, "Don't count", edits)
+      const part = (d) => { let p = null; try { p = burnParts(d); } catch(e){} if(!p || p.noHealth) return null;
+        const q = p.parts.find((x) => x.key === (path === 'watch' ? 'watch' : 'active')); return q ? q.value : null; };
       const vals = dates.map(d => {
         if(k === 'active' && logged) return wk(d);
-        const h = healthFor(d); if(!h) return null; return k === 'steps' ? (typeof h.steps === 'number' ? h.steps : null) : (h.active || 0);
+        if(k === 'active') return healthFor(d) ? part(d) : null;
+        const h = healthFor(d); if(!h) return null; return typeof h.steps === 'number' ? h.steps : null;
       });
       if(titleEl){
         const n = vals.filter(v => v != null && v > 0);

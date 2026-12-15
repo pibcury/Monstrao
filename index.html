@@ -1139,6 +1139,12 @@
   .bc-main small{font-size:12px;color:var(--muted);line-height:1.4;}
   .bc-main small.bc-calc{font-variant-numeric:tabular-nums;opacity:.85;}
   .bc-ah{display:inline-flex;align-items:center;gap:3px;color:var(--ink);font-weight:600;}
+  /* Dec 15: Apple Health's heart beside the parts it feeds, and above the ring's "synced" line, beating softly */
+  .bc-hk{display:inline-flex;vertical-align:-1px;margin-left:6px;}
+  .bcx-src .bc-hk{margin:0 1px 0 0;vertical-align:0;}
+  .bc-hk .ah-ico{width:13px;height:13px;transform-origin:50% 60%;animation:hkBeat 2.6s ease-in-out infinite;}
+  @keyframes hkBeat{0%,58%,100%{transform:scale(1);opacity:.85;} 66%{transform:scale(1.16);opacity:1;} 74%{transform:scale(1);opacity:.9;} 81%{transform:scale(1.1);opacity:1;} 90%{transform:scale(1);opacity:.85;}}
+  @media (prefers-reduced-motion: reduce){ .bc-hk .ah-ico{animation:none;opacity:1;} }
   .bc-ah .ah-ico{width:12px;height:12px;}
   .bc-num{font-family:'Sora',sans-serif;font-weight:600;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap;}
   .bc-u{font:600 11px 'Inter',sans-serif;color:var(--muted);margin-left:3px;}
@@ -2751,7 +2757,7 @@
   .wt-legend i.gl{background:none;border-top:2px dashed #4ADE80;height:0;}
   .bc-wo.static{cursor:default;} .bc-wo.static.dim{opacity:.75;}
   .bc-dg{display:flex;flex-direction:column;gap:2px;padding:4px 0 2px;}
-  .bc-dg-r{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:12px;background:rgba(244,245,250,.03);}
+  .bc-dg-r{display:flex;align-items:center;gap:10px;padding:7px 12px;border-radius:12px;background:rgba(244,245,250,.03);}
   .bc-dg-r i{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
   .bc-dg-r span{flex:1;display:flex;flex-direction:column;font-size:13px;font-weight:600;min-width:0;} .bc-dg-r small{font-size:11.5px;color:var(--muted);font-weight:500;}
   .bc-dg-r b{font:700 13px 'Sora',sans-serif;font-variant-numeric:tabular-nums;}
@@ -3332,7 +3338,7 @@
   html.vt-swipe .wrap, html.vt-swipe .wrap *{transition:none !important;}
   html.vt-swipe .wrap *, html.vt-settle .wrap *{animation-delay:-10s !important;}
   /* the live dots keep pulsing in step everywhere (they're timed from the page's clock, see syncPulses) */
-  html.vt-swipe .wrap .ds-live, html.vt-settle .wrap .ds-live, html.vt-swipe .wrap .rn-live, html.vt-settle .wrap .rn-live, .swipe-slot .ds-live, .swipe-slot .rn-live{animation-delay:0s !important;}
+  html.vt-swipe .wrap .ds-live, html.vt-settle .wrap .ds-live, html.vt-swipe .wrap .rn-live, html.vt-settle .wrap .rn-live, .swipe-slot .ds-live, .swipe-slot .rn-live, html.vt-swipe .wrap .bc-hk .ah-ico, html.vt-settle .wrap .bc-hk .ah-ico, .swipe-slot .bc-hk .ah-ico{animation-delay:0s !important;}
   html{scrollbar-gutter:stable;}
 </style>
 </head>
@@ -5395,9 +5401,9 @@ function burnPartSub(p, q){
   switch(q.key){
     case 'rest': return p.isToday ? `${Math.min(24, Math.floor(p.frac * 24))} of 24 hours so far` : '';
     case 'living': return p.noHealth ? 'No Apple Health data for this day' : '';
-    case 'steps': return p.health && typeof p.health.steps === 'number' ? `<span class="bc-stc">${fmtN(p.health.steps)} steps</span>${AH_SRC()}` : `${AH_SRC()} · no step count for this day`;
-    case 'watch': case 'active': return AH_SRC();
-    case 'workouts': return p.workouts.length ? `${p.workouts.length} logged` : (p.legacyActivity ? `${DAY_ACTIVITY[p.legacyActivity].label} day (older activity tag)` : watchMissed() ? `Only for workouts your ${p.path === 'watch' ? 'Apple Watch' : 'watch or ring'} missed` : 'Nothing logged yet');
+    case 'steps': return p.health && typeof p.health.steps === 'number' ? `<span class="bc-stc">${fmtN(p.health.steps)} steps</span>` : 'No step count for this day';
+    case 'watch': case 'active': return '';
+    case 'workouts': return p.workouts.length ? `${p.workouts.length} logged` : (p.legacyActivity ? `${DAY_ACTIVITY[p.legacyActivity].label} day (older activity tag)` : watchMissed() ? '' : 'Nothing logged yet');
     case 'digest': return p.digestion && p.digestion.how === 'none' ? 'Nothing eaten logged yet' : '';
   }
   return '';
@@ -5560,7 +5566,7 @@ function digestRowsHTML(p){
   const e = entries[p.iso || selectedDate], dg = p.digestion;
   if(!dg || dg.how !== 'macros') return '';
   const P = consumedMacro(e, 'protein'), C = consumedMacro(e, 'carbs'), F = consumedMacro(e, 'fat');
-  const row = (k, name, g, per, rate) => { const kcal = g * per * rate; return `<div class="bc-dg-r"><i style="background:${MACRO_COLOR[k]}"></i><span>${name}<small>${fmtN(g)} g · ${fmtN(g * per)} kcal</small></span><b>+${fmtN(kcal)}<small class="bc-u">kcal</small></b></div>`; };
+  const row = (k, name, g, per, rate) => { const kcal = g * per * rate; return `<div class="bc-dg-r"><span>${name}<small>${fmtN(g)} g · ${fmtN(g * per)} kcal</small></span><b>+${fmtN(kcal)}<small class="bc-u">kcal</small></b></div>`; };
   return `<div class="bc-extra"><div class="bc-dg">${row('protein', 'Protein', P, 4, TEF.protein)}${row('carbs', 'Carbs', C, 4, TEF.carbs)}${row('fat', 'Fat', F, 9, TEF.fat)}</div></div>`;
 }
 function workoutRowsHTML(p){
@@ -5596,7 +5602,7 @@ function renderBurnCard(){
     let srcLine;
     if(p.kept) srcLine = `From ${p.keptFrom} · kept from before the switch`;
     else if(p.manual) srcLine = 'Your own number for this day';
-    else if(def.apple && p.health) srcLine = `${AH_ICON}Apple Health · synced ${relTimeShort(p.health.at) || '—'}`;
+    else if(def.apple && p.health) srcLine = `<span class="bc-hk">${AH_ICON}</span>Apple Health · synced ${relTimeShort(p.health.at) || '—'}`;
     else if(def.apple) srcLine = `${AH_ICON}No Apple Health data for this day${isToday ? ' yet' : ''}`;
     else srcLine = 'Calculated from your profile, food and workouts';
     // the day's total inside a ring made of its parts
@@ -5623,7 +5629,7 @@ function renderBurnCard(){
       if(q.edited) tag += '<em class="bc-edited">edited</em>';
       const share = Math.round(Math.max(0, q.value) / ringTot * 100);
       html += `<div class="bcx-part" data-part="${q.key}"><div class="bc-row"><span class="bcx-ico" style="background:${info.color}22;color:${info.color}">${BURN_ICONS[q.key] || ''}</span>
-        <div class="bc-main"><b class="bc-name"><span class="bc-nl">${q.key === 'living' && p.noHealth ? 'Everyday movement' : q.key === 'workouts' && watchMissed() ? 'Added workouts' : info.label}${qTip(burnPartTip(p, q, path), info.label)}</span>${tag}</b>${(() => { const sub = burnPartSub(p, q); return sub ? `<small>${sub}</small>` : ''; })()}
+        <div class="bc-main"><b class="bc-name"><span class="bc-nl">${q.key === 'living' && p.noHealth ? 'Everyday movement' : q.key === 'workouts' && watchMissed() ? 'Added workouts' : info.label}${def.apple && ['steps', 'active', 'watch'].includes(q.key) ? `<span class="bc-hk" role="img" aria-label="from Apple Health">${AH_ICON}</span>` : ''}${qTip(burnPartTip(p, q, path), info.label)}</span>${tag}</b>${(() => { const sub = burnPartSub(p, q); return sub ? `<small>${sub}</small>` : ''; })()}
           ${q.key === 'rest' && learnStatus().state !== 'learned' ? `<small class="bc-learn">${bmrStatusText().line}</small>` : ''}
           ${q.edited ? `<button class="bc-link" data-bc="reset" data-k="${q.key}" type="button">Reset to ${fmtN(q.auto)}</button>` : ''}</div>
         <div class="bcx-n"><div class="bc-num" aria-label="${fmtN(q.value)} kcal">${fmtN(q.value)}</div><small class="bcx-pct" aria-label="${share}% of the day's burn"><i style="background:${info.color}"></i>${share}%</small></div></div>`;
@@ -15504,7 +15510,7 @@ window.addEventListener('scroll', () => {
       syncPulses();
     }
     // every live dot pulses from the same moment, so a copy and the real one are always in step
-    function syncPulses(){ try { document.getAnimations().forEach((a) => { if(a.animationName === 'rnPulse') a.startTime = 0; }); } catch(e){} }
+    function syncPulses(){ try { document.getAnimations().forEach((a) => { if(a.animationName === 'rnPulse' || a.animationName === 'hkBeat') a.startTime = 0; }); } catch(e){} }
     window.__syncPulses = syncPulses;
     function unpark(v){
       const sl = SLOT[v]; if(!sl) return;

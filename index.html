@@ -1585,6 +1585,17 @@
   .ring-net.empty b{color:var(--muted);}
   /* Trends sits one card deeper, so its top rings get a little smaller to leave room for the average between them */
   #trendRingSection .metrics-top .mring{max-width:100px;}
+  /* Dec 15: on Trends the figures are averages, not progress towards a goal, so they sit on solid discs in the
+     metric's colour (with a faint inner rim) instead of rings. The macro discs are a step smaller than the calorie ones. */
+  .mdisc, .mdisc-rim{display:none;}
+  #trendRingSection .mring-track, #trendRingSection .mring-prog, #trendRingSection .mring-over{display:none;}
+  #trendRingSection .mring-svg circle.mdisc{display:inline;fill:var(--m);stroke:none;}
+  #trendRingSection .mring-svg circle.mdisc-rim{display:inline;fill:none;stroke:rgba(255,255,255,0.35);stroke-width:1.5;}
+  #trendRingSection .mring-fig{color:#fff;}
+  #trendRingSection .mring-unit{color:rgba(255,255,255,0.78);}
+  #trendRingSection .metrics-macros .mring{max-width:69px;}
+  #trendRingSection .metrics-macros .mring-fig{color:#14161C;font-size:clamp(12px,3.4vw,13px);}
+  #trendRingSection .metrics-macros .mring-unit{color:rgba(20,22,28,0.72);}
   #ringNetT b{font-size:17px;}
   @keyframes netIn{from{opacity:0;transform:translate(-50%,-40%);}to{opacity:1;transform:translate(-50%,-50%);}}
 
@@ -3769,6 +3780,7 @@
         <div class="metric-name">Calories from Food</div>
         <div class="mring">
           <svg viewBox="0 0 120 120" class="mring-svg" aria-hidden="true">
+          <circle class="mdisc" cx="60" cy="60" r="54"></circle><circle class="mdisc-rim" cx="60" cy="60" r="49"></circle>
           <circle class="mring-track" cx="60" cy="60" r="50"></circle>
           <circle class="mring-prog" id="mProgCalT" cx="60" cy="60" r="50"></circle>
           <circle class="mring-over" id="mOverCalT" cx="60" cy="60" r="50"></circle>
@@ -3784,6 +3796,7 @@
         <div class="metric-name">Calories from Burn</div>
         <div class="mring">
           <svg viewBox="0 0 120 120" class="mring-svg" aria-hidden="true">
+          <circle class="mdisc" cx="60" cy="60" r="54"></circle><circle class="mdisc-rim" cx="60" cy="60" r="49"></circle>
           <circle class="mring-track" cx="60" cy="60" r="50"></circle>
           <circle class="mring-prog" id="mProgBurnT" cx="60" cy="60" r="50"></circle>
           <circle class="mring-over" id="mOverBurnT" cx="60" cy="60" r="50"></circle>
@@ -3802,6 +3815,7 @@
         <div class="metric-name">Protein</div>
         <div class="mring">
           <svg viewBox="0 0 120 120" class="mring-svg" aria-hidden="true">
+          <circle class="mdisc" cx="60" cy="60" r="54"></circle><circle class="mdisc-rim" cx="60" cy="60" r="49"></circle>
           <circle class="mring-track" cx="60" cy="60" r="50"></circle>
           <circle class="mring-prog" id="mProgProteinT" cx="60" cy="60" r="50"></circle>
           <circle class="mring-over" id="mOverProteinT" cx="60" cy="60" r="50"></circle>
@@ -3817,6 +3831,7 @@
         <div class="metric-name">Carbs</div>
         <div class="mring">
           <svg viewBox="0 0 120 120" class="mring-svg" aria-hidden="true">
+          <circle class="mdisc" cx="60" cy="60" r="54"></circle><circle class="mdisc-rim" cx="60" cy="60" r="49"></circle>
           <circle class="mring-track" cx="60" cy="60" r="50"></circle>
           <circle class="mring-prog" id="mProgCarbsT" cx="60" cy="60" r="50"></circle>
           <circle class="mring-over" id="mOverCarbsT" cx="60" cy="60" r="50"></circle>
@@ -3832,6 +3847,7 @@
         <div class="metric-name">Fat</div>
         <div class="mring">
           <svg viewBox="0 0 120 120" class="mring-svg" aria-hidden="true">
+          <circle class="mdisc" cx="60" cy="60" r="54"></circle><circle class="mdisc-rim" cx="60" cy="60" r="49"></circle>
           <circle class="mring-track" cx="60" cy="60" r="50"></circle>
           <circle class="mring-prog" id="mProgFatT" cx="60" cy="60" r="50"></circle>
           <circle class="mring-over" id="mOverFatT" cx="60" cy="60" r="50"></circle>

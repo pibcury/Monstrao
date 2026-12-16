@@ -1591,6 +1591,8 @@
   .ring-net.deficit{color:var(--deficit);border-color:rgba(74,222,128,.28);} .ring-net.surplus{color:var(--surplus);border-color:rgba(255,92,122,.3);}
   .ring-net.deficit b{color:var(--deficit);} .ring-net.surplus b{color:var(--surplus);}
   .ring-net.deficit .rn-k,.ring-net.surplus .rn-k{color:inherit;}
+  .ring-net.good, .ring-net.good b{color:var(--deficit);} .ring-net.good{border-color:rgba(74,222,128,.28);}
+  .ring-net.bad, .ring-net.bad b{color:var(--surplus);} .ring-net.bad{border-color:rgba(255,92,122,.3);}
   .ring-net.empty b{color:var(--muted);}
   /* Trends sits one card deeper, so its top rings get a little smaller to leave room for the average between them */
   #trendRingSection .metrics-top .mring{max-width:100px;}
@@ -4845,14 +4847,21 @@ function renderRingNet(d, cal, burn){
   }
   const net = Math.round((cal || 0) - (burn || 0));
   const kind = net < 0 ? 'deficit' : net > 0 ? 'surplus' : 'even';
-  // good: on the side the plan asks for (maintain: within 150 either way)
-  const good = goal == null ? null : goal < 0 ? net <= 0 : goal > 0 ? net >= 0 : Math.abs(net) <= 150;
+  const tone = netTone(net, goal);
   const frac = goal ? Math.max(0, Math.min(1, net / goal)) : null;
-  el.className = `ring-net ${kind}`;
+  el.className = `ring-net ${kind}${tone ? ' ' + tone : ''}`;
   el.setAttribute('aria-label', `${isToday ? 'Balance so far' : 'Balance'}: ${signedN(net)} kcal ${kind}. Goal ${goal == null ? 'not set' : signedN(goal)}.`);
   el.innerHTML = `<span class="rn-k">${isToday ? '<i class="rn-live" aria-hidden="true"></i>' : ''}${kind === 'even' ? 'Even' : kind}</span><b>${signedN(net)}</b>
     ${frac != null ? `<span class="rn-bar"><i style="width:${(frac * 100).toFixed(0)}%"></i></span>` : ''}
     ${goal != null ? `<span class="rn-g">goal <em>${goal === 0 ? '±0' : signedN(goal)}</em></span>` : ''}`;
+}
+// Dec 16: one colour rule for every deficit/surplus chip (Home, Trends, the widget): green on the side the goal
+// asks for, red otherwise. Losing: a deficit. Gaining: a surplus. Maintaining: within 150 kcal either way.
+// Without a goal: '' (the chip keeps deficit green / surplus red).
+function netTone(net, goal){
+  if(net == null || goal == null) return '';
+  const ok = goal < -50 ? net <= 0 : goal > 50 ? net >= 0 : Math.abs(net) <= 150;
+  return ok ? 'good' : 'bad';
 }
 // The two big rings and the deficit/surplus chip between them: the rings get as large as the space
 // allows (up to 100px) while staying clear of the chip, the chip sits level with the rings' centers,
@@ -8187,7 +8196,8 @@ function renderTrendsRingAndRuler(){
     netT.style.display = a == null ? 'none' : '';
     if(a != null){
       const n = Math.round(a), kind = n < 0 ? 'deficit' : n > 0 ? 'surplus' : 'even';
-      netT.className = 'ring-net ' + kind;
+      const tg = computeTargets(), tone = netTone(n, tg ? Math.round(tg.calorieTarget - tg.burnTarget) : null);
+      netT.className = 'ring-net ' + kind + (tone ? ' ' + tone : '');
       netT.setAttribute('aria-label', `Average balance: ${signedN(n)} kcal ${kind} a day`);
       netT.innerHTML = `<span class="rn-k">${kind === 'even' ? 'Even' : kind}</span><b>${signedN(n)}</b><span class="rn-g">avg a day</span>`;
     }

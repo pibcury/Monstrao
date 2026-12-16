@@ -571,6 +571,9 @@
 
   .ring-section-trend{margin:4px 0 20px;gap:10px;}
   .trend-chart-block{border-top:1px solid var(--rule);padding-top:4px;}
+  /* Dec 16: charts use most of the card's side padding (the unit sits in the chart's name, not on the axis) */
+  .trend-chart-block > button + div{margin-left:-14px;margin-right:-10px;}
+  .chart-unit{font-family:Inter,sans-serif;font-weight:500;font-size:0.82em;letter-spacing:0;color:var(--muted);margin-left:2px;}
   .trend-chart-block:first-of-type{border-top:none;}
   .chart-collapse-btn{
     display:flex;align-items:center;justify-content:space-between;width:100%;
@@ -3909,7 +3912,7 @@
 
       <div class="trend-chart-block" id="blockNet">
         <button class="chart-collapse-btn" id="toggleNetBtn" type="button">
-          <span class="chart-name">Calorie Deficit/Surplus</span>
+          <span class="chart-name">Calorie Deficit/Surplus <span class="chart-unit">(kcal)</span></span>
           <span class="chart-stats" id="trendNetChartTitle"></span>
           <span class="burn-chevron" id="netChevron">›</span>
         </button>
@@ -3918,7 +3921,7 @@
 
       <div class="trend-chart-block" id="blockConsumed">
         <button class="chart-collapse-btn" id="toggleConsumedBtn" type="button">
-          <span class="chart-name">Calories from Food</span>
+          <span class="chart-name">Calories from Food <span class="chart-unit">(kcal)</span></span>
           <span class="chart-stats" id="trendConsumedChartTitle"></span>
           <span class="burn-chevron" id="consumedChevron">›</span>
         </button>
@@ -3927,7 +3930,7 @@
 
       <div class="trend-chart-block" id="blockBurned">
         <button class="chart-collapse-btn" id="toggleBurnedBtn" type="button">
-          <span class="chart-name">Calories from Burn</span>
+          <span class="chart-name">Calories from Burn <span class="chart-unit">(kcal)</span></span>
           <span class="chart-stats" id="trendBurnedChartTitle"></span>
           <span class="burn-chevron" id="burnedChevron">›</span>
         </button>
@@ -3936,7 +3939,7 @@
 
       <div class="trend-chart-block" id="blockProtein" data-macro="protein">
         <button class="chart-collapse-btn" id="toggleProteinBtn" type="button">
-          <span class="chart-name">Protein</span>
+          <span class="chart-name">Protein <span class="chart-unit">(g)</span></span>
           <span class="chart-stats" id="trendProteinChartTitle"></span>
           <span class="burn-chevron" id="proteinChevron">›</span>
         </button>
@@ -3945,7 +3948,7 @@
 
       <div class="trend-chart-block" id="blockCarbs" data-macro="carbs">
         <button class="chart-collapse-btn" id="toggleCarbsBtn" type="button">
-          <span class="chart-name">Carbs</span>
+          <span class="chart-name">Carbs <span class="chart-unit">(g)</span></span>
           <span class="chart-stats" id="trendCarbsChartTitle"></span>
           <span class="burn-chevron" id="carbsChevron">›</span>
         </button>
@@ -3954,7 +3957,7 @@
 
       <div class="trend-chart-block" id="blockFat" data-macro="fat">
         <button class="chart-collapse-btn" id="toggleFatBtn" type="button">
-          <span class="chart-name">Fat</span>
+          <span class="chart-name">Fat <span class="chart-unit">(g)</span></span>
           <span class="chart-stats" id="trendFatChartTitle"></span>
           <span class="burn-chevron" id="fatChevron">›</span>
         </button>
@@ -3981,7 +3984,7 @@
       <!-- calories by meal, one chart each, after the others -->
       <div class="trend-chart-block" id="blockMealBreakfast" data-meal-chart="breakfast">
         <button class="chart-collapse-btn" id="toggleMealBreakfastBtn" type="button">
-          <span class="chart-name">Breakfast Calories</span>
+          <span class="chart-name">Breakfast Calories <span class="chart-unit">(kcal)</span></span>
           <span class="chart-stats" id="trendMealBreakfastChartTitle"></span>
           <span class="burn-chevron" id="mealBreakfastChevron">›</span>
         </button>
@@ -3990,7 +3993,7 @@
 
       <div class="trend-chart-block" id="blockMealLunch" data-meal-chart="lunch">
         <button class="chart-collapse-btn" id="toggleMealLunchBtn" type="button">
-          <span class="chart-name">Lunch Calories</span>
+          <span class="chart-name">Lunch Calories <span class="chart-unit">(kcal)</span></span>
           <span class="chart-stats" id="trendMealLunchChartTitle"></span>
           <span class="burn-chevron" id="mealLunchChevron">›</span>
         </button>
@@ -3999,7 +4002,7 @@
 
       <div class="trend-chart-block" id="blockMealDinner" data-meal-chart="dinner">
         <button class="chart-collapse-btn" id="toggleMealDinnerBtn" type="button">
-          <span class="chart-name">Dinner Calories</span>
+          <span class="chart-name">Dinner Calories <span class="chart-unit">(kcal)</span></span>
           <span class="chart-stats" id="trendMealDinnerChartTitle"></span>
           <span class="burn-chevron" id="mealDinnerChevron">›</span>
         </button>
@@ -4008,7 +4011,7 @@
 
       <div class="trend-chart-block" id="blockMealSnacks" data-meal-chart="snacks">
         <button class="chart-collapse-btn" id="toggleMealSnacksBtn" type="button">
-          <span class="chart-name">Snack Calories</span>
+          <span class="chart-name">Snack Calories <span class="chart-unit">(kcal)</span></span>
           <span class="chart-stats" id="trendMealSnacksChartTitle"></span>
           <span class="burn-chevron" id="mealSnacksChevron">›</span>
         </button>
@@ -4115,7 +4118,6 @@
           </div>
         </div>
       </div>
-      <p class="card-sub" style="margin-top:8px;">Automatically superseded once you log a newer weight in the Weight card — this is just the starting point.</p>
       <div class="field-row" style="margin-top:14px;">
         <div class="field">
           <label>Sex</label>
@@ -4126,7 +4128,7 @@
         </div>
       </div>
       <p class="card-sub" style="margin-top:4px;">Used only for the calorie/protein target formula below (Mifflin-St Jeor), which calibrates differently by sex.</p>
-      <p class="goals-autosave" style="margin-top:16px;"><span id="profileStatus" aria-live="polite">Changes save as you make them.</span></p>
+      <p class="goals-autosave" style="margin-top:16px;"><span id="profileStatus" aria-live="polite"></span></p>
     </div>
     <div class="overlay-card burn-mode-card">
       <div class="goal-group-title">Apple Health</div>
@@ -4238,7 +4240,7 @@
       <div class="methodology-text" id="methodologyText" style="display:none;"></div>
     </div>
 
-    <p class="goals-autosave"><span id="goalsStatus" aria-live="polite">Changes save as you make them.</span></p>
+    <p class="goals-autosave"><span id="goalsStatus" aria-live="polite"></span></p>
   </div>
 </div>
 
@@ -4744,11 +4746,11 @@ function renderQualityList(s, shares, t){
   if(!el) return;
   el.style.display = '';
   const goal = t ? t.qualityTargets : null;
-  const actualLbl = s ? 'Your average' : (selectedDate === todayStr() ? 'Today so far' : dayLabel(selectedDate));
+  const actualLbl = s ? 'Your average' : (selectedDate === todayStr() ? 'Today' : dayLabel(selectedDate));
   const has = MACROS.every(m => typeof shares[m] === 'number');
-  el.innerHTML = `<div class="dq2-head"><div class="dq-title">Calorie quality</div>
+  el.innerHTML = `<div class="dq2-head"><div class="dq-title">Calorie quality mix</div>
       <div class="dq2-legend">${MACROS.map(m => `<span style="color:${MACRO_COLOR[m]}">${MACRO_INFO[m].label}</span>`).join('')}</div></div>
-    ${s ? '' : `<div class="dq2-row"><span class="dq2-lbl">Goal mix</span>${mixBarHTML(goal, 'Set your goals to see your target mix', 'goal')}</div>`}
+    ${s ? '' : `<div class="dq2-row"><span class="dq2-lbl">Goal</span>${mixBarHTML(goal, 'Set your goals to see your target mix', 'goal')}</div>`}
     <div class="dq2-row"><span class="dq2-lbl">${actualLbl}</span>${mixBarHTML(has ? shares : null, s ? 'No finished days with food yet' : 'Log food to see your mix', 'actual')}</div>`;
 }
 // "How do I reach my goal today?" — a chip under the calorie-quality rulers, on today only.
@@ -4942,6 +4944,8 @@ function renderMyGoals(){
   const w = { lose:['lose','Lose weight'], maintain:['maintain','Maintain weight'], gain:['gain','Gain weight'] }[userGoals.weightGoal];
   const m = { maintain:['mmaintain','Maintain muscle'], gain:['mgain','Build muscle'] }[userGoals.muscleGoal];
   const parts = [w, m].filter(Boolean);
+  // Dec 16: the goal chips are gone from Home (Goals sits in the profile menu)
+  el.style.display = 'none'; el.innerHTML = ''; return;
   if(!parts.length){ el.style.display = 'none'; return; }
   el.innerHTML = parts.map(([ico, txt]) => `<button type="button" class="mg-chip">${goalIcon(ico)}<span>${txt}</span></button>`).join('');
   el.setAttribute('aria-label', 'Your goals: ' + parts.map(p => p[1]).join(', ') + '. Tap to change.');
@@ -5209,7 +5213,7 @@ function renderBalances(s){
   }
   box.querySelector('.wp-title').textContent = progressTitle(s);
   const fmt = iso => parseISO(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-  box.querySelector('.wp-sub').textContent = `${fmt(start)} – ${fmt(end)} · ${mode === 'goal' ? 'against your goal' : 'running total'}`;
+  box.querySelector('.wp-sub').textContent = `${fmt(start)} – ${fmt(end)}`;
   box.querySelector('.wp-tog').innerHTML = toggleHTML(mode);
   kinds.forEach(k => {
     const card = box.querySelector(`[data-kind="${k}"]`);
@@ -5327,7 +5331,6 @@ document.addEventListener('click', (ev)=>{
   // one switch drives every chart, on the main page and in Trends
   document.querySelectorAll('.wp-tog').forEach(t => { t.innerHTML = toggleHTML(mode); });
   const fmt = iso => parseISO(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-  document.querySelectorAll('.wp').forEach(w => { const sub = w.querySelector('.wp-sub'); if(sub) sub.textContent = sub.textContent.replace(/· .*$/, '· ' + (mode === 'goal' ? 'against your goal' : 'running total')); });
   document.querySelectorAll('.wp .wk').forEach(c => switchBalanceMode(c, mode));
 });
 
@@ -5445,9 +5448,10 @@ function stepsDayHTML(d){
   let open = false; try { open = localStorage.getItem('stepsDayOpen') === '1'; } catch(e){}
   const what = s.kind ? 'weekend day' : 'weekday', diff = s.total - s.typNow, near = Math.abs(diff) < Math.max(150, s.typNow * 0.03);
   const good = diff >= 0, tint = near ? 'var(--muted)' : good ? 'var(--deficit)' : 'var(--surplus)';
-  const line = near ? `<b>About the same</b> as a typical ${what}${s.isToday ? ' at this time' : ''}`
-    : s.isToday ? `<b style="color:${tint}">${fmtN(Math.abs(diff))} steps ${good ? 'ahead' : 'behind'}</b> of a typical ${what} at this time`
-    : `<b style="color:${tint}">${fmtN(Math.abs(diff))} steps ${good ? 'more' : 'fewer'}</b> than a typical ${what}`;
+  // Dec 16: just the difference; the chart says against what
+  const line = near ? `<b>About the same</b> as usual`
+    : s.isToday ? `<b style="color:${tint}">${fmtN(Math.abs(diff))} steps ${good ? 'ahead' : 'behind'}</b>`
+    : `<b style="color:${tint}">${fmtN(Math.abs(diff))} ${good ? 'more' : 'fewer'} steps</b>`;
   const arrow = near ? 'M4 12h16' : good ? 'M4 16l6-6 4 4 6-7M14 7h6v6' : 'M4 8l6 6 4-4 6 7M14 17h6v-6';
   // the chart: cumulative steps, midnight to midnight
   const col = BURN_PARTS.steps.color, W = 320, Hh = 150, pl = 34, pr = 10, pt = 10, pb = 22;
@@ -5470,7 +5474,7 @@ function stepsDayHTML(d){
     <div class="sd-leg"><span><i style="background:${col}"></i>${label} <b>${fmtN(s.total)}</b></span>
       <span><i class="dash"></i>Typical ${what} <b>${fmtN(s.typNow)}</b>${s.isToday ? ` by now · ${fmtN(s.typEnd)} by bedtime` : ''}</span></div>
     <p class="sd-note">Your ${s.kind ? 'weekend days' : 'weekdays'} over the 4 weeks before (${s.n} days). The shaded band is your usual range.</p></div>`;
-  return `<div class="sd${open ? ' open' : ''}"><button class="sd-sum" type="button" data-sd aria-expanded="${open}">
+  return `<div class="sd${open ? ' open' : ''}"><button class="sd-sum" type="button" data-sd aria-expanded="${open}" aria-label="${near ? 'About the same as' : fmtN(Math.abs(diff)) + ' steps ' + (s.isToday ? (good ? 'ahead of' : 'behind') : good ? 'more than' : 'fewer than')} a typical ${what}${s.isToday ? ' at this time' : ''}">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="${tint}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${arrow}"/></svg>
       <span>${line}</span><i aria-hidden="true">›</i></button>${chart}</div>`;
 }
@@ -8251,7 +8255,7 @@ function renderConsumedChart(){
       scales: {
         x: { ticks: tickFn, grid: { display:false } },
         y: { ticks:{ color:'#8D90A8', font:{ family:'Inter', size:11 } }, grid:{ color:'#2E3040' },
-             title:{ display:true, text:'kcal', color:'#8D90A8', font:{ family:'Inter', size:11 } } }
+             title:{ display:false } }
       }
     };
     const holdInfo = { titleEl, baseHTML: null, labels, series: [ { color:'#4C8DFF', decimals:0, suffix:' kcal', vals: consumedVals } ] };
@@ -8310,7 +8314,7 @@ function renderBurnedChart(){
       scales: {
         x: { ticks: tickFn, grid: { display:false } },
         y: { ticks:{ color:'#8D90A8', font:{ family:'Inter', size:11 } }, grid:{ color:'#2E3040' },
-             title:{ display:true, text:'kcal', color:'#8D90A8', font:{ family:'Inter', size:11 } } }
+             title:{ display:false } }
       }
     };
     const holdInfo = { titleEl, baseHTML: null, labels, series: [ { color:'#4C8DFF', decimals:0, suffix:' kcal', vals: burnedVals } ],
@@ -8336,7 +8340,7 @@ function renderHealthCharts(){
   const logged = path === 'phone' || path === 'manual';      // activity comes from workouts logged in Fera
   const want = { steps: def.apple && path !== 'watch', active: true };
   const nameEl = document.getElementById('activeChartName');
-  if(nameEl) nameEl.textContent = path === 'watch' ? 'Apple Watch activity' : logged ? 'Workouts' : 'Active energy';
+  if(nameEl) nameEl.innerHTML = (path === 'watch' ? 'Apple Watch activity' : logged ? 'Workouts' : 'Active energy') + ' <span class="chart-unit">(kcal)</span>';
   ['steps', 'active'].forEach(k => {
     const block = document.getElementById(k === 'steps' ? 'blockSteps' : 'blockActive');
     if(block) block.style.display = want[k] ? '' : 'none';
@@ -8380,7 +8384,7 @@ function renderHealthCharts(){
         plugins: { legend: { display: false }, tooltip: { enabled: false } },
         scales: { x: { ticks: horizonXTicks(trendHorizon, dates), grid: { display: false } },
           y: { beginAtZero: true, ticks: { color: '#8D90A8', font: { family: 'Inter', size: 11 } }, grid: { color: '#2E3040' },
-               title: { display: true, text: k === 'steps' ? 'steps' : 'kcal', color: '#8D90A8', font: { family: 'Inter', size: 11 } } } } };
+               title: { display: false } } } };
       const hold = { titleEl, baseHTML: null, labels, series: [{ color, decimals: 0, suffix: k === 'steps' ? ' steps' : ' kcal', vals }], note: srcNote };
       let c = healthCharts[k];
       if(c){ c.data = data; c.options = options; c.update(); }
@@ -8460,7 +8464,7 @@ function renderNetChart(){
         y: {
           ticks: { color:'#8D90A8', font: { family:'Inter', size: 11 } },
           grid: { color: '#2E3040' },
-          title: { display:true, text: 'kcal', color:'#8D90A8', font: { family:'Inter', size: 11 } }
+          title: { display:false }
         }
       }
     };
@@ -8557,7 +8561,7 @@ function renderMacroChart(m){
         y: {
           ticks: { color:'#8D90A8', font: { family:'Inter', size: 11 } },
           grid: { color: '#2E3040' },
-          title: { display:true, text: 'g', color:'#8D90A8', font: { family:'Inter', size: 11 } }
+          title: { display:false }
         }
       }
     };
@@ -8615,7 +8619,7 @@ function renderMealChart(g){
       plugins: { legend: { display: false }, tooltip: { enabled: false } },
       scales: { x: { ticks: tickFn, grid: { display: false } },
         y: { beginAtZero: true, ticks: { color: '#8D90A8', font: { family: 'Inter', size: 11 } }, grid: { color: '#2E3040' },
-          title: { display: true, text: 'kcal', color: '#8D90A8', font: { family: 'Inter', size: 11 } } } } };
+          title: { display: false } } } };
     const holdInfo = { titleEl, baseHTML: null, labels, series: [ { color: g.c, decimals: 0, suffix: ' kcal', vals } ] };
     let ch = mealCharts[g.k];
     if(ch){ ch.data = data; ch.options = options; ch.update(); }
@@ -11834,7 +11838,7 @@ async function init(){
     syncDerivedBurns();
     renderAll();
     profileStatus.innerHTML = '<span class="saved">✓ Saved</span>';
-    clearTimeout(profileSavedTimer); profileSavedTimer = setTimeout(() => { profileStatus.textContent = 'Changes save as you make them.'; }, 1600);
+    clearTimeout(profileSavedTimer); profileSavedTimer = setTimeout(() => { profileStatus.textContent = ''; }, 1600);
   }
 
   const weightGoalRow = document.getElementById('weightGoalRow');
@@ -11942,7 +11946,7 @@ async function init(){
   function goalsSavedNote(){
     const st = document.getElementById('goalsStatus'); if(!st) return;
     st.innerHTML = '<span class="saved">✓ Saved</span>';
-    clearTimeout(goalsSavedTimer); goalsSavedTimer = setTimeout(() => { st.textContent = 'Changes save as you make them.'; }, 1600);
+    clearTimeout(goalsSavedTimer); goalsSavedTimer = setTimeout(() => { st.textContent = ''; }, 1600);
   }
   function goalsChanged(){
     clearTimeout(goalsSaveTimer);
@@ -12483,7 +12487,6 @@ function healthColumns(){
   const path = burnPath();
   const cols = [{ k: 'steps', label: 'Steps' }];
   // what the steps add to burn — not on Apple Watch, whose own kcal already include walking
-  if(path === 'wearable' || path === 'phone') cols.push({ k: 'move', label: 'Steps in burn' });
   if(path === 'watch') cols.push({ k: 'active', label: 'Watch' });
   else if(path === 'wearable') cols.push({ k: 'active', label: 'Active' });
   if(userProfile.weightFromHealth) cols.push({ k: 'weight', label: weightUnit() });
@@ -12569,7 +12572,7 @@ function renderHealthPage(){
   if(healthMsg) html += `<p class="status ${healthMsg.error ? 'error' : 'success'}" style="margin:0 0 12px;">${escapeHtml(healthMsg.text)}</p>`;
   if(days.length){
     html += `<div class="ah-card"><div class="ah-card-h"><b>What Apple Health sent</b><small>${relTimeShort(lastAt) ? 'updated ' + relTimeShort(lastAt) : ''}</small></div>${healthTableHTML()}
-      <p class="ah-foot">${path === 'watch' ? 'Your Apple Watch kcal go into your burn as they are — they already include your walking.' : path === 'phone' ? '“Steps in burn” is what your steps add to that day’s burn. Your iPhone’s own active energy isn’t used, so nothing is counted twice.' : '“Steps in burn” is what your steps add to that day’s burn; “Active” is your wearable’s active energy.'} Change any day in the Burn card.</p></div>`;
+      <p class="ah-foot">${path === 'watch' ? 'Your Apple Watch kcal go into your burn as they are — they already include your walking.' : path === 'phone' ? 'Your steps go into your burn; your iPhone’s own active energy isn’t used, so nothing is counted twice.' : '“Active” is your wearable’s active energy.'} Change any day in the Burn card.</p></div>`;
   } else {
     html += `<div class="ah-card ah-empty"><p>Nothing from Apple Health yet.</p></div>`;
   }
@@ -14640,6 +14643,7 @@ const insWeeks = (days, end, N, pick) => [0, 1, 2, 3].map((w) => insAvg(days.fil
 const SNACK_KINDS = [{ k: 'amsnack', label: 'Morning snack', ic: 'amsnack' }, { k: 'pmsnack', label: 'Afternoon snack', ic: 'pmsnack' }, { k: 'late', label: 'Late-night snack', ic: 'late' }];
 const insMinDays = (N) => (N <= 7 ? 5 : 7);
 const insSpan = (N) => (N <= 7 ? 'a week' : `${Math.round(N / 7)} weeks`);
+const insBefore = (N) => (N <= 7 ? 'the week before' : `the ${Math.round(N / 7)} weeks before`);   // Dec 16: not "the a week before"
 function insightsData(N){
   const cur = insDays(N), prev = insDays(N, N);
   if(cur.length < insMinDays(N)) return { cur, enough: false };
@@ -14877,22 +14881,28 @@ function insightsHTML(N, opts){
       <div class="ins-badge ${detract ? 'bad' : 'good'}">${detract ? 'Detractor' : 'Supporter'}<span>${detract ? (dP <= -0.015 ? `Snacks pull your protein share down ${Math.max(1, Math.round(-dP * 100))} point${Math.round(-dP * 100) > 1 ? 's' : ''}` : '') + (dF >= 0.02 ? `${dP <= -0.015 ? ' and' : 'Snacks'} push fat up ${Math.round(dF * 100)} point${Math.round(dF * 100) > 1 ? 's' : ''}` : '') : 'Snacks keep your mix balanced'}</span></div>` : ''}`,
       '<p>Snacks are anything logged as a morning, afternoon or late-night snack. Each line is the average on the days you had that snack, week by week.</p><p>The two bars compare your protein, carbs and fat on snack days with the same days minus the snacks. Snacks are a <b>Detractor</b> when they lower your protein share by 1.5 points or more, or raise fat by 2 points or more; otherwise a <b>Supporter</b>.</p>'));
   }
-  // 6. week rhythm
-  const tough = D.dow.filter((x) => x.net != null).sort((a, b) => (lose ? b.net - a.net : a.net - b.net))[0];
-  const nets = D.dow.map((x) => x.net).filter((x) => x != null), mx = Math.max(...nets.map(Math.abs), 1);
+  // 6. week rhythm. Dec 16: a one-week window shows its own days in date order ("W 9"), and says "was";
+  // longer windows show the average Monday to Sunday
+  const oneWeek = N <= 7 && D.cur && D.cur.length;
+  const wkEnd = wtAddDays(todayStr(), -1), byD = {}; (D.cur || []).forEach((x) => { byD[x.d] = x; });
+  const bars = oneWeek ? [6, 5, 4, 3, 2, 1, 0].map((i) => { const d = wtAddDays(wkEnd, -i), g = parseISO(d).getDay(), x = byD[d];
+      return { k: g, net: x ? x.net : null, lbl: `${'SMTWTFS'[g]} ${parseISO(d).getDate()}` }; })
+    : D.dow.map((x, i) => Object.assign({}, x, { lbl: INS_DOW[i] }));
+  const tough = bars.filter((x) => x.net != null).sort((a, b) => (lose ? b.net - a.net : a.net - b.net))[0];
+  const nets = bars.map((x) => x.net).filter((x) => x != null), mx = Math.max(...nets.map(Math.abs), 1);
   const row = (k, a, b, cls) => `<tr><th>${k}</th><td class="${cls ? cls(a) : ''}">${a == null ? '—' : cls ? signedN(a) : fmtN(a)}</td><td class="${cls ? cls(b) : ''}">${b == null ? '—' : cls ? signedN(b) : fmtN(b)}</td></tr>`;
   const nc = (v) => v == null ? '' : v <= 0 ? 'g' : 'r';
-  out.push(insCard('Weekdays vs weekends', tough ? `${INS_DAY[tough.k]} is your toughest day: ${insB(signedN(tough.net) + ' kcal')} balance` : 'Your week',
-    `<div class="ins-dow">${D.dow.map((x, i) => { const h = x.net == null ? 0 : Math.abs(x.net) / mx * 44; return `<div><div class="ins-col"><i class="${nc(x.net)}" style="height:${h.toFixed(0)}px;${x.net != null && x.net <= 0 ? 'top:50%' : 'bottom:50%'}"></i></div><b>${x.net == null ? '—' : signedN(x.net)}</b><span>${INS_DOW[i]}</span></div>`; }).join('')}</div>
+  out.push(insCard('Weekdays vs weekends', tough ? `${INS_DAY[tough.k]} ${oneWeek ? 'was' : 'is'} your toughest day: ${insB(signedN(tough.net) + ' kcal')} balance` : 'Your week',
+    `<div class="ins-dow">${bars.map((x, i) => { const h = x.net == null ? 0 : Math.abs(x.net) / mx * 44; return `<div><div class="ins-col"><i class="${nc(x.net)}" style="height:${h.toFixed(0)}px;${x.net != null && x.net <= 0 ? 'top:50%' : 'bottom:50%'}"></i></div><b>${x.net == null ? '—' : signedN(x.net)}</b><span>${x.lbl}</span></div>`; }).join('')}</div>
     <table class="ins-tbl"><thead><tr><th>Average day</th><th>Weekday</th><th>Weekend</th></tr></thead><tbody>
       ${row('Eaten', D.split.wd.cal, D.split.we.cal)}${row('Burned', D.split.wd.burn, D.split.we.burn)}${row('Balance', D.split.wd.net, D.split.we.net, nc)}</tbody></table>`,
-    '<p><b>Balance</b> is what you ate minus what you burned: below zero (green) is a deficit, above zero (red) a surplus.</p><p>The bars are your average balance on each day of the week. The table compares an average weekday (Monday to Friday) with an average weekend day.</p>'));
+    '<p><b>Balance</b> is what you ate minus what you burned: below zero (green) is a deficit, above zero (red) a surplus.</p><p>The bars are your average balance on each day of the week (with one week, each of its days). The table compares an average weekday (Monday to Friday) with an average weekend day.</p>'));
   // 7. burn: the patterns in how you move, as tiles
   if(D.burn.avg != null){
     const B = D.burn, DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], day3 = (x) => x ? DAY[x.k].slice(0, 3) : '—';
     const tile = (k, v, sub) => `<div><span>${k}</span><b>${v}</b><small>${sub || ''}</small></div>`, t = [];
-    t.push(tile('Daily burn', `${fmtN(B.avg)}<i> kcal</i>`, B.prevAvg != null && Math.abs(B.avg - B.prevAvg) >= 10 ? `${signedN(Math.round(B.avg - B.prevAvg))} vs. the ${insSpan(N)} before` : 'a day'));
-    if(B.steps != null) t.push(tile('Steps', fmtN(B.steps), B.prevSteps ? `${B.steps >= B.prevSteps ? '+' : '−'}${Math.abs(Math.round((B.steps / B.prevSteps - 1) * 100))}% vs. the ${insSpan(N)} before` : 'a day'));
+    t.push(tile('Daily burn', `${fmtN(B.avg)}<i> kcal</i>`, B.prevAvg != null && Math.abs(B.avg - B.prevAvg) >= 10 ? `${signedN(Math.round(B.avg - B.prevAvg))} vs. ${insBefore(N)}` : 'a day'));
+    if(B.steps != null) t.push(tile('Steps', fmtN(B.steps), B.prevSteps ? `${B.steps >= B.prevSteps ? '+' : '−'}${Math.abs(Math.round((B.steps / B.prevSteps - 1) * 100))}% vs. ${insBefore(N)}` : 'a day'));
     if(B.activeShare != null) t.push(tile('Active share', `${Math.round(B.activeShare * 100)}%`, 'of your burn is moving'));
     if(B.steps != null) t.push(tile('10,000-step days', `${B.tenK}`, `of ${B.stepDays} days`));
     if(B.weSteps != null && B.wdSteps != null) t.push(tile('Weekend steps', fmtN(B.weSteps), `vs. ${fmtN(B.wdSteps)} on weekdays`));
@@ -14906,7 +14916,7 @@ function insightsHTML(N, opts){
       ? `${DAY[B.most.k]}s burn ${insB(fmtN(B.most.burn - B.least.burn) + ' kcal')} more than ${DAY[B.least.k]}s`
       : B.steps != null ? `You walk ${insB(fmtN(B.steps))} steps a day${B.tenK ? `, ${insB(B.tenK)} days past 10,000` : ''}` : `You burn ${insB(fmtN(B.avg) + ' kcal')} a day`;
     out.push(insCard('Burn', head, `<div class="ins-tiles four">${t.join('')}</div>`,
-      `<p><b>Daily burn</b> is everything you burn in a day: resting, movement (steps), workouts and digestion. <b>Active share</b> is the part from moving and workouts.</p><p>Most and least active are the days of the week with the highest and lowest average burn. Comparisons are with the ${insSpan(N)} before this window.</p>`));
+      `<p><b>Daily burn</b> is everything you burn in a day: resting, movement (steps), workouts and digestion. <b>Active share</b> is the part from moving and workouts.</p><p>Most and least active are the days of the week with the highest and lowest average burn. Comparisons are with ${insBefore(N)} this window.</p>`));
   }
   // 7b. workouts (Dec 14): every workout in the window, Fera's and Apple Health's (duplicates counted once)
   { const W = insWorkouts(N, D); if(W) out.push(W); }
@@ -14983,18 +14993,18 @@ function insWorkouts(N, D){
   const perWk = list.length / (N / 7), hrs = mins / 60;
   const sub = [`${perWk.toFixed(1)} a week`, mins ? `${hrs >= 10 ? Math.round(hrs) : hrs.toFixed(1)} hours` : null, share != null && share > 0.01 ? `${Math.round(share * 100)}% of your active burn` : null].filter(Boolean).join(' · ');
   // calendar: the last four weeks of the window (fewer for a one-week window), Monday first
-  // whole weeks, Monday to Sunday, through the window's last day (later days in that week stay blank)
-  const wkRows = Math.min(4, Math.ceil(N / 7)), mon = wtAddDays(end, -((parseISO(end).getDay() + 6) % 7)), cFrom = wtAddDays(mon, -7 * (wkRows - 1)), byDay = {};
+  // Dec 16: the window's own days (its last 4 weeks for longer windows) in rows of 7 from the first one,
+  // the weekday letters following them, so "Last 1 week" shows exactly the days it covers
+  const calDays = Math.min(N, 28), cFrom = wtAddDays(end, -(calDays - 1)), byDay = {};
   list.forEach((w) => { const x = byDay[w.d] || (byDay[w.d] = { n: 0, kcal: 0 }); x.n++; x.kcal += w.kcal || 0; });
-  insWorkoutList(cFrom < from ? cFrom : from, wtAddDays(from, -1)).forEach((w) => { if(w.d >= cFrom){ const x = byDay[w.d] || (byDay[w.d] = { n: 0, kcal: 0 }); x.n++; x.kcal += w.kcal || 0; } });
   const peak = Math.max(1, ...Object.keys(byDay).filter((d) => d >= cFrom).map((d) => byDay[d].kcal));
-  const cells = [];
-  for(let d = cFrom, i = 0; i < wkRows * 7; d = wtAddDays(d, 1), i++){
-    if(d > end){ cells.push(`<i class="pad">${parseISO(d).getDate()}</i>`); continue; }
+  const cells = [], heads = [];
+  for(let i = 0; i < 7; i++) heads.push('SMTWTFS'[parseISO(wtAddDays(cFrom, i)).getDay()]);
+  for(let d = cFrom; d <= end; d = wtAddDays(d, 1)){
     const x = byDay[d], lv = !x ? 0 : !x.kcal ? 1 : Math.max(1, Math.ceil(x.kcal / peak * 4));
     cells.push(`<i class="l${lv}" title="${insDl(d)}${x ? ` · ${x.n} workout${x.n > 1 ? 's' : ''}${x.kcal ? ', ' + fmtN(x.kcal) + ' kcal' : ''}` : ''}">${parseISO(d).getDate()}</i>`);
   }
-  const cal = `<div class="ins-wcal"><div class="ins-wcal-h">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((x) => `<span>${x}</span>`).join('')}</div><div class="ins-wcal-g">${cells.join('')}</div>
+  const cal = `<div class="ins-wcal"><div class="ins-wcal-h">${heads.map((x) => `<span>${x}</span>`).join('')}</div><div class="ins-wcal-g">${cells.join('')}</div>
     <div class="ins-wcal-k"><span>Less</span>${[1, 2, 3, 4].map((l) => `<i class="l${l}"></i>`).join('')}<span>More kcal</span></div></div>`;
   // types, by kcal
   const ty = {}; list.forEach((w) => { const k = w.name || 'Workout', t = ty[k] || (ty[k] = { name: k, ic: insWorkoutIcon(w), n: 0, kcal: 0, min: 0, minN: 0 }); t.n++; t.kcal += w.kcal || 0; if(w.min){ t.min += w.min; t.minN++; } });
@@ -15011,7 +15021,7 @@ function insWorkouts(N, D){
   if(big) t.push(tile('Biggest workout', `${fmtN(big.kcal)}<i> kcal</i>`, `${escapeHtml(big.name)} · ${insDl(big.d)}`));
   if(long) t.push(tile('Longest', `${long.min}<i> min</i>`, `${escapeHtml(long.name)} · ${insDl(long.d)}`));
   t.push(tile('Your workout days', `<span class="${fav.length > 2 || !fav.length ? 'ins-wsm' : ''}">${fav.length ? fav.map((i) => DN[i]).join(', ') : 'No pattern'}</span>`, fav.length ? (mostN >= Math.round(wks) ? 'every week' : `most weeks`) : 'they move around'));
-  t.push(tile(`vs. the ${insSpan(N)} before`, prev.length ? `${list.length >= prev.length ? '+' : '−'}${Math.abs(list.length - prev.length)}` : 'New',
+  t.push(tile(`vs. ${insBefore(N)}`, prev.length ? `${list.length >= prev.length ? '+' : '−'}${Math.abs(list.length - prev.length)}` : 'New',
     prev.length ? `workouts · ${signedN(Math.round(kcal - prevKcal))} kcal` : 'none in the window before'));
   return insCard('Workouts', `${insB(list.length + ' workout' + (list.length === 1 ? '' : 's'))}, ${insB(fmtN(kcal) + ' kcal')}`,
     `<p class="ins-wsub">${sub}</p>${cal}<div class="ins-wts">${rows}</div><div class="ins-tiles four ins-wst">${t.join('')}</div>`,
@@ -15825,7 +15835,8 @@ const NOTIFY_KINDS = [
 ];
 const NOTIFY_ID_BASE = 4100, NOTIFY_MAX_A_DAY = 2;
 function notifyPlugin(){ return (typeof IS_NATIVE !== 'undefined' && IS_NATIVE && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) || null; }
-function notifyPrefs(){ const n = (userProfile && userProfile.notify) || {}; const out = { on: !!n.on }; NOTIFY_KINDS.forEach(([k]) => { out[k] = n[k] !== false; }); return out; }
+// Dec 16: one switch for all of them (the per-kind switches are gone from Profile)
+function notifyPrefs(){ const n = (userProfile && userProfile.notify) || {}; const out = { on: !!n.on }; NOTIFY_KINDS.forEach(([k]) => { out[k] = true; }); return out; }
 function minutesOf(ts){ const d = new Date(ts); return d.getHours() * 60 + d.getMinutes(); }
 function atTime(iso, minutes){ const d = parseISO(iso); d.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0); return d; }
 function isoPlus(iso, n){ const d = parseISO(iso); d.setDate(d.getDate() + n); return toISO(d); }
@@ -15998,7 +16009,6 @@ function renderIphoneCard(){
   const P = notifyPrefs();
   const sw = (key, val, title, sub, extra) => `<button type="button" class="pb-tg${val ? ' on' : ''}${extra || ''}" data-ip="${key}" role="switch" aria-checked="${val}"><span class="pb-tg-t"><b>${title}</b><small>${sub}</small></span><span class="pb-sw"><i></i></span></button>`;
   let h = sw('on', P.on, 'Notifications', P.on ? 'At most two a day, never at night.' : 'Off. Turn on to get reminders and recaps.');
-  if(P.on) h += `<div class="ip-kinds">${NOTIFY_KINDS.map(([k, t, s]) => sw(k, P[k], t, s, ' sm')).join('')}</div>`;
   const show = !(userProfile && userProfile.widgetHide);
   h += sw('widgets', show, 'Numbers in widgets and Siri', show ? 'Calories and protein show on your Home and Lock Screen widgets, and Siri can tell you what’s left.' : 'Hidden. Widgets show only the Fera logo, and Siri won’t read your numbers.');
   document.getElementById('iphoneBody').innerHTML = h;

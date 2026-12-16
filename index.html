@@ -8036,12 +8036,37 @@ function horizonXTicks(horizon, dates){
   // of the 365 indices is considered, and the callback draws each month's label only at that
   // month's MIDDLE index (not its first day), so the label sits centered under its own date
   // range instead of hugging the left edge of it.
+  // Dec 15: labels must always fit. Short month names ("Sep"), with the year on the first label and at each
+  // January ("Aug '26", "Jan '27"); a label near either end moves in just enough to stay inside the chart;
+  // one that would still touch its neighbour is left out (a month only partly in range gives way).
   const monthBuckets = dates && dates.length ? bucketIndices(dates, 'month') : [];
-  const centerLabelByIndex = {};
-  monthBuckets.forEach(b=>{
-    const mid = Math.floor((b.startIdx + b.endIdx) / 2);
-    centerLabelByIndex[mid] = monthLabel(monthKey(dates[mid]));
+  const centerLabelByIndex = {}, n = dates ? dates.length : 0;
+  const PLOT_PX = 290, span = (t) => Math.ceil(n * (t.length * 6.6 + 12) / PLOT_PX);   // indices a label covers on a phone-width plot
+  const kept = [];   // { pos, w, len, text }
+  // an even rhythm: every month, or every 2nd, 3rd, 4th or 6th, the smallest step whose labels fit
+  // (a month only partly in range at the start doesn't set the rhythm)
+  const L = monthBuckets.length ? n / monthBuckets.length : n, need = span("May '26");
+  const step = [1, 2, 3, 4, 6, 12].find((k) => k * L >= need) || 12;
+  const startAt = monthBuckets.length > 1 && (monthBuckets[0].endIdx - monthBuckets[0].startIdx + 1) < L * 0.5 ? 1 : 0;
+  monthBuckets.forEach((b, bi)=>{
+    if(bi < startAt || (bi - startAt) % step) return;
+    const [y, m] = monthKey(dates[b.startIdx]).split('-').map(Number);
+    const name = new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'short' }), yy = `'${String(y).slice(2)}`;
+    const make = (withYear) => { const text = withYear ? `${name} ${yy}` : name, w = span(text), half = Math.ceil(w / 2);
+      const pos = Math.min(Math.max(Math.floor((b.startIdx + b.endIdx) / 2), half), Math.max(half, n - 1 - half));
+      return { pos, w, text, len: b.endIdx - b.startIdx }; };
+    let c = make(!kept.length || m === 1);
+    const prev = kept[kept.length - 1];
+    if(prev && c.pos - prev.pos < (c.w + prev.w) / 2){
+      if(c.len <= prev.len) return;            // the fuller month keeps its label
+      kept.pop();
+      c = make(!kept.length || m === 1);       // taking over the first label: it carries the year
+      const pp = kept[kept.length - 1];
+      if(pp && c.pos - pp.pos < (c.w + pp.w) / 2) return;
+    }
+    kept.push(c);
   });
+  kept.forEach((c) => { centerLabelByIndex[c.pos] = c.text; });
   return {
     color:'#8D90A8', font: { family:'Inter', size: 11 }, maxRotation: 0, autoSkip: false,
     callback(value, index){ return centerLabelByIndex[index] || ''; }

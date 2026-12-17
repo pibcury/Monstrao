@@ -13033,7 +13033,7 @@ function glpHistoryHTML(){
   const sum = `<div class="glp-sum4"><div><b>${taken.length}</b><small>doses</small></div><div><b>${onTime}</b><small>on time</small></div><div><b style="${late ? 'color:var(--amber)' : ''}">${late}</b><small>late</small></div><div><b style="${missed.length ? 'color:var(--amber)' : ''}">${missed.length + doses.filter((d) => d.skipped).length}</b><small>missed</small></div></div>`;
   const filt = `<div class="glp-chips" style="margin-bottom:12px">${[['all', 'All'], ['dose', 'Doses'], ['feel', 'Feelings']].map(([k, nm]) => `<button type="button" class="glp-chip ${f === k ? 'on' : ''}" data-glp="hist:${k}">${nm}</button>`).join('')}<span style="margin-left:auto">${glpQ('<p><b>Late</b> means logged 6 or more hours after your dose time. <b>Missed</b> counts dose days with nothing logged, and doses you marked skipped.</p><p>Tap any entry to change it.</p>', 'history')}</span></div>`;
   if(!n) return sum + filt + `<div class="glp-empty">Your doses and check-ins will show up here.</div>`;
-  let out = sum + filt, mon = '';
+  let out = glpReportCTA() + sum + filt, mon = '';
   const card = (cls, icon, title, right, lines, tags, act, note) => `<button type="button" class="glp-ev ${cls === 'up' ? 'up' : ''}" ${act ? `data-glp="${act}"` : 'disabled'}><span class="dot ${cls}">${gi(icon, 13)}</span><span class="bx" style="display:block"><span class="t1" style="display:flex"><b>${title}</b><span>${right}</span></span>${lines ? `<span class="t2" style="display:flex">${lines}</span>` : ''}${note ? `<span class="nt" style="display:block">“${glpEsc(note)}”</span>` : ''}${tags ? `<span class="tags" style="display:flex">${tags}</span>` : ''}</span></button>`;
   let open = false;
   shown.forEach((e) => {
@@ -13259,7 +13259,8 @@ function glpInsightsHTML(){
   }
   const alerts = glpWatchouts();
   if(alerts.length) out.push(`<div class="glp-card"><div class="glp-k">${gi('trend', 13)}Watch-outs & wins</div>${alerts.map((a) => `<div class="glp-alert ${a.cls}"><span class="ic">${gi(a.icon, 15)}</span><div class="tx"><b>${a.b}</b>${a.s ? `<span class="s">${a.s}</span>` : ''}</div></div>`).join('')}</div>`);
-  const asks = ['Why has my weight changed this month?', 'How do I eat on my dose days?', 'Make a summary for my doctor'];
+  const asks = ['Why has my weight changed this month?', 'How do I eat on my dose days?', 'What changed since I started?'];
+  if(glpTaken().length) out.push(`<div class="glp-card" style="padding:4px 4px 0;background:none;border:0">${glpReportCTA()}</div>`);
   out.push(`<div class="glp-card"><div class="glp-k">${gi('spark', 13)}Ask Fera AI</div><div class="glp-ask">${asks.map((q) => `<button type="button" data-glp-ask="${glpEsc(q)}">${gi('spark', 13)}${q}</button>`).join('')}</div></div>`);
   if(out.length === 1) out.unshift(`<div class="glp-card"><div class="glp-empty">${gi('spark', 22)}<br>Insights grow as you log. After two dose weeks with your food logged, Fera shows how your appetite moves across the week, your protein on low-appetite days, and how you feel — and, if you logged before starting, what changed since.</div></div>`);
   return out.join('');
@@ -13511,6 +13512,203 @@ function glpPlanNotifications(now){
   setTimeout(listen, 0); document.addEventListener('DOMContentLoaded', listen);
   document.addEventListener('visibilitychange', () => { if(!document.hidden) window.feraGlpNotifySync(); });
 })();
+
+// ---------- report for the doctor ----------
+// A printable summary built on the device from the GLP-1 log, food, weigh-ins and Apple Health. No AI, nothing
+// sent anywhere: the person chooses where it goes (share sheet on iPhone, Save as PDF in a browser).
+const GLP_STRENGTH_RE = /strength|weight|lift|resistance|core|functional|kettlebell|crossfit|bodyweight|pilates/i;
+function glpReportRange(kind, since){
+  const today = todayStr(), first = glpFirst() || today;
+  if(kind === '3m') return { from: glpAdd(today, -91) > first ? glpAdd(today, -91) : first, to: today, label: 'Last 3 months' };
+  if(kind === 'since' && /^\d{4}-\d{2}-\d{2}$/.test(since || '')) return { from: since < first ? first : since, to: today, label: `Since ${glpDay(since, { year: 'numeric' })}` };
+  return { from: first, to: today, label: 'Since the first dose' };
+}
+function glpReportData(R){
+  const today = todayStr(), from = R.from, to = R.to, W = wtDays(), u = glpUnit(), kgPer = u === 'kg' ? 1 : 0.45359237;
+  const inR = (d) => d >= from && d <= to;
+  const steps = glpSteps(), doses = glpDoses(), taken = doses.filter((d) => !d.skipped), takenR = taken.filter((d) => inR(d.date));
+  const rec = new Set(doses.map((d) => d.due)), missed = glpDues(glpAdd(today, -1)).filter((d) => !rec.has(d) && inR(d));
+  const skipped = doses.filter((d) => d.skipped && inR(d.due));
+  // dose steps that overlap the period
+  const stepRows = steps.map((s, i) => { const end = steps[i + 1] ? glpAdd(steps[i + 1].from, -1) : today; if(end < from || s.from > to) return null;
+    const a = s.from < from ? from : s.from, b = end > to ? to : end, p = glpPaceBetween(a, glpAdd(b, 1) > today ? today : glpAdd(b, 1));
+    return { mg: s.mg, from: s.from, to: steps[i + 1] ? end : null, weeks: glpDiff(s.from, steps[i + 1] ? steps[i + 1].from : today) / 7, doses: taken.filter((d) => d.mg === s.mg && d.date >= s.from && d.date <= end).length, change: p ? p.change : null, pace: p && p.weeks >= 1.4 ? p.change / p.weeks : null }; }).filter(Boolean);
+  const sites = {}; takenR.forEach((d) => { if(d.site) sites[d.site] = (sites[d.site] || 0) + 1; });
+  // weight
+  const w0 = wtAvg7(W, from) ?? (glpStartWeight() || {}).v, keys = Object.keys(W).filter((d) => d <= to).sort(), wl = keys.length ? keys[keys.length - 1] : null, w1 = wl ? (wtAvg7(W, wl) ?? W[wl].v) : null;
+  const hIn = +userProfile.heightIn || null, bmi = (v) => v && hIn ? (u === 'kg' ? v / 0.45359237 : v) * 703 / (hIn * hIn) : null;
+  const L = glpLoss(), ms = glpMilestones();
+  // side effects, by dose week
+  const cyc = glpCycles().filter((c) => inR(c.dose.date)), recent = cyc.filter((c) => c.dose.date >= glpAdd(to, -28)), early = cyc.filter((c) => c.dose.date < glpAdd(to, -28));
+  const fxRows = GLP_FX.map(([k, name]) => {
+    const with_ = (list) => list.filter((c) => c.days.some((d) => { const f = glpFeel(d); return f && f.fx && f.fx[k]; })).length;
+    const lv = [], byDay = Array(7).fill(0);
+    cyc.forEach((c) => c.days.forEach((d, i) => { const f = glpFeel(d); if(f && f.fx && f.fx[k]){ lv.push(f.fx[k]); byDay[i]++; } }));
+    if(!lv.length) return null;
+    const top = byDay.indexOf(Math.max(...byDay)), mx = Math.max(...lv);
+    const after = cyc.filter((c, i) => i > 0 && c.dose.mg !== cyc[i - 1].dose.mg || (i === 0 && steps.some((s) => s.from === c.dose.date)));
+    return { k, name, weeks: with_(cyc), of: cyc.length, typical: ['', 'mild', 'moderate', 'strong'][Math.round(lv.reduce((s, x) => s + x, 0) / lv.length)], worst: ['', 'mild', 'moderate', 'strong'][mx], day: top === 0 ? 'dose day' : 'day ' + (top + 1), early: early.length ? with_(early) + ' of ' + early.length : '—', recent: recent.length ? with_(recent) + ' of ' + recent.length : '—', byDay };
+  }).filter(Boolean).sort((a, b) => b.weeks - a.weeks);
+  const feels = glpFeels().filter((f) => inR(f.date));
+  const cd = (iso) => { const t = taken.filter((d) => d.date <= iso).pop(); return t && glpEvery() === 7 ? glpDiff(t.date, iso) + 1 : null; };
+  const share = (arr, fn) => arr.length ? Math.round(arr.filter(fn).length / arr.length * 100) : null;
+  const e13 = feels.filter((f) => { const c = cd(f.date); return c && c <= 3; }), e47 = feels.filter((f) => { const c = cd(f.date); return c && c >= 4; });
+  const notes = [...takenR.filter((d) => d.note).map((d) => ({ date: d.date, text: d.note, kind: 'Dose' })), ...feels.filter((f) => f.note).map((f) => ({ date: f.date, text: f.note, kind: 'Check-in' }))].sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 8);
+  // food and activity: the 4 weeks before the first dose vs the last 4 weeks of the period
+  const first = glpFirst(), y = to < today ? to : glpAdd(today, -1);
+  const before = first ? glpRangeStats(glpAdd(first, -28), glpAdd(first, -1)) : null, now = glpRangeStats(glpAdd(y, -27), y);
+  const act = (a, b) => { let n = 0, s = 0, days = 0, ae = []; for(let d = a; d <= b; d = glpAdd(d, 1)){ days++; const h = healthFor(d) || {}, hw = Array.isArray(h.workouts) ? h.workouts : [], lw = dayWorkouts(d); const list = hw.length ? hw.map((w) => w.name || '') : lw.map((w) => w.name || w.type || w.activity || ''); n += list.length; s += list.filter((x) => GLP_STRENGTH_RE.test(x)).length; if(typeof h.active === 'number') ae.push(h.active); } return { perWeek: days ? n / days * 7 : null, strength: days ? s / days * 7 : null, active: ae.length >= 4 ? ae.reduce((q, x) => q + x, 0) / ae.length : null }; };
+  const A0 = first ? act(glpAdd(first, -28), glpAdd(first, -1)) : null, A1 = act(glpAdd(y, -27), y);
+  const wNow = w1, goalP = glpProteinGoal();
+  const rhythmK = glpRhythm(glpDayKcal, glpCurMg()), rhythmP = glpRhythm(glpDayProt, glpCurMg());
+  return { R, u, med: { name: glpName(), gen: (glpSetup() || {}).gen || '', form: glpIsShot() ? 'Injection' : 'Pill', sched: glpEvery() === 1 ? 'Daily' : `Weekly, ${glpWdName(glpAdd('2026-01-04', (glpSetup() || {}).day ?? 0), true)}s`, first, mg: glpCurMg() },
+    stepRows, adherence: { taken: takenR.length, onTime: takenR.filter((d) => !d.late).length, late: takenR.filter((d) => d.late), skipped: skipped.length, missed: missed.length }, sites,
+    weight: { start: w0, now: w1, startBmi: bmi(w0), nowBmi: bmi(w1), change: w0 != null && w1 != null ? w1 - w0 : null, pct: w0 && w1 ? (w1 - w0) / w0 * 100 : null, since: L ? L : null, ms },
+    fxRows, feelsN: feels.length, appetiteLow13: share(e13, (f) => f.appetite && f.appetite <= 2), appetiteLow47: share(e47, (f) => f.appetite && f.appetite <= 2), energyLow: share(feels, (f) => f.energy && f.energy <= 2), notes,
+    food: { before, now, kgNow: wNow ? wNow * kgPer : null, kgBefore: w0 ? w0 * kgPer : null, goalP, rhythmK, rhythmP },
+    act: { before: A0, now: A1, stepsBefore: before && before.steps, stepsNow: now.steps } };
+}
+function glpReportWeightSVG(R){
+  const W = wtDays(), from = glpAdd(R.from, -21), to = R.to, span = Math.max(14, glpDiff(from, to)), Wd = 680, H = 230, L = 40, Rm = 10, T = 26, B = 34;
+  const tr = []; for(let d = from; d <= to; d = glpAdd(d, 1)){ const a = wtAvg7(W, d); if(a != null) tr.push([d, a]); }
+  if(tr.length < 2) return '';
+  const dots = Object.keys(W).filter((d) => d >= from && d <= to).map((d) => [d, W[d].v]);
+  let lo = Math.min(...tr.map((p) => p[1]), ...dots.map((p) => p[1])), hi = Math.max(...tr.map((p) => p[1]), ...dots.map((p) => p[1])); const pad = Math.max(1, (hi - lo) * .1); lo -= pad; hi += pad;
+  const x = (d) => L + glpDiff(from, d) / span * (Wd - L - Rm), y = (v) => T + (hi - v) / (hi - lo) * (H - T - B);
+  let s = `<svg viewBox="0 0 ${Wd} ${H}" width="100%" xmlns="http://www.w3.org/2000/svg" style="display:block">`;
+  const steps = glpSteps(), lv = [...new Set(steps.map((z) => z.mg))].sort((a, b) => a - b);
+  steps.forEach((st, i) => { const a = st.from < from ? from : st.from, b = steps[i + 1] ? steps[i + 1].from : to; if(b <= from || a > to) return; const o = 0.05 + 0.12 * ((lv.indexOf(st.mg) + 1) / lv.length);
+    s += `<rect x="${x(a)}" y="${T - 18}" width="${Math.max(0, x(b) - x(a))}" height="${H - B - T + 18}" fill="rgba(47,111,228,${o.toFixed(3)})"/><line x1="${x(a)}" x2="${x(a)}" y1="${T - 18}" y2="${H - B}" stroke="rgba(47,111,228,.5)"/>`;
+    if(x(b) - x(a) > 40) s += `<text x="${x(a) + 5}" y="${T - 5}" font-size="11" font-weight="700" fill="#2F6FE4">${glpMg(st.mg)} mg</text>`; });
+  const step = (hi - lo) > 30 ? 10 : (hi - lo) > 12 ? 5 : 2;
+  for(let v = Math.ceil(lo / step) * step; v <= hi; v += step) s += `<line x1="${L}" x2="${Wd - Rm}" y1="${y(v)}" y2="${y(v)}" stroke="#E5E7EB"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="10.5" fill="#6B7280">${v}</text>`;
+  s += dots.map(([d, v]) => `<circle cx="${x(d).toFixed(1)}" cy="${y(v).toFixed(1)}" r="2" fill="#2F6FE4" opacity=".35"/>`).join('');
+  s += `<path d="${tr.map(([d, v], k) => `${k ? 'L' : 'M'}${x(d).toFixed(1)},${y(v).toFixed(1)}`).join('')}" fill="none" stroke="#2F6FE4" stroke-width="2.6" stroke-linejoin="round"/>`;
+  glpTaken().filter((d) => d.date >= from && d.date <= to).forEach((d) => { s += `<rect x="${(x(d.date) - 1.5).toFixed(1)}" y="${H - B + 5}" width="3" height="9" rx="1.5" fill="${d.late ? '#C26A0A' : '#2F6FE4'}"/>`; });
+  const months = []; for(let d = from.slice(0, 8) + '01'; d <= to; d = glpAdd(d, 32).slice(0, 8) + '01') if(d >= from) months.push(d);
+  months.forEach((d) => { s += `<text x="${x(d)}" y="${H - 6}" text-anchor="middle" font-size="10.5" fill="#6B7280">${parseISO(d).toLocaleDateString(undefined, { month: 'short' })}</text>`; });
+  return s + `</svg><p class="sub" style="margin:2px 0 0;color:#6B7280;font-size:8.5pt">${glpUnit()} · line: 7-day average · dots: weigh-ins · ticks: doses (orange = late) · shading: dose</p>`;
+}
+function glpReportHTML(opts){
+  opts = opts || {};
+  const R = glpReportRange(opts.range || 'journey', opts.since), D = glpReportData(R), u = D.u, on = Object.assign({ meds: true, weight: true, fx: true, food: true, act: true }, opts.sections || {});
+  const p = userProfile || {}, age = ageFromDob(p.dob), hIn = +p.heightIn || null;
+  const ht = hIn ? (p.heightUnit === 'cm' ? Math.round(hIn * 2.54) + ' cm' : `${Math.floor(hIn / 12)}′${Math.round(hIn % 12)}″`) : '—';
+  const f1 = (v) => v == null ? '—' : (Math.round(v * 10) / 10).toFixed(1), n0 = (v) => v == null ? '—' : fmtN(Math.round(v)), sg = (v) => v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + f1(Math.abs(v));
+  const dd = (iso) => glpDay(iso, { year: 'numeric' }), A = D.adherence, Wt = D.weight, F = D.food;
+  const kpi = (k, v, s) => `<div class="kpi"><small>${k}</small><b>${v}</b>${s ? `<span>${s}</span>` : ''}</div>`;
+  const row = (cells, th) => `<tr>${cells.map((c) => th ? `<th>${c}</th>` : `<td>${c}</td>`).join('')}</tr>`;
+  const css = `@page{size:${opts.paper === 'a4' ? 'A4' : 'letter'};margin:14mm 14mm 16mm}*{box-sizing:border-box}html,body{background:#fff}body{margin:0;font:10.5pt/1.45 Inter,-apple-system,"Helvetica Neue",Arial,sans-serif;color:#111827;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  h1{font:700 20pt/1.15 Inter,-apple-system,sans-serif;letter-spacing:-.02em;margin:0}h2{font:700 12.5pt Inter,-apple-system,sans-serif;margin:0 0 8px;display:flex;align-items:baseline;gap:8px;border-bottom:1.5px solid #111827;padding-bottom:5px}h2 i{font-style:normal;color:#2F6FE4;font-size:10.5pt}
+  .top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;padding-bottom:12px;border-bottom:3px solid #2F6FE4}.brand{text-align:right;color:#6B7280;font-size:9pt}.brand b{display:block;color:#2F6FE4;font-size:13pt;letter-spacing:.02em}
+  .who{display:grid;grid-template-columns:repeat(4,1fr);gap:6px 16px;margin:12px 0 4px;font-size:9.5pt}.who div small{display:block;color:#6B7280;font-size:8pt;text-transform:uppercase;letter-spacing:.06em;font-weight:700}.who div b{font-weight:600}
+  .note{font-size:8.5pt;color:#6B7280;margin:6px 0 14px}.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 16px}.kpi{border:1px solid #E5E7EB;border-radius:8px;padding:8px 10px;background:#F8FAFC}.kpi small{display:block;font-size:8pt;color:#6B7280;text-transform:uppercase;letter-spacing:.06em;font-weight:700}.kpi b{display:block;font-size:15pt;font-weight:700;margin-top:2px;letter-spacing:-.01em}.kpi span{font-size:8.5pt;color:#374151}
+  section{margin:0 0 16px;break-inside:avoid}table{width:100%;border-collapse:collapse;font-size:9.5pt;margin:4px 0 6px}th{text-align:left;font-size:8pt;text-transform:uppercase;letter-spacing:.05em;color:#6B7280;font-weight:700;border-bottom:1px solid #D1D5DB;padding:5px 6px}td{border-bottom:1px solid #EEF0F3;padding:5px 6px;vertical-align:top}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.sub{font-size:9pt;color:#374151;margin:2px 0 6px}.flag{color:#C26A0A;font-weight:600}.good{color:#0F7F6E;font-weight:600}
+  .q{border:1.5px solid #D1D5DB;border-radius:8px;padding:10px 12px;min-height:70px;white-space:pre-wrap;font-size:10pt}.foot{font-size:8pt;color:#9CA3AF;margin-top:14px;border-top:1px solid #E5E7EB;padding-top:6px}
+  .dots{display:flex;gap:3px}.dots i{display:inline-block;width:14px;height:14px;border-radius:3px;background:#F3F4F6}`;
+  const out = []; let secN = 0; const num = () => `<i>${++secN}</i>`;
+  out.push(`<div class="top"><div><h1>GLP-1 progress report</h1><div class="sub" style="margin-top:4px">${glpEsc(D.med.name)}${D.med.gen ? ' (' + glpEsc(D.med.gen) + ')' : ''} · ${R.label.charAt(0).toLowerCase() + R.label.slice(1)} · ${dd(R.from)} – ${dd(R.to)}</div></div><div class="brand"><b>FERA</b>Generated ${dd(todayStr())}</div></div>
+    <div class="who"><div><small>Name</small><b>${glpEsc(p.name || '—')}</b></div><div><small>Age · sex</small><b>${age != null ? age : '—'} · ${p.sex === 'f' || p.sex === 'female' ? 'Female' : p.sex === 'm' || p.sex === 'male' ? 'Male' : '—'}</b></div><div><small>Height</small><b>${ht}</b></div><div><small>First dose</small><b>${D.med.first ? dd(D.med.first) : '—'}</b></div></div>
+    <p class="note">Recorded by the patient in the Fera app (food log, weigh-ins, medication log and Apple Health). Not a medical record; for discussion with a healthcare provider.</p>
+    <div class="kpis">${kpi('Weight change', Wt.change != null ? `${sg(Wt.change)} ${u}` : '—', Wt.pct != null ? `${sg(Wt.pct)}% · ${f1(Wt.start)} → ${f1(Wt.now)}` : '')}${kpi('Current dose', `${glpMg(D.med.mg)} mg`, `${D.med.form} · ${D.med.sched}`)}${kpi('Doses on time', `${A.onTime} / ${A.taken}`, `${A.late.length} late · ${A.skipped + A.missed} missed or skipped`)}${kpi('Protein', F.now.prot != null ? Math.round(F.now.prot) + ' g/day' : '—', F.now.prot != null && F.kgNow ? `${(F.now.prot / F.kgNow).toFixed(2)} g/kg${F.goalP ? ' · goal ' + F.goalP + ' g' : ''}` : '')}</div>`);
+  if((opts.questions || '').trim()) out.push(`<section><h2>Questions for this appointment</h2><div class="q">${glpEsc((opts.questions || '').trim())}</div></section>`);
+  if(on.meds) out.push(`<section><h2>${num()}Medication and adherence</h2><p class="sub">${glpEsc(D.med.name)} · ${D.med.form} · ${D.med.sched} · usual time ${glpClock((glpSetup() || {}).time)}</p>
+    <table>${row(['Dose', 'Started', 'Weeks', 'Doses taken', `Weight change`, `Pace`], true).replace(/<th>(Weeks|Doses taken|Weight change|Pace)<\/th>/g, '<th class="n">$1</th>')}${D.stepRows.map((s) => `<tr><td><b>${glpMg(s.mg)} mg</b>${s.to ? '' : ' <span class="good">current</span>'}</td><td>${dd(s.from)}</td><td class="n">${f1(s.weeks)}</td><td class="n">${s.doses}</td><td class="n">${s.change != null ? sg(s.change) + ' ' + u : '—'}</td><td class="n">${s.pace != null ? sg(s.pace) + ' ' + u + '/wk' : '—'}</td></tr>`).join('')}</table>
+    <p class="sub">${A.taken} doses logged in this period: ${A.onTime} on time, <span class="${A.late.length ? 'flag' : ''}">${A.late.length} late</span>${A.late.length ? ' (' + A.late.map((d) => `${glpDay(d.due)}, ${d.lateH >= 48 ? Math.round(d.lateH / 24) + ' days' : d.lateH + ' h'}`).join('; ') + ')' : ''}, ${A.skipped} skipped, ${A.missed} not logged.${Object.keys(D.sites).length ? ` Injection sites: ${GLP_SITES.filter((s) => D.sites[s[0]]).map((s) => `${s[1].toLowerCase()} ${D.sites[s[0]]}`).join(' · ')}.` : ''}</p></section>`);
+  if(on.weight){
+    const mm = Wt.ms.filter((m) => m.hit || m === Wt.ms.find((q) => !q.hit));
+    out.push(`<section><h2>${num()}Weight</h2><table>${row(['', `Weight (${u})`, 'BMI', 'Change'], true).replace(/<th>(Weight[^<]*|BMI|Change)<\/th>/g, '<th class="n">$1</th>')}
+      <tr><td>Start of period · ${dd(R.from)}</td><td class="n">${f1(Wt.start)}</td><td class="n">${Wt.startBmi ? f1(Wt.startBmi) : '—'}</td><td class="n"></td></tr>
+      <tr><td><b>Now</b> · 7-day average</td><td class="n"><b>${f1(Wt.now)}</b></td><td class="n">${Wt.nowBmi ? f1(Wt.nowBmi) : '—'}</td><td class="n"><b>${sg(Wt.change)} ${u} (${sg(Wt.pct)}%)</b></td></tr>
+      ${R.from !== D.med.first && Wt.since ? `<tr><td>Since the first dose</td><td class="n">${f1(Wt.since.start.v)} → ${f1(Wt.since.now.v)}</td><td class="n"></td><td class="n">${sg(Wt.since.change)} ${u} (${sg(Wt.since.pct)}%)</td></tr>` : ''}</table>
+      ${glpReportWeightSVG(R)}
+      ${mm.length ? `<p class="sub" style="margin-top:6px">Milestones from the starting weight: ${mm.map((m) => m.hit ? `−${m.p}% reached ${glpDay(m.hit)}` : `−${m.p}% (${f1(m.target)} ${u}) ${f1(m.toGo)} ${u} to go`).join(' · ')}.</p>` : ''}</section>`);
+  }
+  if(on.fx) out.push(`<section><h2>${num()}Side effects and how they felt</h2>${D.fxRows.length ? `<table>${row(['Side effect', 'Dose weeks with it', 'Typical · worst', 'Most often', 'Earlier weeks', 'Last 4 weeks'], true)}${D.fxRows.map((r) => `<tr><td><b>${r.name}</b></td><td>${r.weeks} of ${r.of}</td><td>${r.typical} · ${r.worst}</td><td>${r.day}</td><td>${r.early}</td><td class="${r.recent.startsWith('0 ') ? 'good' : ''}">${r.recent}</td></tr>`).join('')}</table>` : '<p class="sub">No side effects logged in this period.</p>'}
+    <p class="sub">${D.feelsN} daily check-ins.${D.appetiteLow13 != null ? ` Appetite reported low on ${D.appetiteLow13}% of check-ins in the first 3 days after a dose${D.appetiteLow47 != null ? ` and ${D.appetiteLow47}% on days 4–7` : ''}.` : ''}${D.energyLow != null ? ` Low energy on ${D.energyLow}% of check-ins.` : ''}</p>
+    ${D.notes.length ? `<table>${row(['Date', 'Patient note'], true)}${D.notes.map((n) => `<tr><td style="white-space:nowrap">${glpDay(n.date)}</td><td>“${glpEsc(n.text)}”</td></tr>`).join('')}</table>` : ''}</section>`);
+  if(on.food){
+    const b = F.before, n = F.now, pk = (v, kg) => v != null && kg ? (v / kg).toFixed(2) : '—', pct = (pr, kc) => pr != null && kc ? Math.round(pr * 4 / kc * 100) + '%' : '—';
+    const rk = F.rhythmK, rp = F.rhythmP, hasR = rk.filter((v) => v != null).length >= 4;
+    out.push(`<section><h2>${num()}Eating</h2><table>${row(['Daily average', b && b.n >= 7 ? '4 weeks before first dose' : '', 'Last 4 weeks'], true).replace(/<th>(4 weeks[^<]*|Last 4 weeks|)<\/th>/g, '<th class="n">$1</th>')}
+      ${[['Calories eaten (kcal)', b && b.kcal, n.kcal, n0], ['Protein (g)', b && b.prot, n.prot, n0], ['Protein per kg body weight (g/kg)', b && b.prot != null ? +pk(b.prot, F.kgBefore) : null, n.prot != null ? +pk(n.prot, F.kgNow) : null, (v) => v == null ? '—' : v.toFixed(2)], ['Protein share of calories', null, null, null, pct(b && b.prot, b && b.kcal), pct(n.prot, n.kcal)], ['Average meal (kcal)', b && b.meal, n.meal, n0], ['Nights with food after 9 PM (per week)', b && b.late, n.late, f1], ['Alcoholic drinks (per week)', b && b.drinks, n.drinks, f1]]
+        .map(([k, x, z, f, xs, zs]) => xs !== undefined ? `<tr><td>${k}</td><td class="n">${b && b.n >= 7 ? xs : ''}</td><td class="n">${zs}</td></tr>` : `<tr><td>${k}</td><td class="n">${b && b.n >= 7 ? f(x) : ''}</td><td class="n">${f(z)}</td></tr>`).join('')}</table>
+      ${F.goalP ? `<p class="sub">Protein goal in Fera: ${F.goalP} g/day.</p>` : ''}
+      ${hasR ? `<p class="sub" style="margin-top:8px"><b>By day of the dose week</b> (on ${glpMg(D.med.mg)} mg, days with food logged)</p><table>${row(['', 'Dose day', 'Day 2', 'Day 3', 'Day 4', 'Day 5', 'Day 6', 'Day 7'], true)}<tr><td>Calories</td>${rk.map((v) => `<td class="n">${n0(v)}</td>`).join('')}</tr><tr><td>Protein (g)</td>${rp.map((v) => `<td class="n ${F.goalP && v != null && v < F.goalP * .85 ? 'flag' : ''}">${n0(v)}</td>`).join('')}</tr></table>` : ''}</section>`);
+  }
+  if(on.act){
+    const a = D.act;
+    out.push(`<section><h2>${num()}Activity</h2><table>${row(['Average', a.before ? '4 weeks before first dose' : '', 'Last 4 weeks'], true).replace(/<th>(4 weeks[^<]*|Last 4 weeks|)<\/th>/g, '<th class="n">$1</th>')}
+      <tr><td>Steps per day</td><td class="n">${n0(a.stepsBefore)}</td><td class="n">${n0(a.stepsNow)}</td></tr>
+      <tr><td>Active energy (kcal/day)</td><td class="n">${n0(a.before && a.before.active)}</td><td class="n">${n0(a.now.active)}</td></tr>
+      <tr><td>Workouts per week</td><td class="n">${a.before ? f1(a.before.perWeek) : ''}</td><td class="n">${f1(a.now.perWeek)}</td></tr>
+      <tr><td>Strength sessions per week</td><td class="n">${a.before ? f1(a.before.strength) : ''}</td><td class="n ${a.now.strength != null && a.now.strength < 1 ? 'flag' : ''}">${f1(a.now.strength)}</td></tr></table><p class="sub">From Apple Health and workouts logged in Fera.</p></section>`);
+  }
+  out.push(`<div class="foot">Fera · getfera.app · Data recorded by the patient. Calories and nutrients are estimates from the patient's food log. Weight uses 7-day averages of the patient's weigh-ins. Fera does not give medical advice and does not suggest doses.</div>`);
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>GLP-1 report · ${glpEsc(p.name || '')} · ${todayStr()}</title><style>${css}</style></head><body>${out.join('')}</body></html>`;
+}
+
+function glpReportCTA(){ return glpTaken().length ? `<button type="button" class="glp-open" data-glp="report" style="margin:0 0 14px"><span class="glp-ic">${gi('note', 18)}</span><span class="t"><b>Report for my doctor</b><small>A PDF of your doses, weight, side effects and eating</small></span><span style="color:var(--gl)">${gi('chev', 18)}</span></button>` : ''; }
+// ---------- the report sheet: period, sections, questions, paper → PDF ----------
+let glpRepS = null;
+function glpDefaultPaper(){ try { const r = (Intl.DateTimeFormat().resolvedOptions().locale || navigator.language || 'en-US').split('-').pop().toUpperCase(); return ['US', 'CA', 'MX', 'PH', 'CL', 'CO', 'VE'].includes(r) ? 'letter' : 'a4'; } catch(e){ return 'letter'; } }
+function openGlpReport(){
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem('glpReportPrefs') || '{}'); } catch(e){}
+  glpRepS = { range: saved.range || 'journey', since: saved.since || '', sections: Object.assign({ meds: true, weight: true, fx: true, food: true, act: true }, saved.sections || {}), questions: saved.questions || '', paper: saved.paper || glpDefaultPaper(), busy: false };
+  renderGlpReport();
+}
+function renderGlpReport(){
+  const S = glpRepS, today = todayStr(), first = glpFirst() || today;
+  const secs = [['meds', 'Medication and adherence', 'Doses, dates, late or missed doses, injection sites'], ['weight', 'Weight', 'Start vs now, BMI, the chart by dose, milestones'], ['fx', 'Side effects and how they felt', 'How often, how strong, when in the dose week, your notes'], ['food', 'Eating', 'Calories, protein (also per kg), meals, late-night eating, drinks'], ['act', 'Activity', 'Steps, active energy, workouts, strength sessions']];
+  glpSheet('glpReportSheet', `<div class="glp-sh"><span class="glp-ic">${gi('note', 18)}</span><div style="flex:1;min-width:0"><div class="sheet-title">Report for my doctor</div><div class="sheet-sub" style="margin:2px 0 0">A PDF made on your phone, from your own log</div></div>${glpQ('<p>The report is built on your phone from your GLP-1 log, food, weigh-ins and Apple Health — no AI, nothing uploaded. You choose where it goes: Files, Mail, WhatsApp, Messages, AirDrop or Print.</p><p>It says clearly that it\'s data you recorded, not a medical record.</p>', 'the report')}</div>
+    <div class="glp-lbl">Period</div>
+    <div class="glp-chips">${[['journey', 'Since the first dose'], ['3m', 'Last 3 months'], ['since', 'Since a date']].map(([k, n]) => `<button type="button" class="glp-chip ${S.range === k ? 'on' : ''}" data-glp="rr:${k}">${n}</button>`).join('')}</div>
+    ${S.range === 'since' ? `<label class="glp-field" style="margin-top:10px">${S.since ? glpDay(S.since, { year: 'numeric' }) : 'Pick the date (e.g. your last appointment)'}<span>from</span><input type="date" min="${first}" max="${today}" value="${S.since}" data-glp-input="rsince"></label>` : ''}
+    <div class="glp-lbl">Questions for this appointment<small>optional</small></div>
+    <textarea class="glp-text" rows="3" data-glp-input="rq" placeholder="They go on the first page, so your doctor sees them first.">${glpEsc(S.questions)}</textarea>
+    <div class="glp-lbl">What to include</div>
+    ${secs.map(([k, t, sub]) => `<button type="button" class="glp-sw ${S.sections[k] ? 'on' : ''}" data-glp="rsec:${k}" role="switch" aria-checked="${!!S.sections[k]}"><span class="t"><b>${t}</b><small>${sub}</small></span><span class="s"></span></button>`).join('')}
+    <div class="glp-lbl">Paper</div>
+    <div class="mode-toggle">${[['letter', 'Letter (US)'], ['a4', 'A4']].map(([k, n]) => `<button type="button" class="mode-btn ${S.paper === k ? 'active' : ''}" data-glp="rpaper:${k}">${n}</button>`).join('')}</div>
+    <button type="button" class="glp-btn pri wide" style="margin-top:18px" data-glp="rmake" ${S.busy || (S.range === 'since' && !S.since) || !Object.values(S.sections).some(Boolean) ? 'disabled' : ''}>${S.busy ? 'Making your PDF…' : (IS_NATIVE ? 'Create PDF' : 'Create PDF to print or save')}</button>`);
+}
+async function glpReportMake(){
+  const S = glpRepS; if(!S || S.busy) return;
+  try { localStorage.setItem('glpReportPrefs', JSON.stringify({ range: S.range, since: S.since, sections: S.sections, questions: S.questions, paper: S.paper })); } catch(e){}
+  const html = glpReportHTML({ range: S.range, since: S.since, sections: S.sections, questions: S.questions, paper: S.paper });
+  const name = `Fera GLP-1 report – ${glpDay(todayStr(), { year: 'numeric' })}.pdf`, who = (userProfile && userProfile.name) ? ' · ' + userProfile.name : '';
+  const plug = IS_NATIVE && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.FeraHealth;
+  if(plug && plug.shareReportPDF){
+    S.busy = true; renderGlpReport(); haptic();
+    try { await plug.shareReportPDF({ html, fileName: name, paper: S.paper, footer: 'Fera · GLP-1 progress report' + who }); glpCloseSheet('glpReportSheet'); }
+    catch(e){ if(typeof showAddToast === 'function') try { showAddToast("Couldn't make the PDF. Try again?"); } catch(x){} }
+    S.busy = false; if(document.getElementById('glpReportSheet') && document.getElementById('glpReportSheet').style.display === 'flex') renderGlpReport();
+    return;
+  }
+  // browser: print the report from a hidden frame (Save as PDF lives in the print dialog)
+  let fr = document.getElementById('glpReportFrame');
+  if(fr) fr.remove();
+  fr = document.createElement('iframe'); fr.id = 'glpReportFrame'; fr.title = 'GLP-1 report';
+  fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+  document.body.appendChild(fr);
+  fr.srcdoc = html;
+  fr.onload = () => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch(e){ const w = window.open('', '_blank'); if(w){ w.document.write(html); w.document.close(); } } };
+  glpCloseSheet('glpReportSheet');
+}
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-glp]'); if(!b || b.disabled) return;
+  const [a, x] = b.dataset.glp.split(':');
+  if(a === 'report'){ ev.stopPropagation(); haptic(); openGlpReport(); return; }
+  const S = glpRepS; if(!S) return;
+  const keepQ = () => { const t = document.querySelector('[data-glp-input="rq"]'); if(t) S.questions = t.value; };
+  if(a === 'rr'){ keepQ(); S.range = x; haptic(); renderGlpReport(); }
+  else if(a === 'rsec'){ keepQ(); S.sections[x] = !S.sections[x]; haptic(); renderGlpReport(); }
+  else if(a === 'rpaper'){ keepQ(); S.paper = x; haptic(); renderGlpReport(); }
+  else if(a === 'rmake'){ keepQ(); glpReportMake(); }
+}, true);
+document.addEventListener('change', (ev) => { const k = ev.target.dataset && ev.target.dataset.glpInput; if(k === 'rsince' && glpRepS && /^\d{4}-\d{2}-\d{2}$/.test(ev.target.value)){ const t = document.querySelector('[data-glp-input="rq"]'); if(t) glpRepS.questions = t.value; glpRepS.since = ev.target.value; renderGlpReport(); } });
+document.addEventListener('input', (ev) => { const k = ev.target.dataset && ev.target.dataset.glpInput; if(k === 'rq' && glpRepS) glpRepS.questions = ev.target.value.slice(0, 1200); });
 
 // GLP1-JS-END
 

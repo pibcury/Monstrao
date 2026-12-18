@@ -12605,6 +12605,35 @@ function glpDues(upTo){
   for(; d <= upTo && out.length < 4000; d = glpAdd(d, glpEvery())) if(!out.includes(d)) out.push(d);
   return out;
 }
+// the due day a dose taken on `date` belongs to: the nearest scheduled day (3 days either side for weekly)
+function glpDueOf(date){
+  const s = glpSetup(); if(!s || glpEvery() === 1) return date;
+  const day = s.day ?? 0, back = (glpWd(date) - day + 7) % 7;
+  let due = back <= 3 ? glpAdd(date, -back) : glpAdd(date, 7 - back);
+  const first = glpFirst();   // a first dose off the usual weekday is its own due day
+  if(first && glpWd(first) !== day && Math.abs(glpDiff(date, first)) < Math.abs(glpDiff(date, due))) due = first;
+  return due;
+}
+// where Fera's tracking starts: the earliest dose logged here, else the first due day after setup.
+// Due days before it (the weeks before someone started using Fera) never count as missed.
+function glpTrackFrom(){
+  const s = glpSetup() || {}, first = glpFirst(); if(!first) return null;
+  const keys = Object.keys(glpData).filter((k) => k.startsWith('dose:')).map((k) => k.slice(5)).sort();
+  let t = keys[0] || null;
+  if(!t){ const since = s.since || todayStr(); t = glpDues(glpAdd(since, glpEvery())).find((d) => d >= since) || since; }
+  return t < first ? first : t;
+}
+// doses saved under the wrong due day (a past date picked when logging) move to the day they belong to
+function glpRekey(){
+  if(!glpReady() || glpEvery() === 1) return false;
+  let changed = false;
+  Object.keys(glpData).filter((k) => k.startsWith('dose:')).sort().forEach((k) => {
+    const r = glpData[k]; if(!r || r.skipped || !r.at) return;
+    const want = glpDueOf(r.at.slice(0, 10)), cur = k.slice(5), tk = glpData['dose:' + want];
+    if(want !== cur && Math.abs(glpDiff(r.at.slice(0, 10), cur)) > 3 && !(tk && !tk.skipped)){ glpData['dose:' + want] = r; delete glpData[k]; changed = true; }
+  });
+  return changed;
+}
 function glpPut(key, val){
   if(val == null) delete glpData[key]; else glpData[key] = val;
   persistMerged('glp1');
@@ -12618,6 +12647,7 @@ async function loadGlp(){
     else { const raw = loadLocalRaw(GLP_KEY); if(raw) glpData = JSON.parse(raw); }
     try { localStorage.setItem(GLP_KEY, JSON.stringify(glpData)); } catch(e){}
   } catch(e){ const raw = loadLocalRaw(GLP_KEY); if(raw) try { glpData = JSON.parse(raw); } catch(x){} }
+  try { if(glpRekey()) persistMerged('glp1'); } catch(e){}
 }
 
 // ---------- where things stand today ----------
@@ -12641,9 +12671,9 @@ function glpStatus(today){
   if(back === 0){
     if(rec) return { kind: 'done', next: glpAdd(today, 7), daysTo: 7, last: today, cycleDay: 1 };
     const pm = glpData['dose:' + glpAdd(today, -7)];
-    return { kind: 'due', next: today, daysTo: 0, last: prev ? prev.date : null, prevMissed: !pm && glpAdd(today, -7) >= (first || today) };
+    return { kind: 'due', next: today, daysTo: 0, last: prev ? prev.date : null, prevMissed: !pm && glpAdd(today, -7) >= (glpTrackFrom() || first || today) };
   }
-  if(!rec && lastDue >= (first || lastDue) && back <= 3) return { kind: 'missed', due: lastDue, next, daysTo: glpDiff(today, next), last: prev ? prev.date : null };
+  if(!rec && lastDue >= (glpTrackFrom() || first || lastDue) && back <= 3) return { kind: 'missed', due: lastDue, next, daysTo: glpDiff(today, next), last: prev ? prev.date : null };
   const taken = rec && !rec.skipped ? (rec.at || lastDue).slice(0, 10) : null;
   if(taken === today) return { kind: 'done', next, daysTo: glpDiff(today, next), last: today, cycleDay: 1 };
   const cycleDay = taken ? glpDiff(taken, today) + 1 : back + 1;
@@ -12894,7 +12924,7 @@ function glpWeekHTML(){
     let icon = '<span class="i"></span>', foot = '';
     const fxv = f && f.fx ? Object.values(f.fx).filter(Boolean) : [];
     if(taken){ icon = `<span class="i shot">${glpDoseIcon(14)}</span>`; foot = `<span class="f" style="color:var(--gl)">${glpMg(taken.mg)}</span>`; }
-    else if(!daily && i === 0 && !rec && d < today && d >= (glpFirst() || d)){ icon = `<span class="i miss">${gi('alert', 14)}</span>`; foot = '<span class="f" style="color:var(--amber)">Not logged</span>'; }
+    else if(!daily && i === 0 && !rec && d < today && d >= (glpTrackFrom() || d)){ icon = `<span class="i miss">${gi('alert', 14)}</span>`; foot = '<span class="f" style="color:var(--amber)">Not logged</span>'; }
     else if(!daily && i === 0 && !rec && d === today){ icon = `<span class="i due">${glpDoseIcon(14)}</span>`; foot = '<span class="f" style="color:var(--gl)">Due</span>'; }
     else if(rec && rec.skipped){ icon = `<span class="i miss">${gi('skip', 13)}</span>`; foot = '<span class="f">Skipped</span>'; }
     if(!taken && !(rec && rec.skipped) && !(i === 0 && !daily && !rec && d <= today)){
@@ -12910,7 +12940,15 @@ function glpWeekHTML(){
   const f = glpFeel(today);
   const check = f ? `<div class="glp-card"><div class="glp-h">Today${st.cycleDay ? ` · day ${st.cycleDay} of your dose week` : ''}<span class="sp"></span><button type="button" class="glp-btn" style="height:34px;padding:0 12px;font-size:12.5px" data-glp="feel:${today}">Edit</button></div>${glpFeelSummary(f)}</div>`
     : `<div class="glp-card" id="glpCheckin"><div class="glp-h">How do you feel today?<span class="sp"></span>${glpQ('<p>A 5-second check-in. Fera lines it up with your dose days, food and weight, so you — and Fera AI — can see patterns.</p>', 'check-ins')}</div><div data-glp-form="in">${glpFeelFormHTML(glpFeelState(today), 'in')}</div><button type="button" class="glp-btn pri wide" style="margin-top:14px" data-glp="feelsave:in">Save</button></div>`;
-  return strip + check + glpWeekCompareHTML(start);
+  return glpStartHereHTML() + strip + check + glpWeekCompareHTML(start);
+}
+// already on it before Fera: start tracking from the most recent dose
+function glpStartHereHTML(){
+  const today = todayStr(), first = glpFirst();
+  if(glpTaken().length || !first || first > today) return '';
+  const st = glpStatus() || {}, due = st.kind === 'due' ? today : glpDueOf(glpEvery() === 1 ? today : glpAdd(today, -((glpWd(today) - ((glpSetup() || {}).day ?? 0) + 7) % 7)));
+  return `<div class="glp-alert i" style="margin:0 0 12px"><span class="ic">${glpDoseIcon(15)}</span><div class="tx"><b>Start with your most recent dose</b><span class="s">Log the last dose you took, with its real day and time. Fera tracks from there: reminders, on-time doses and your dose-week patterns. Weeks before that never count as missed.</span>
+    <button type="button" class="glp-btn pri" style="height:38px;margin-top:10px;padding:0 14px;font-size:13px" data-glp="logprev:${due}">${glpDoseIcon(14)}Log my last dose</button></div></div>`;
 }
 function glpWeekCompareHTML(start){
   if(glpEvery() === 1) return '';
@@ -12966,15 +13004,16 @@ function openGlpDose(due, edit){
   const s = glpSetup() || {};
   if(edit && rec && !rec.skipped){ glpDoseS = { due, edit: true, mg: rec.mg ?? glpMgOn(due), date: (rec.at || due).slice(0, 10), time: (rec.at || '').slice(11, 16) || s.time || '20:00', site: rec.site || null, note: rec.note || '', showMg: false, showNote: !!rec.note, quick: null }; }
   else {
-    const today = todayStr(), date = due > today ? today : (due === today ? today : today);
+    const today = todayStr(), date = due < today && glpEvery() === 1 ? due : today;
     glpDoseS = { due, edit: !!(rec && rec.skipped), mg: glpMgOn(date) ?? glpCurMg(), date, time: glpNowHHMM(), site: glpIsShot() ? glpNextSite() : null, note: '', showMg: false, showNote: false, quick: null };
   }
   renderGlpDose();
 }
 function renderGlpDose(){
   const S = glpDoseS, shot = glpIsShot(), med = glpMed(), last = glpSiteLast(), today = todayStr();
-  const n = glpTaken().filter((d) => d.due < S.due).length + 1;
-  const dueTxt = S.due === today ? 'due today' : S.due < today ? `due ${glpWdName(S.due)}, ${glpDay(S.due)}` : `due ${glpWdName(S.due)} — logging early`;
+  const w = glpDueOf(S.date), ws = glpData['dose:' + w], due = w !== S.due && !(ws && !ws.skipped) ? w : S.due;
+  const n = glpTaken().filter((d) => d.due < due && d.due !== S.due).length + 1;
+  const dueTxt = due === today ? 'due today' : due < today ? `due ${glpWdName(due)}, ${glpDay(due)}` : `due ${glpWdName(due)} — logging early`;
   const mgChips = S.showMg ? `<div class="glp-chips" style="margin-top:10px">${(med && med.mg.length ? med.mg : [...new Set(glpSteps().map((x) => x.mg))]).map((v) => `<button type="button" class="glp-chip ${v === S.mg ? 'on' : ''}" data-glp="dmg:${v}">${glpMg(v)} mg</button>`).join('')}<span class="glp-field" style="height:38px;width:110px;padding:0 10px"><input class="vis" type="number" inputmode="decimal" step="0.05" min="0" placeholder="Other" data-glp-input="dmg" style="font-size:13px"><span>mg</span></span></div>` : '';
   const recent = glpTaken().filter((d) => d.site).slice(-4).reverse();
   const sites = shot ? `<div class="glp-lbl">Injection site${glpQ('<p>Rotating sites helps avoid soreness and lumps. Fera suggests the spot you used longest ago.</p><p>“Arm” means the back of the upper arm.</p>', 'injection sites')}</div>
@@ -13001,6 +13040,8 @@ function glpDoseSave(){
     if(S.quick.nausea) f.fx.nausea = f.fx.nausea || 1; if(S.quick.fatigue) f.fx.fatigue = f.fx.fatigue || 1; if(S.quick.appetite) f.appetite = 2;
     glpData['feel:' + S.date] = f;
   }
+  const want = glpDueOf(S.date), slot = glpData['dose:' + want];
+  if(want !== S.due && !(slot && !slot.skipped)){ if(S.edit) delete glpData['dose:' + S.due]; S.due = want; }
   haptic(); glpCloseSheet('glpDoseSheet');
   glpPut('dose:' + S.due, rec);
   if(window.feraGlpNotifySync) try { window.feraGlpNotifySync(); } catch(e){}
@@ -13018,7 +13059,7 @@ function renderGlpFeel(){
 function glpHistoryHTML(){
   const today = todayStr(), doses = glpDoses(), taken = doses.filter((d) => !d.skipped);
   const recorded = new Set(doses.map((d) => d.due));
-  const missed = glpDues(glpAdd(today, -1)).filter((d) => !recorded.has(d) && glpDiff(d, today) >= (glpEvery() === 1 ? 1 : 1));
+  const tf = glpTrackFrom() || today, missed = glpDues(glpAdd(today, -1)).filter((d) => !recorded.has(d) && d >= tf);
   const onTime = taken.filter((d) => !d.late).length, late = taken.filter((d) => d.late).length;
   const W = wtDays(), f = glpView.hist, ev = [];
   if(f !== 'feel'){
@@ -13088,7 +13129,7 @@ function glpSetupHTML(){
     const W = wtDays(), f0 = steps[0].from, wd = Object.keys(W).filter((d) => d >= glpAdd(f0, -7) && d <= glpAdd(f0, 10)).sort((a, b) => Math.abs(glpDiff(a, f0)) - Math.abs(glpDiff(b, f0)))[0];
     const logged = Object.keys(entries).filter((d) => d >= glpAdd(f0, -28) && consumedTotal(entries[d]) != null).length;
     const ok = steps.every((x) => x.mg != null && x.from) && steps.every((x, i) => !i || x.from > steps[i - 1].from);
-    return bar + `<div class="glp-title">Your doses so far${glpQ('<p>Add the doses you have been on, oldest first, with the day you started each. Fera uses them to draw your journey and compare each dose.</p><p>Food and weigh-ins you logged before fill in by themselves.</p>', 'dose history')}</div><p class="glp-sub" style="margin-bottom:6px">Start with your first dose and add each step up.</p>
+    return bar + `<div class="glp-title">Your doses so far${glpQ('<p>Add the doses you have been on, oldest first, with the day you started each. Fera uses them to draw your journey and compare each dose.</p><p>You don’t need to log every past injection. After setup, log your most recent dose: Fera’s reminders and on-time count start there, and earlier weeks never count as missed.</p><p>Food and weigh-ins you logged before fill in by themselves.</p>', 'dose history')}</div><p class="glp-sub" style="margin-bottom:6px">Start with your first dose and add each step up. Already on it for a while? Add your history here, then log your most recent dose on the next page — Fera tracks from there.</p>
       <div class="glp-stair">${steps.map((x, i) => `<button type="button" class="${i === D.sel ? 'sel' : ''}" style="height:${h(x.mg)}px;background:${shade(x.mg)}" data-glp="ssel:${i}">${x.mg == null ? '?' : glpMg(x.mg)}<small>${x.from ? glpDay(x.from) : ''}</small></button>`).join('')}${steps.length < 8 ? `<button type="button" class="add" style="height:94px" data-glp="sadd" aria-label="Add a step up">${gi('plus', 18)}</button>` : ''}</div>
       <p class="glp-sub" style="text-align:center;margin-bottom:14px">Tap a step to edit it · <b style="color:var(--ink)">+</b> when you step up</p>
       <div class="glp-edit"><div class="k">${D.sel === 0 ? 'First dose' : `Step ${D.sel + 1}`}${D.sel === steps.length - 1 && steps.length > 1 ? ' · current' : steps.length === 1 ? ' · current' : ''}${steps.length > 1 ? `<button type="button" data-glp="sdel">Remove</button>` : ''}</div>
@@ -13371,6 +13412,7 @@ document.addEventListener('click', (ev) => {
   if(a === 'close'){ stop(); haptic(); if(glpView.setup && glpReady()){ glpView.setup = null; renderGlpPage(); } else closeGlpPage(); return; }
   if(a === 'gear'){ stop(); haptic(); glpView.setup = glpDraft(); renderGlpPage(); document.querySelector('#glpOverlay .overlay-scroll').scrollTop = 0; return; }
   if(a === 'log'){ stop(); haptic(); openGlpDose(x || glpDueFor(), false); return; }
+  if(a === 'logprev'){ stop(); haptic(); openGlpDose(x, false); if(glpDoseS && x <= todayStr()){ glpDoseS.date = x; glpDoseS.time = (glpSetup() || {}).time || '20:00'; glpDoseS.mg = glpMgOn(x) ?? glpDoseS.mg; renderGlpDose(); } return; }
   if(a === 'dose'){ stop(); haptic(); openGlpDose(x, true); return; }
   if(a === 'skip'){ stop(); haptic(); glpPut('dose:' + x, { skipped: true }); return; }
   if(a === 'feel'){ stop(); haptic(); openGlpFeel(x); return; }
@@ -13527,7 +13569,7 @@ function glpReportData(R){
   const today = todayStr(), from = R.from, to = R.to, W = wtDays(), u = glpUnit(), kgPer = u === 'kg' ? 1 : 0.45359237;
   const inR = (d) => d >= from && d <= to;
   const steps = glpSteps(), doses = glpDoses(), taken = doses.filter((d) => !d.skipped), takenR = taken.filter((d) => inR(d.date));
-  const rec = new Set(doses.map((d) => d.due)), missed = glpDues(glpAdd(today, -1)).filter((d) => !rec.has(d) && inR(d));
+  const rec = new Set(doses.map((d) => d.due)), tf = glpTrackFrom() || today, missed = glpDues(glpAdd(today, -1)).filter((d) => !rec.has(d) && inR(d) && d >= tf);
   const skipped = doses.filter((d) => d.skipped && inR(d.due));
   // dose steps that overlap the period
   const stepRows = steps.map((s, i) => { const end = steps[i + 1] ? glpAdd(steps[i + 1].from, -1) : today; if(end < from || s.from > to) return null;

@@ -15844,8 +15844,7 @@ window.obResumeAfterGlp = function(){
   if(!ob || !ob.glpPending) return false;
   ob.glpPending = false;
   document.getElementById('glpOverlay').style.display = 'none'; glpView.setup = null; closeTip();
-  const steps = obSteps(), i = steps.indexOf('glp');
-  ob.step = steps[Math.min(steps.length - 1, i + 1)];
+  ob.step = obStepAfter('glp') || 'reveal';
   const el = document.getElementById('onboard'); el.hidden = false; document.body.classList.add('ob-open');
   obRender(); el.scrollTop = 0;
   return true;
@@ -15858,11 +15857,17 @@ async function obFinish(){
   window.scrollTo(0, 0);
   renderAll();
 }
+// the step after/before this one, by the full order. The list of steps shown changes while setup runs: turning
+// on reminders takes the reminders step out, buying takes the Premium step out. Counting from that changed list
+// found no current step, so "next" went to the first one: the Welcome screen. (Dec 18, Pedro's loop.)
+function obStepAfter(step){ const live = obSteps(), i = OB_STEPS.indexOf(step); return OB_STEPS.slice(i + 1).find((s) => live.includes(s)) || null; }
+function obStepBefore(step){ const live = obSteps(), i = OB_STEPS.indexOf(step); return OB_STEPS.slice(0, Math.max(0, i)).reverse().find((s) => live.includes(s)) || null; }
 async function obNext(){
-  const steps = obSteps(), i = steps.indexOf(ob.step);
-  await obSave(ob.step);
-  if(i >= steps.length - 1){ await obFinish(); return; }
-  ob.step = steps[i + 1];
+  const cur = ob.step;
+  await obSave(cur);
+  const nx = obStepAfter(cur);
+  if(!nx){ await obFinish(); return; }
+  ob.step = nx;
   obRender();
 }
 document.addEventListener('click', async (ev) => {
@@ -15881,8 +15886,8 @@ document.addEventListener('click', async (ev) => {
   const b = ev.target.closest('[data-ob]'); if(!b) return;
   haptic();
   const a = b.dataset.ob;
-  if(a === 'back'){ const steps = obSteps(), i = steps.indexOf(ob.step); if(i > 0){ ob.step = steps[i - 1]; obRender(); } return; }
-  if(a === 'skip'){ const steps = obSteps(), i = steps.indexOf(ob.step); ob.step = steps[Math.min(steps.length - 1, i + 1)]; obRender(); return; }
+  if(a === 'back'){ const pv = obStepBefore(ob.step); if(pv){ ob.step = pv; obRender(); } return; }
+  if(a === 'skip'){ const nx = obStepAfter(ob.step); if(nx){ ob.step = nx; obRender(); } else await obFinish(); return; }
   if(a === 'fix'){ ob.step = obFirstGap(); obRender(); return; }
   if(a === 'import'){ b.disabled = true; b.textContent = 'Connecting…'; const n = await obConnectHealth(); ob.imported = n || 0;
     const lb = currentWeightLb(); if(lb && ob.d.w === '') ob.d.w = ob.d.wUnit === 'kg' ? Math.round(lb / 2.20462 * 10) / 10 : Math.round(lb * 10) / 10;

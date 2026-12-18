@@ -3219,7 +3219,7 @@
   .tw-tokens{display:flex;flex-wrap:wrap;gap:5px;align-items:center;} .tw-tokens i{width:14px;height:14px;border-radius:50%;background:var(--tw);opacity:.85;} .tw-tokens em{font:700 11px 'Inter',sans-serif;font-style:normal;color:var(--tw);margin-left:2px;}
   .tw-mix{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px;}
   .tw-mixl{display:flex;justify-content:space-between;margin-top:6px;font:700 10.5px 'Inter',sans-serif;}
-  .tw-line{display:block;width:100%;height:38px;overflow:visible;} .tw-line polyline{fill:none;stroke:var(--tw);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round;} .tw-line circle{fill:var(--tw);}
+  .tw-line{display:block;width:100%;height:38px;overflow:visible;} .tw-line polyline{fill:none;stroke:var(--tw);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round;} .tw-lw{position:relative;} .tw-ld{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:var(--tw);box-shadow:0 0 0 3px rgba(14,16,20,.6);}
   .tw-linel{display:flex;justify-content:space-between;font:600 9.5px 'Inter',sans-serif;color:var(--muted);margin-top:3px;}
 
 
@@ -12803,10 +12803,13 @@ function glpLoss(){
 function glpMilestones(){
   const L = glpLoss(); if(!L) return [];
   const W = wtDays(), keys = Object.keys(W).sort().filter((d) => d >= glpFirst());
-  return [5, 10, 15, 20, 25].map((p) => {
+  // a milestone already passed at the first weigh-in after the first dose, when that's weeks later (started before
+  // Fera), was reached some time before it: "by" that day, with no point on the chart (Dec 18: they all sat on it)
+  const fw = keys.find((d) => W[d]), late = fw && glpDiff(glpFirst(), fw) > 10;
+  return [5, 10, 15, 20, 25, 30, 35, 40].map((p) => {
     const target = L.start.v * (1 - p / 100);
     const hit = keys.find((d) => W[d] && W[d].v <= target);   // weigh-ins as they are, the same rule as the weight lost
-    return { p, target, hit: hit || null, toGo: Math.max(0, L.now.v - target) };
+    return { p, target, hit: hit || null, by: !!(hit && late && hit === fw), toGo: Math.max(0, L.now.v - target) };
   });
 }
 
@@ -13271,14 +13274,16 @@ function glpSetupFinish(){
 // ---------- Weight ----------
 function glpJourneySVG(range){
   const W = wtDays(), keys = Object.keys(W).sort(), first = glpFirst(), today = todayStr(); if(!keys.length || !first) return '';
-  const from = range === 'all' ? keys[0] : range === '6m' ? glpAdd(today, -182) : glpAdd(first, -21), to = glpAdd(today, 3);
+  const from = range === 'all' ? (keys[0] < first ? keys[0] : glpAdd(first, -7)) : range === '6m' ? glpAdd(today, -182) : glpAdd(first, -21), to = glpAdd(today, 3);
   const span = Math.max(14, glpDiff(from, to)), Wd = 354, H = 262, L = 32, R = 8, T = 34, B = 40;
   const x = (d) => L + glpDiff(from, d) / span * (Wd - L - R);
   const trend = []; for(let d = from; d <= today; d = glpAdd(d, 1)){ const a = wtAvg7(W, d); if(a != null) trend.push([d, a]); }
   const dots = keys.filter((d) => d >= from).map((d) => [d, W[d].v]);
   if(trend.length < 2) return '';
   const L0 = glpLoss(), goal = goalWeight(), gv = goal ? wtUnitFromLb(goal.lb) : null, ms = glpMilestones(), next = ms.find((m) => !m.hit);
-  let lo = Math.min(...dots.map((p) => p[1]), ...trend.map((p) => p[1])), hi = Math.max(...dots.map((p) => p[1]), ...trend.map((p) => p[1]));
+  // the weight at the first dose, and the weeks before Fera has weigh-ins (started before Fera): a dashed line across them
+  const st0 = glpStartWeight(), tf0 = trend.find((p) => p[0] >= first), gap = st0 && st0.date >= from && tf0 && glpDiff(st0.date, tf0[0]) > 10;
+  let lo = Math.min(...dots.map((p) => p[1]), ...trend.map((p) => p[1])), hi = Math.max(...dots.map((p) => p[1]), ...trend.map((p) => p[1]), gap ? st0.v : -Infinity);
   if(next && next.target > lo - (hi - lo) * .35) lo = Math.min(lo, next.target);
   if(gv && gv > lo - (hi - lo) * .45) lo = Math.min(lo, gv);
   const pad = Math.max(1, (hi - lo) * .08); lo -= pad; hi += pad;
@@ -13300,7 +13305,13 @@ function glpJourneySVG(range){
   s += `<path d="${line} L${x(trend[trend.length - 1][0]).toFixed(1)},${y(lo)} L${x(trend[0][0]).toFixed(1)},${y(lo)}Z" fill="url(#glpwf)" opacity=".7"/>`;
   s += dots.map(([d, v]) => `<circle cx="${x(d).toFixed(1)}" cy="${y(v).toFixed(1)}" r="1.7" fill="#7FB0FF" opacity=".55"/>`).join('');
   s += `<path d="${line}" fill="none" stroke="#4C8DFF" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>`;
-  ms.filter((m) => m.hit && m.hit >= from).forEach((m) => { const v = wtAvg7(W, m.hit); s += `<g transform="translate(${x(m.hit).toFixed(1)},${y(v).toFixed(1)})"><circle r="5" fill="#0E1014" stroke="#2DD4BF" stroke-width="2"/><g transform="translate(4,-30)"><rect width="46" height="19" rx="9.5" fill="#123A36" stroke="rgba(45,212,191,.6)"/><text x="23" y="13" text-anchor="middle" font-size="10.5" font-weight="800" fill="#5EEAD4" font-family="Inter,sans-serif">−${m.p}% ✓</text></g></g>`; });
+  if(gap){ const sx = x(st0.date), sy = y(st0.v);
+    s += `<line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${x(tf0[0]).toFixed(1)}" y2="${y(tf0[1]).toFixed(1)}" stroke="#7FB0FF" stroke-width="2" stroke-dasharray="3 5" stroke-linecap="round" opacity=".7"/>`;
+    s += `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="5" fill="#0E1014" stroke="#7FB0FF" stroke-width="2.2"/><g transform="translate(${Math.max(L - 2, sx + 8).toFixed(1)},${(sy - 9).toFixed(1)})"><rect width="72" height="19" rx="9.5" fill="#1B2540" stroke="rgba(127,176,255,.5)"/><text x="36" y="13" text-anchor="middle" font-size="10.5" font-weight="800" fill="#A9C8FF" font-family="Inter,sans-serif">Start ${wtFmt(st0.v)}</text></g>`;
+    const mx = (sx + x(tf0[0])) / 2; if(x(tf0[0]) - sx > 70) s += `<text x="${mx.toFixed(1)}" y="${(Math.max(sy, y(tf0[1])) + 16).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#6B7080" font-family="Inter,sans-serif">before Fera</text>`; }
+  // one chip per day (the biggest), and none for milestones reached before Fera's weigh-ins
+  const chipDays = {}; ms.filter((m) => m.hit && !m.by && m.hit >= from).forEach((m) => { chipDays[m.hit] = m; });
+  Object.values(chipDays).forEach((m) => { const v = wtAvg7(W, m.hit); s += `<g transform="translate(${x(m.hit).toFixed(1)},${y(v).toFixed(1)})"><circle r="5" fill="#0E1014" stroke="#2DD4BF" stroke-width="2"/><g transform="translate(4,-30)"><rect width="46" height="19" rx="9.5" fill="#123A36" stroke="rgba(45,212,191,.6)"/><text x="23" y="13" text-anchor="middle" font-size="10.5" font-weight="800" fill="#5EEAD4" font-family="Inter,sans-serif">−${m.p}% ✓</text></g></g>`; });
   const lt = trend[trend.length - 1], lx = x(lt[0]), ly = y(lt[1]), lbl = wtFmt(lt[1]);
   s += `<circle cx="${lx}" cy="${ly}" r="5" fill="#4C8DFF" stroke="#0E1014" stroke-width="2.5"/><g transform="translate(${Math.min(Wd - R - 52, lx - 52)},${ly - 32})"><rect width="50" height="20" rx="10" fill="#4C8DFF"/><text x="25" y="14" text-anchor="middle" font-size="11" font-weight="800" fill="#fff" font-family="Inter,sans-serif">${lbl}</text></g>`;
   glpTakenAll().filter((d) => d.date >= from).forEach((d) => { s += `<rect x="${(x(d.date) - 1.4).toFixed(1)}" y="${H - B + 6}" width="2.8" height="9" rx="1.4" fill="${d.late ? '#FFB46B' : '#7FB0FF'}"/>`; });
@@ -13317,9 +13328,9 @@ function glpWeightHTML(){
     <p class="glp-sub" style="margin-bottom:12px">since your first dose · ${glpDay(glpFirst())} · ${Math.max(1, Math.round(L.weeks))} weeks</p>
     <div class="glp-chips" style="margin-bottom:10px">${[['journey', 'Journey'], ['6m', '6 months'], ['all', 'All']].map(([k, n]) => `<button type="button" class="glp-chip ${glpView.range === k ? 'on' : ''}" data-glp="range:${k}">${n}</button>`).join('')}</div>${glpJourneySVG(glpView.range)}</div>`;
   const shown = ms.filter((m) => m.hit).slice(-1).concat(ms.filter((m) => !m.hit).slice(0, 1));
-  const tiles = shown.map((m) => m.hit ? `<div class="glp-tile done"><b>−${m.p}% ✓</b><small>reached ${glpDay(m.hit)}<br>week ${Math.max(1, Math.round(glpDiff(glpFirst(), m.hit) / 7))}</small></div>` : `<div class="glp-tile next"><b>−${m.p}%</b><small>${wtFmt(m.toGo)} ${u} to go<br>${wtFmt(m.target)} ${u}</small><div class="glp-bar"><i style="width:${Math.round(Math.max(4, Math.min(100, (1 - m.toGo / (L.start.v * 0.05)) * 100)))}%"></i></div></div>`);
+  const tiles = shown.map((m) => m.hit ? `<div class="glp-tile done"><b>−${m.p}% ✓</b><small>${m.by ? `reached before Fera<br>by ${glpDay(m.hit)}` : `reached ${glpDay(m.hit)}<br>week ${Math.max(1, Math.round(glpDiff(glpFirst(), m.hit) / 7))}`}</small></div>` : `<div class="glp-tile next"><b>−${m.p}%</b><small>${wtFmt(m.toGo)} ${u} to go<br>${wtFmt(m.target)} ${u}</small><div class="glp-bar"><i style="width:${Math.round(Math.max(4, Math.min(100, (1 - m.toGo / (L.start.v * 0.05)) * 100)))}%"></i></div></div>`);
   if(gv != null){ const togo = L.now.v - gv; tiles.push(togo > 0 ? `<div class="glp-tile"><b>${wtFmt(gv, gv % 1 ? 1 : 0)} ${u}</b><small>your goal<br>${wtFmt(togo)} ${u} to go</small><div class="glp-bar"><i style="width:${Math.round(Math.max(4, Math.min(100, (L.start.v - L.now.v) / Math.max(0.1, L.start.v - gv) * 100)))}%;background:#2DD4BF"></i></div></div>` : `<div class="glp-tile done"><b>Goal ✓</b><small>${wtFmt(gv)} ${u}</small></div>`); }
-  const mile = tiles.length ? `<div class="glp-card"><div class="glp-h">Milestones<span class="sp"></span>${glpQ('<p>−5% and −10% of your starting weight are common markers on a GLP-1. Your goal comes from Goals.</p>', 'milestones')}</div><div class="glp-tiles">${tiles.join('')}</div></div>` : '';
+  const mile = tiles.length ? `<div class="glp-card"><div class="glp-h">Milestones<span class="sp"></span>${glpQ('<p>−5% and −10% of your starting weight are common markers on a GLP-1; Fera keeps going in steps of 5%. Your goal comes from Goals.</p><p>On the chart, a chip marks the day your weigh-in first crossed each one. If you started before using Fera, the ones you were already past at your first weigh-in say “reached before Fera”.</p>', 'milestones')}</div><div class="glp-tiles">${tiles.join('')}</div></div>` : '';
   const steps = glpSteps(), rows = steps.map((st, i) => { const b = steps[i + 1] ? steps[i + 1].from : todayStr(); if(glpDiff(st.from, b) < 10) return null; const p = glpPaceBetween(st.from, b); return p ? { mg: st.mg, pace: p.change / p.weeks, weeks: p.weeks } : null; }).filter(Boolean);
   const mx = Math.max(0.1, ...rows.map((r) => Math.abs(r.pace)));
   const pace = rows.length ? `<div class="glp-card"><div class="glp-h">Pace on each dose<span class="sp"></span>${glpQ('<p>Average weight change per week while you were on each dose, from your trend weight.</p>', 'pace by dose')}</div><div class="glp-pace">${rows.map((r, i) => `<span class="l">${glpMg(r.mg)} mg</span><span class="bar"><i style="width:${Math.round(Math.abs(r.pace) / mx * 100)}%;background:rgba(127,176,255,${(0.45 + 0.55 * (i + 1) / rows.length).toFixed(2)})"></i></span><span class="v">${wtSigned(r.pace)} <small>${u}/wk</small></span>`).join('')}</div>${glpSlowdownHTML()}</div>` : glpSlowdownHTML(true);
@@ -13414,7 +13425,7 @@ function glpWatchouts(){
   const W = wtDays(), a = wtPace(W, today, 21), b = wtPace(W, glpAdd(today, -21), 21);
   if(a != null && b != null && b < -0.3 && a > b * 0.55 && (!userGoals.weightGoal || userGoals.weightGoal === 'lose')) out.push({ cls: 'i', icon: 'trend', b: `Weight loss slowed to ${wtSigned(a)} ${glpUnit()} a week`, s: 'See Weight for what changed.' });
   if(t.length >= 3){ const late = t.filter((d) => d.late).length; out.push(late ? { cls: 'g', icon: 'check', b: `${t.length} doses, ${t.length - late} on time`, s: '' } : { cls: 'g', icon: 'check', b: `All ${t.length} doses on time`, s: '' }); }
-  const ms = glpMilestones().filter((m) => m.hit).pop(); if(ms) out.push({ cls: 'g', icon: 'flag', b: `You passed −${ms.p}% on ${glpDay(ms.hit)}`, s: '' });
+  const ms = glpMilestones().filter((m) => m.hit).pop(); if(ms) out.push({ cls: 'g', icon: 'flag', b: ms.by ? `You were past −${ms.p}% by ${glpDay(ms.hit)}` : `You passed −${ms.p}% on ${glpDay(ms.hit)}`, s: '' });
   return out.slice(0, 4);
 }
 
@@ -13465,7 +13476,7 @@ function glpHomeHTML(){
   const wk = Math.max(1, Math.floor(glpDiff(glpFirst() || today, today) / 7) + 1);
   const top = (k, b, sub, dial) => `<div class="glp-hc-top">${dial}<div class="t"><small>${k}</small><b>${b}</b><span>${sub}</span></div><span class="go">${gi('chev', 18)}</span></div>`;
   const dial = glpDial({ size: 56, mini: true, st }), tags = glpTags();
-  const ms = glpMilestones(), fresh = ms.filter((m) => m.hit && glpDiff(m.hit, today) <= 3).pop();
+  const ms = glpMilestones(), fresh = ms.filter((m) => m.hit && !m.by && glpDiff(m.hit, today) <= 3).pop();
   if(st.kind === 'missed') return `<div class="glp-hc miss" data-glp="open:week" role="button" tabindex="0">${top('Not logged yet', daily ? "Yesterday's dose" : `${glpWdName(st.due, true)}'s dose`, `Was due ${st.due === glpAdd(today, -1) ? 'yesterday' : glpWdName(st.due)} at ${glpClock(s.time)}`, dial)}<div class="glp-row2" style="margin-top:12px"><button type="button" class="glp-btn amb" data-glp="log:${st.due}">${glpDoseIcon(15)}I took it</button><button type="button" class="glp-btn" data-glp="skip:${st.due}">Skipped</button></div></div>`;
   if(st.kind === 'due'){
     const late = s.time && glpNowHHMM() > s.time, gap = glpAppetiteGap();
@@ -13790,10 +13801,10 @@ function glpReportHTML(opts){
     const mm = Wt.ms.filter((m) => m.hit || m === Wt.ms.find((q) => !q.hit));
     out.push(`<section><h2>${num()}Weight</h2><table>${row(['', `Weight (${u})`, 'BMI', 'Change'], true).replace(/<th>(Weight[^<]*|BMI|Change)<\/th>/g, '<th class="n">$1</th>')}
       <tr><td>Start of period · ${dd(R.from)}</td><td class="n">${f1(Wt.start)}</td><td class="n">${Wt.startBmi ? f1(Wt.startBmi) : '—'}</td><td class="n"></td></tr>
-      <tr><td><b>Now</b> · 7-day average</td><td class="n"><b>${f1(Wt.now)}</b></td><td class="n">${Wt.nowBmi ? f1(Wt.nowBmi) : '—'}</td><td class="n"><b>${sg(Wt.change)} ${u} (${sg(Wt.pct)}%)</b></td></tr>
+      <tr><td><b>Now</b> · latest weigh-in</td><td class="n"><b>${f1(Wt.now)}</b></td><td class="n">${Wt.nowBmi ? f1(Wt.nowBmi) : '—'}</td><td class="n"><b>${sg(Wt.change)} ${u} (${sg(Wt.pct)}%)</b></td></tr>
       ${R.from !== D.med.first && Wt.since ? `<tr><td>Since the first dose</td><td class="n">${f1(Wt.since.start.v)} → ${f1(Wt.since.now.v)}</td><td class="n"></td><td class="n">${sg(Wt.since.change)} ${u} (${sg(Wt.since.pct)}%)</td></tr>` : ''}</table>
       ${glpReportWeightSVG(R)}
-      ${mm.length ? `<p class="sub" style="margin-top:6px">Milestones from the starting weight: ${mm.map((m) => m.hit ? `−${m.p}% reached ${glpDay(m.hit)}` : `−${m.p}% (${f1(m.target)} ${u}) ${f1(m.toGo)} ${u} to go`).join(' · ')}.</p>` : ''}</section>`);
+      ${mm.length ? `<p class="sub" style="margin-top:6px">Milestones from the starting weight: ${mm.map((m) => m.hit ? (m.by ? `−${m.p}% reached before Fera (by ${glpDay(m.hit)})` : `−${m.p}% reached ${glpDay(m.hit)}`) : `−${m.p}% (${f1(m.target)} ${u}) ${f1(m.toGo)} ${u} to go`).join(' · ')}.</p>` : ''}</section>`);
   }
   if(on.fx) out.push(`<section><h2>${num()}Side effects and how they felt</h2>${D.fxRows.length ? `<table>${row(['Side effect', 'Dose weeks with it', 'Typical · worst', 'Most often', 'Earlier weeks', 'Last 4 weeks'], true)}${D.fxRows.map((r) => `<tr><td><b>${r.name}</b></td><td>${r.weeks} of ${r.of}</td><td>${r.typical} · ${r.worst}</td><td>${r.day}</td><td>${r.early}</td><td class="${r.recent.startsWith('0 ') ? 'good' : ''}">${r.recent}</td></tr>`).join('')}</table>` : '<p class="sub">No side effects logged in this period.</p>'}
     <p class="sub">${D.feelsN} daily check-ins.${D.appetiteLow13 != null ? ` Appetite reported low on ${D.appetiteLow13}% of check-ins in the first 3 days after a dose${D.appetiteLow47 != null ? ` and ${D.appetiteLow47}% on days 4–7` : ''}.` : ''}${D.energyLow != null ? ` Low energy on ${D.energyLow}% of check-ins.` : ''}</p>
@@ -16708,7 +16719,9 @@ function weekBits(){
   const dots = (st) => `<div class="tw-dots">${cal7.map((d, i) => `<span class="${st[i] || ''}"><i></i><em>${dshort(d)}</em></span>`).join('')}</div>`;
   const line = (vals, from = '2 weeks ago') => { const v = vals.filter((x) => x != null); if(v.length < 2) return ''; const lo = Math.min(...v), hi = Math.max(...v), r = hi - lo || 1;
     const pts = vals.map((x, i) => (x == null ? null : `${(i / (vals.length - 1) * 100).toFixed(1)},${(26 - (x - lo) / r * 22).toFixed(1)}`)).filter(Boolean);
-    return `<svg class="tw-line" viewBox="0 0 100 30" preserveAspectRatio="none"><polyline points="${pts.join(' ')}"/><circle cx="${pts[pts.length - 1].split(',')[0]}" cy="${pts[pts.length - 1].split(',')[1]}" r="2.6"/></svg><div class="tw-linel"><span>${from}</span><span>Yesterday</span></div>`; };
+    // the end dot is drawn outside the stretched SVG, so it stays round on any card width (Dec 18: it was an oval)
+    const [ex, ey] = pts[pts.length - 1].split(',').map(Number);
+    return `<div class="tw-lw"><svg class="tw-line" viewBox="0 0 100 30" preserveAspectRatio="none"><polyline points="${pts.join(' ')}"/></svg><i class="tw-ld" style="left:${ex}%;top:${(ey / 30 * 100).toFixed(1)}%"></i></div><div class="tw-linel"><span>${from}</span><span>Yesterday</span></div>`; };
 
   // ---- food ----
   const meals = []; cur.forEach((x) => { const by = {}; x.items.forEach((it) => { const k = itemMealKey(it); if(!k) return; const g = MEAL_GROUPS.find((q) => q.keys.includes(k));

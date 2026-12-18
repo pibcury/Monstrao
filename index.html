@@ -3545,14 +3545,18 @@
 .glp-tag b{color:var(--ink);} .glp-tag .ti{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;flex:none;background:rgba(76,141,255,.16);color:var(--gl);}
 .glp-tag .ti.t{background:rgba(45,212,191,.14);color:var(--teal5);} .glp-tag .ti.a{background:rgba(255,180,107,.15);color:var(--amber);}
 .glp-tag .tx{flex:1;min-width:0;}
-.glp-pg{display:flex;justify-content:center;gap:5px;margin-top:9px;} .glp-pg i{width:5px;height:5px;border-radius:3px;background:rgba(244,245,250,.2);transition:width .25s;} .glp-pg i.on{width:14px;background:var(--gl2);}
+.glp-pg{display:flex;justify-content:center;gap:0;margin:3px 0 -8px;} .glp-pg button{padding:0;width:22px;height:24px;display:grid;place-items:center;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.glp-pg i{width:5px;height:5px;border-radius:3px;background:rgba(244,245,250,.2);transition:width .25s;display:block;} .glp-pg i.on{width:14px;background:var(--gl2);}
+.glp-tags{touch-action:pan-y;}
+.glp-tag.fr{animation:glpTagR .3s ease both;} .glp-tag.fl{animation:glpTagL .3s ease both;}
+@keyframes glpTagR{from{opacity:0;transform:translateX(18px);}to{opacity:1;transform:none;}} @keyframes glpTagL{from{opacity:0;transform:translateX(-18px);}to{opacity:1;transform:none;}}
 .glp-tag.in{animation:glpTagIn .35s ease both;} @keyframes glpTagIn{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
 /* profile */
 .glp-pf .desc{font-size:13px;color:var(--muted);line-height:1.5;margin:2px 0 4px;}
 .glp-open{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px;border-radius:15px;background:linear-gradient(90deg,rgba(76,141,255,.16),rgba(76,141,255,.05));border:1px solid rgba(127,176,255,.4);width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;}
 .glp-open .t{flex:1;min-width:0;} .glp-open .t b{display:block;font:700 14px Inter,sans-serif;color:var(--ink);} .glp-open .t small{display:block;font-size:12px;color:var(--muted);margin-top:2px;}
 .glp-ins-link{display:flex;justify-content:flex-end;margin-top:12px;} .glp-ins-link button{display:inline-flex;align-items:center;gap:4px;background:none;border:0;font:700 13px Inter,sans-serif;color:var(--gl);cursor:pointer;}
-@media (prefers-reduced-motion: reduce){ .glp-tag.in{animation:none;} }
+@media (prefers-reduced-motion: reduce){ .glp-tag.in,.glp-tag.fr,.glp-tag.fl{animation:none;} }
 
 #glpGearBtn{position:absolute;right:max(12px,env(safe-area-inset-right,0px));bottom:9px;width:40px;height:40px;padding:0;border-radius:20px;background:var(--surface-2);border:1.5px solid rgba(244,245,250,.14);color:var(--ink);display:grid;place-items:center;cursor:pointer;}
 #glpGearBtn[hidden]{display:none;}
@@ -13374,7 +13378,29 @@ function glpTags(){
   const B = glpBeforeNow(); if(B && B.before.drinks != null && B.now.drinks != null && B.before.drinks >= 2 && B.now.drinks <= B.before.drinks * .6) out.push({ ti: '', icon: 'spark', html: `Drinks are down from <b>${Math.round(B.before.drinks * 10) / 10}</b> to <b>${Math.round(B.now.drinks * 10) / 10}</b> a week since you started.` });
   return out;
 }
-function glpTagHTML(tags, i){ if(!tags.length) return ''; const t = tags[((i % tags.length) + tags.length) % tags.length]; return `<div class="glp-tag in"><span class="ti ${t.ti}">${gi(t.icon, 15)}</span><span class="tx">${t.html}</span></div>${tags.length > 1 ? `<div class="glp-pg">${tags.slice(0, 6).map((_, k) => `<i class="${k === i % tags.length ? 'on' : ''}"></i>`).join('')}</div>` : ''}`; }
+// the tips: swipe the line or tap a dot for the next one (Dec 18: the dots looked like a pager but did nothing)
+let glpTagDir = 0, glpTagSwipeAt = 0;
+function glpTagHTML(tags, i){
+  if(!tags.length) return '';
+  const n = Math.min(tags.length, 6), k = ((i % n) + n) % n, t = tags[k];
+  return `<div class="glp-tags" data-glp-tags="${n}"${n > 1 ? ' data-no-swipe' : ''}><div class="glp-tag in${glpTagDir > 0 ? ' fr' : glpTagDir < 0 ? ' fl' : ''}"><span class="ti ${t.ti}">${gi(t.icon, 15)}</span><span class="tx">${t.html}</span></div>${n > 1 ? `<div class="glp-pg" role="tablist" aria-label="Tips">${tags.slice(0, n).map((_, j) => `<button type="button" role="tab" aria-selected="${j === k}" aria-label="Tip ${j + 1} of ${n}" data-glp="tag:${j}"><i class="${j === k ? 'on' : ''}"></i></button>`).join('')}</div>` : ''}</div>`;
+}
+function glpTagGo(k, dir){
+  const n = glpTags().length; if(n < 2) return;
+  glpTagDir = dir; glpTagIdx = ((k % Math.min(n, 6)) + Math.min(n, 6)) % Math.min(n, 6);
+  try { localStorage.setItem('glpTagIdx', glpTagIdx); } catch(e){}
+  haptic(); renderGlpHome(); glpTagDir = 0;
+  if(window.__pager) window.__pager.dirty();
+}
+(function(){
+  let sx = 0, sy = 0, on = false;
+  document.addEventListener('touchstart', (e) => { on = !!(e.target.closest && e.target.closest('[data-glp-tags]')) && e.touches.length === 1; if(on){ sx = e.touches[0].clientX; sy = e.touches[0].clientY; } }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    if(!on) return; on = false;
+    const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if(Math.abs(dx) > 32 && Math.abs(dx) > Math.abs(dy) * 1.3){ glpTagSwipeAt = Date.now(); glpTagGo(glpTagIdx + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); }
+  }, { passive: true });
+})();
 function glpHomeHTML(){
   if(!glpOn()) return '';
   if(!glpReady()) return `<div class="glp-hc" data-glp="open:week" role="button" tabindex="0"><div class="glp-hc-top"><span class="glp-ic">${gi('pen', 18)}</span><div class="t"><small>GLP-1</small><b>Finish setting up</b><span>Medication, doses and reminders · 1 minute</span></div><span class="go">${gi('chev', 18)}</span></div></div>`;
@@ -13445,7 +13471,9 @@ function renderGlpEverywhere(){
 document.addEventListener('click', (ev) => {
   const ask = ev.target.closest('[data-glp-ask]');
   if(ask){ haptic(); document.getElementById('glpOverlay').style.display = 'none'; openChat({ ask: ask.dataset.glpAsk }); return; }
+  if(Date.now() - glpTagSwipeAt < 450 && ev.target.closest('[data-glp-tags]')){ ev.stopPropagation(); ev.preventDefault(); return; }
   const b = ev.target.closest('[data-glp]'); if(!b || b.disabled) return;
+  if(b.dataset.glp.startsWith('tag:')){ ev.stopPropagation(); ev.preventDefault(); const j = +b.dataset.glp.slice(4); glpTagGo(j, j > glpTagIdx ? 1 : -1); return; }
   const [a, x, y, z] = b.dataset.glp.split(':');
   const stop = () => { ev.stopPropagation(); ev.preventDefault(); };
   if(a === 'open'){ stop(); haptic(); openGlpPage(x); return; }

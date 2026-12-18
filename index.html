@@ -2914,6 +2914,9 @@
   .ob-wrap{min-height:100%;max-width:460px;margin:0 auto;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 18px) 22px calc(env(safe-area-inset-bottom,0px) + 22px);}
   .ob-top{display:flex;align-items:center;gap:12px;min-height:34px;}
   .ob-back,.ob-sp{width:34px;height:34px;border-radius:12px;flex-shrink:0;} .ob-back{background:rgba(244,245,250,.06);border:0;color:#C9CCDA;font-size:20px;cursor:pointer;}
+  /* small round icon buttons: the global button padding (12px 16px) is wider than the button itself and pushed the icon right */
+  .rc-x,.ob-back,.ie-del,.sugg-plus,.scn-icon-btn,.wo-step{padding:0;display:flex;align-items:center;justify-content:center;}
+  .scn-icon-btn{display:grid;place-items:center;}
   .ob-prog{flex:1;display:grid;grid-template-columns:repeat(5,1fr);gap:5px;}
   .ob-prog i{height:5px;border-radius:9px;background:rgba(244,245,250,.1);} .ob-prog i.on{background:#4C8DFF;} .ob-prog i.cur{background:linear-gradient(90deg,#4C8DFF,#8DB6FF);}
   .ob-skip{border:0;background:none;font:600 13px Inter,sans-serif;color:var(--muted);cursor:pointer;padding:6px 0;min-width:34px;}
@@ -5194,17 +5197,21 @@ function weightBalanceSeries(startISO, endISO){
   for(let iso = startISO; iso <= endISO; iso = wtAddDays(iso, 1)){
     const done = iso <= today && (iso < today || W[iso]);
     let cum = null;
+    // Counting starts where the weight does: from the week before when there is one, else from the first weigh-in,
+    // which is the starting point (day 0), like the other charts that start with the first logged day. (Dec 17: a new
+    // member's first weigh-in was measured against a goal that had been building since Monday.)
+    let started = base != null;
     if(done){
       const a = wtAvg7(W, iso);
-      if(base == null && a != null) base = W[iso] ? W[iso].v : a;
+      if(base == null && a != null){ base = W[iso] ? W[iso].v : a; }
+      else if(started) n++;
       if(a != null && base != null) last = a - base;
-      cum = last != null ? last : 0;
-      n++;
+      cum = base != null ? (last != null ? last : 0) : null;
     }
-    days.push({ iso, net: done && W[iso] ? W[iso].v : null, cum: done ? cum : null, pace: perDay * (done ? n : n), future: !done, today: iso === today });
+    days.push({ iso, net: done && W[iso] ? W[iso].v : null, cum: done ? cum : null, pace: base != null || !done ? perDay * n : null, future: !done, today: iso === today });
   }
   const past = days.filter(d => !d.future);
-  return { kind: 'weight', days, daily: perDay, counted: n, total: base != null && last != null ? last : null, goalTotal: n ? perDay * n : null };
+  return { kind: 'weight', days, daily: perDay, counted: n, total: base != null && last != null ? last : null, goalTotal: base != null ? perDay * n : null };
 }
 const BALANCE_NAME = { cal: 'Calorie Deficit/Surplus', protein: 'Protein', carbs: 'Carbs', fat: 'Fats', eaten: 'Calories from Food', burn: 'Calories from Burn', weight: 'Weight', quality: 'Calorie Quality Mix' };
 const BALANCE_COLOR = { eaten: '#4C8DFF', burn: '#FF8A4C', weight: '#38BDF8' };
@@ -6890,7 +6897,7 @@ async function loadProfile(){
     const snap = await docRef.get();
     if(snap.exists){
       const data = snap.data();
-      if(data && data.json){ const srv = JSON.parse(data.json); userProfile = Object.assign({}, userProfile, srv); docSync.profile.base = JSON.parse(JSON.stringify(userProfile)); }
+      if(data && data.json){ const srv = JSON.parse(data.json); userProfile = Object.assign({}, userProfile, srv); docSync.profile.base = JSON.parse(JSON.stringify(userProfile)); syncSeen('profile', data); }
     } else {
       const raw = loadLocalRaw(PROFILE_KEY);
       if(raw) userProfile = Object.assign({}, userProfile, JSON.parse(raw));
@@ -6910,7 +6917,11 @@ async function persistProfile(){ persistMerged('profile'); }
 // "learning" back over "learned". Now each session remembers the copy it last synced (base), writes only the
 // keys it changed, merged into the server's latest inside a transaction, and takes other sessions' changes
 // as they arrive.
-const docSync = { profile: { base: null, pending: false, chain: Promise.resolve() }, goals: { base: null, pending: false, chain: Promise.resolve() }, glp1: { base: null, pending: false, chain: Promise.resolve() } };
+// v: the document's write counter. Every write bumps it, so a snapshot older than what this session last wrote or
+// saw is recognised and skipped. (Dec 17: during setup on a new account, a late snapshot from an earlier step
+// briefly took back what a later step had saved, and the plan screen found nothing to work with.)
+const docSync = { profile: { base: null, v: 0, pending: false, chain: Promise.resolve() }, goals: { base: null, v: 0, pending: false, chain: Promise.resolve() }, glp1: { base: null, v: 0, pending: false, chain: Promise.resolve() } };
+const syncSeen = (name, d) => { const v = d && typeof d.v === 'number' ? d.v : 0; if(v > docSync[name].v) docSync[name].v = v; };
 const syncGet = (n) => n === 'profile' ? userProfile : n === 'glp1' ? glpData : userGoals;
 const syncPut = (n, v) => { if(n === 'profile') userProfile = v; else if(n === 'glp1') glpData = v; else userGoals = v; };
 const syncLocalKey = (n) => n === 'profile' ? PROFILE_KEY : n === 'glp1' ? GLP_KEY : GOALS_KEY;
@@ -6936,7 +6947,8 @@ function syncAdopt(name, srv){
 // Saves locally at once; the server write runs in the background, one at a time per document.
 function persistMerged(name){
   try{ localStorage.setItem(syncLocalKey(name), JSON.stringify(syncGet(name))); }catch(e){}
-  docSync[name].chain = docSync[name].chain.then(() => persistMergedNow(name)).catch(() => {});
+  docSync[name].busy = (docSync[name].busy || 0) + 1;
+  docSync[name].chain = docSync[name].chain.then(() => persistMergedNow(name)).catch(() => {}).then(() => { docSync[name].busy--; });
   return docSync[name].chain;
 }
 async function persistMergedNow(name){
@@ -6947,15 +6959,19 @@ async function persistMergedNow(name){
     const keys = base ? syncChanged(cur, base) : null;
     if(keys && !keys.length && !docSync[name].pending) return;
     const sent = JSON.parse(JSON.stringify(cur));
+    let wroteV = 0;
     const merged = await fbDb.runTransaction(async (tx) => {
       const snap = await tx.get(ref);
       let srv = {}; try { srv = snap.exists ? JSON.parse((snap.data() || {}).json || '{}') : {}; } catch(e){}
       const out = Object.assign({}, srv);
       if(keys) keys.forEach(k => { if(k in sent) out[k] = sent[k]; else delete out[k]; });
       else Object.assign(out, sent);
-      tx.set(ref, { json: JSON.stringify(out), updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+      const sv = snap.exists && typeof (snap.data() || {}).v === 'number' ? snap.data().v : 0;
+      wroteV = Math.max(sv, docSync[name].v) + 1;
+      tx.set(ref, { json: JSON.stringify(out), v: wroteV, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
       return out;
     });
+    if(wroteV > docSync[name].v) docSync[name].v = wroteV;
     docSync[name].pending = false;
     // what this session sent is now the base; then take anything other sessions had changed
     docSync[name].base = sent;
@@ -6974,7 +6990,13 @@ function attachDocSync(){
     try {
       userDoc(name).onSnapshot(snap => {
         if(!snap.exists || (snap.metadata && snap.metadata.hasPendingWrites)) return;
-        let srv; try { srv = JSON.parse((snap.data() || {}).json || '{}'); } catch(e){ return; }
+        const d = snap.data() || {};
+        // older than a write this session already made or saw: skip it (a copy written by an older app version has no v)
+        if(typeof d.v === 'number' && d.v < docSync[name].v) return;
+        // a write of ours is still on its way: its result brings the server's state, so wait for it
+        if(docSync[name].busy) return;
+        let srv; try { srv = JSON.parse(d.json || '{}'); } catch(e){ return; }
+        syncSeen(name, d);
         if(syncAdopt(name, srv)) syncRerender(name);
       }, () => {});
     } catch(e){}
@@ -6989,7 +7011,7 @@ async function loadGoals(){
     const snap = await docRef.get();
     if(snap.exists){
       const data = snap.data();
-      if(data && data.json){ const srv = JSON.parse(data.json); userGoals = Object.assign({}, userGoals, srv); docSync.goals.base = JSON.parse(JSON.stringify(userGoals)); }
+      if(data && data.json){ const srv = JSON.parse(data.json); userGoals = Object.assign({}, userGoals, srv); docSync.goals.base = JSON.parse(JSON.stringify(userGoals)); syncSeen('goals', data); }
     } else {
       const raw = loadLocalRaw(GOALS_KEY);
       if(raw) userGoals = Object.assign({}, userGoals, JSON.parse(raw));
@@ -12886,7 +12908,7 @@ function openGlpPage(tab){
   renderGlpPage();
   const sc = document.querySelector('#glpOverlay .overlay-scroll'); if(sc) sc.scrollTop = 0;
 }
-function closeGlpPage(){ document.getElementById('glpOverlay').style.display = 'none'; glpView.setup = null; closeTip(); renderAll(); }
+function closeGlpPage(){ if(window.obResumeAfterGlp && window.obResumeAfterGlp()) return; document.getElementById('glpOverlay').style.display = 'none'; glpView.setup = null; closeTip(); renderAll(); }
 function glpPageOpen(){ const o = document.getElementById('glpOverlay'); return o && o.style.display !== 'none'; }
 function renderGlpPage(){
   const body = document.getElementById('glpBody'); if(!body) return;
@@ -13171,6 +13193,7 @@ function glpSetupFinish(){
   glpPut('setup', setup);
   haptic();
   if(IS_NATIVE && window.feraGlpNotifySync) try { window.feraGlpNotifySync(true); } catch(e){}
+  if(window.obResumeAfterGlp && window.obResumeAfterGlp()) return;   // started from first-time setup: back to it
   renderGlpPage();
   const sc = document.querySelector('#glpOverlay .overlay-scroll'); if(sc) sc.scrollTop = 0;
 }
@@ -15440,8 +15463,8 @@ function renderPlanNudge(){ const el = document.getElementById('planNudge'); if(
 // devices, their day-one plan, and (iPhone) reminders. Every step after the welcome can be skipped;
 // what's saved is saved as they go, and the first-week card on Today picks up whatever was skipped.
 // Members who already have working targets never see it.
-const OB_STEPS = ['welcome', 'about', 'weight', 'goal', 'muscle', 'devices', 'reveal', 'notify'];
-const OB_NUMBERED = ['about', 'weight', 'goal', 'muscle', 'devices'];
+const OB_STEPS = ['welcome', 'about', 'weight', 'goal', 'muscle', 'devices', 'glp', 'reveal', 'notify'];
+const OB_NUMBERED = ['about', 'weight', 'goal', 'muscle', 'devices', 'glp'];
 let ob = null;
 function obNeeded(){
   if(userProfile.onboarded) return false;
@@ -15458,7 +15481,7 @@ function openOnboarding(step){
     hUnit: userProfile.heightUnit === 'cm' ? 'cm' : 'in', ft: hIn ? Math.floor(Math.round(hIn) / 12) : 5, inch: hIn ? Math.round(hIn) % 12 : 9, cm: hIn ? Math.round(hIn * 2.54) : '',
     wUnit: kg ? 'kg' : 'lb', w: wLb ? (kg ? Math.round(wLb / 2.20462 * 10) / 10 : Math.round(wLb * 10) / 10) : '',
     wg: userGoals.weightGoal || null, rate: userGoals.weightRate || 1, goal: goalWeight() ? Math.round(wtUnitFromLb(goalWeight().lb) * 10) / 10 : '',
-    mg: userGoals.muscleGoal || null, path: userProfile.burnPath || null } };
+    mg: userGoals.muscleGoal || null, path: userProfile.burnPath || null, glp: (typeof glpOn === 'function' && glpOn()) ? 'yes' : null } };
   const el = document.getElementById('onboard'); el.hidden = false; document.body.classList.add('ob-open');
   obRender();
 }
@@ -15479,7 +15502,7 @@ function obRender(){
     const n = OB_NUMBERED.length;
     const segs = Array.from({ length: n }, (_, i) => `<i class="${s === 'reveal' || i < idx ? 'on' : i === idx ? 'cur' : ''}"></i>`).join('');
     return `<div class="ob-top">${opts.back === false ? '<span class="ob-sp"></span>' : '<button type="button" class="ob-back" data-ob="back" aria-label="Back">‹</button>'}
-      <div class="ob-prog" aria-hidden="true">${segs}</div>${opts.skip === false ? '<span class="ob-sp"></span>' : '<button type="button" class="ob-skip" data-ob="skip">Skip</button>'}</div>`;
+      <div class="ob-prog" aria-hidden="true" style="grid-template-columns:repeat(${n},1fr)">${segs}</div>${opts.skip === false ? '<span class="ob-sp"></span>' : '<button type="button" class="ob-skip" data-ob="skip">Skip</button>'}</div>`;
   };
   const opt = (k, v, label, sub, ico) => `<button type="button" class="ob-opt${d[k] === v ? ' on' : ''}" data-ob-set="${k}" data-v="${v}">${ico || ''}${label}${sub ? `<small>${sub}</small>` : ''}</button>`;
   const row = (k, v, e, title, sub) => `<button type="button" class="ob-row${d[k] === v ? ' on' : ''}" data-ob-set="${k}" data-v="${v}"><span class="e">${e}</span><span class="t"><b>${title}</b><small>${sub}</small></span><i class="r"></i></button>`;
@@ -15546,6 +15569,13 @@ function obRender(){
         ${row('path', 'manual', LI('pencil'), 'Nothing', 'Fera estimates movement; you log workouts')}</div>
       <p class="ob-note left">${apple ? (IS_NATIVE && nativeHealth() ? (ob.health ? 'Apple Health is connected.' : 'Next, Apple Health asks to share steps, active energy, workouts and weight. Health data is never sold or used for ads.') : 'On the web, Apple Health comes in through a Shortcut. You can set it up after this in Profile → Apple Health.') : ''}</p>
       </div>${foot(label)}`;
+  } else if(s === 'glp'){
+    const pen = typeof glpDoseIcon === 'function' ? glpDoseIcon(22) : obIco('mm');
+    h = `${top()}<div class="ob-body"><div class="ob-k">GLP-1</div><h1 class="ob-h">Are you on a GLP-1 medication?</h1>
+      <p class="ob-p">Like Zepbound, Mounjaro, Wegovy or Ozempic, a shot or a pill. Fera keeps your doses and side effects, reminds you on dose day and shows how your weight and eating change on each dose. Free.</p>
+      <div class="ob-rows">${row('glp', 'yes', pen, 'Yes, I take one', 'Set it up next: your medication, dose and dose day')}
+      ${row('glp', 'soon', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>', 'I’m about to start', 'Set it up now; your first dose starts the journey')}
+      ${row('glp', 'no', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>', 'No', 'You can turn it on later in Profile')}</div></div>${foot(d.glp === 'yes' || d.glp === 'soon' ? 'Set it up' : 'Continue')}`;
   } else if(s === 'reveal'){
     const t = computeTargets();
     if(!t){
@@ -15613,6 +15643,31 @@ async function obConnectHealth(){
   const n = await nativeImportWeights().catch(() => null);
   return n;
 }
+// the first setup step with something the targets still need
+function obFirstGap(){
+  if(!userProfile.sex || !userProfile.dob || !userProfile.heightIn) return 'about';
+  if(currentWeightLb() == null) return 'weight';
+  if(!userGoals.weightGoal) return 'goal';
+  if(!userGoals.muscleGoal) return 'muscle';
+  return 'about';
+}
+// GLP-1 from setup: the same setup as from Profile, in the GLP-1 page; setup picks up again when it's done or closed
+function obStartGlp(){
+  const s = Object.assign({}, glpSetup() || {}); s.on = true; glpPut('setup', s);
+  ob.glpPending = true;
+  const el = document.getElementById('onboard'); el.hidden = true; document.body.classList.remove('ob-open');
+  openGlpPage('week');
+}
+window.obResumeAfterGlp = function(){
+  if(!ob || !ob.glpPending) return false;
+  ob.glpPending = false;
+  document.getElementById('glpOverlay').style.display = 'none'; glpView.setup = null; closeTip();
+  const steps = obSteps(), i = steps.indexOf('glp');
+  ob.step = steps[Math.min(steps.length - 1, i + 1)];
+  const el = document.getElementById('onboard'); el.hidden = false; document.body.classList.add('ob-open');
+  obRender(); el.scrollTop = 0;
+  return true;
+};
 async function obFinish(){
   userProfile.onboarded = todayStr();
   await persistProfile();
@@ -15644,11 +15699,12 @@ document.addEventListener('click', async (ev) => {
   const a = b.dataset.ob;
   if(a === 'back'){ const steps = obSteps(), i = steps.indexOf(ob.step); if(i > 0){ ob.step = steps[i - 1]; obRender(); } return; }
   if(a === 'skip'){ const steps = obSteps(), i = steps.indexOf(ob.step); ob.step = steps[Math.min(steps.length - 1, i + 1)]; obRender(); return; }
-  if(a === 'fix'){ ob.step = 'about'; obRender(); return; }
+  if(a === 'fix'){ ob.step = obFirstGap(); obRender(); return; }
   if(a === 'import'){ b.disabled = true; b.textContent = 'Connecting…'; const n = await obConnectHealth(); ob.imported = n || 0;
     const lb = currentWeightLb(); if(lb && ob.d.w === '') ob.d.w = ob.d.wUnit === 'kg' ? Math.round(lb / 2.20462 * 10) / 10 : Math.round(lb * 10) / 10;
     obRender(); return; }
   if(a === 'notify'){ try { await window.feraNotifyEnable(); } catch(e){} await obNext(); return; }
+  if(a === 'next' && ob.step === 'glp' && (ob.d.glp === 'yes' || ob.d.glp === 'soon') && typeof openGlpPage === 'function'){ obStartGlp(); return; }
   if(a === 'next'){
     if(ob.step === 'devices' && IS_NATIVE && nativeHealth() && ob.d.path && ob.d.path !== 'manual' && !ob.health){ b.disabled = true; b.textContent = 'Connecting…'; await obSave('devices'); await obConnectHealth(); }
     await obNext();

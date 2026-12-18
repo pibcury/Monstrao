@@ -2960,6 +2960,15 @@
   .ob-row .e{font-size:22px;width:28px;display:flex;justify-content:center;color:#C9CCDA;} .ob-row .t{flex:1;min-width:0;} .ob-row b{display:block;font-size:14.5px;} .ob-row small{display:block;font-size:12px;color:var(--muted);margin-top:2px;}
   .ob-row .r{width:20px;height:20px;border-radius:50%;border:2px solid #3A3D50;flex-shrink:0;} .ob-row.on{border-color:#4C8DFF;background:rgba(76,141,255,.1);} .ob-row.on .r{border:6px solid #4C8DFF;} .ob-row.on .e{color:#8DB6FF;}
   .ob-feat{display:flex;flex-direction:column;gap:16px;margin-top:6px;}
+  .ob-stick{position:sticky;bottom:0;margin:0 -22px calc(-22px - env(safe-area-inset-bottom,0px));padding:0 22px calc(22px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(14,16,20,0),#0E1014 26%);}
+  .ob-welcome .ob-logo{width:60px;height:60px;border-radius:18px;margin-bottom:16px;}
+  .ob-prs{display:flex;flex-direction:column;gap:10px;margin:6px 0 16px;}
+  .ob-pr{display:flex;gap:12px;align-items:center;padding:12px 13px;border-radius:16px;background:#1B1D27;border:1px solid var(--rule);}
+  .ob-pr .i{width:38px;height:38px;border-radius:12px;flex-shrink:0;display:flex;align-items:center;justify-content:center;} .ob-pr .i .li{width:20px;height:20px;}
+  .ob-pr b{display:block;font-size:14.5px;} .ob-pr small{display:block;font-size:12.5px;color:var(--muted);line-height:1.4;margin-top:1px;}
+  .ob-plans{margin:0;}
+  .ob-btn-pw{background:linear-gradient(135deg,#4C8DFF,#8B7CFF);}
+  .ob-legal{display:flex;justify-content:center;gap:16px;margin-top:10px;font-size:12px;} .ob-legal a,.ob-legal button{color:var(--muted);background:none;border:0;padding:0;font:inherit;text-decoration:none;cursor:pointer;}
   .ob-feat > div{display:flex;gap:14px;align-items:flex-start;} .ob-feat .i{width:42px;height:42px;border-radius:14px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:20px;}
   .ob-feat b{display:block;font-size:15px;margin-bottom:2px;} .ob-feat small{font-size:13px;color:var(--muted);line-height:1.45;}
   .ob-logo{width:72px;height:72px;border-radius:22px;box-shadow:0 18px 40px -12px rgba(76,141,255,.7);margin:0 0 18px;}
@@ -15463,7 +15472,7 @@ function renderPlanNudge(){ const el = document.getElementById('planNudge'); if(
 // devices, their day-one plan, and (iPhone) reminders. Every step after the welcome can be skipped;
 // what's saved is saved as they go, and the first-week card on Today picks up whatever was skipped.
 // Members who already have working targets never see it.
-const OB_STEPS = ['welcome', 'about', 'weight', 'goal', 'muscle', 'devices', 'glp', 'reveal', 'notify'];
+const OB_STEPS = ['welcome', 'about', 'weight', 'goal', 'muscle', 'devices', 'glp', 'reveal', 'premium', 'notify'];
 const OB_NUMBERED = ['about', 'weight', 'goal', 'muscle', 'devices', 'glp'];
 let ob = null;
 function obNeeded(){
@@ -15471,7 +15480,7 @@ function obNeeded(){
   if(computeTargets()){ userProfile.onboarded = 'existing'; persistProfile(); return false; }
   return true;
 }
-function maybeStartOnboarding(){ try { if(obNeeded()) openOnboarding('welcome'); } catch(e){} }
+function maybeStartOnboarding(){ try { if(obNeeded()){ openOnboarding('welcome'); try { if(typeof pwLoadOffering === 'function') pwLoadOffering(); } catch(e){} } } catch(e){} }
 function openOnboarding(step){
   const hIn = userProfile.heightIn;
   const wLb = currentWeightLb();
@@ -15486,7 +15495,9 @@ function openOnboarding(step){
   obRender();
 }
 function closeOnboarding(){ const el = document.getElementById('onboard'); el.hidden = true; el.innerHTML = ''; document.body.classList.remove('ob-open'); ob = null; }
-function obSteps(){ return OB_STEPS.filter(s => s !== 'notify' || (IS_NATIVE && window.feraNotifyEnable && !(userProfile.notify && userProfile.notify.on))); }
+function obSteps(){ return OB_STEPS.filter(s => (s !== 'notify' || (IS_NATIVE && window.feraNotifyEnable && !(userProfile.notify && userProfile.notify.on))) && (s !== 'premium' || obOfferOK())); }
+// the Premium offer in setup: iPhone only, free plan only, and only once the App Store has the plans
+function obOfferOK(){ const p = typeof pwPlan === 'function' ? pwPlan() : null; return !!(typeof pwPlugin === 'function' && pwPlugin() && (!p || p.id === 'free') && pw.offering && !pw.done); }
 function obIco(k){
   const P = { lose: '<path d="M3.5 7l6 6 4-4 7 7"/><path d="M14.5 16h6v-6"/>', maintain: '<path d="M12 4v16M8 20h8M5 7h14"/><path d="M5 7l-2.6 6.2a3 3 0 0 0 5.2 0z"/><path d="M19 7l-2.6 6.2a3 3 0 0 0 5.2 0z"/>',
     gain: '<path d="M3.5 17l6-6 4 4 7-7"/><path d="M14.5 8h6v6"/>', mm: '<path d="M6.5 7.5v9M17.5 7.5v9M3.5 10v4M20.5 10v4M6.5 12h11"/>', mg: '<path d="M5.5 9v8M15.5 9v8M3 11.5v3M18 11.5v3M5.5 13h10"/><path d="M19.5 3v5M17 5.5h5"/>' };
@@ -15502,21 +15513,27 @@ function obRender(){
     const n = OB_NUMBERED.length;
     const segs = Array.from({ length: n }, (_, i) => `<i class="${s === 'reveal' || i < idx ? 'on' : i === idx ? 'cur' : ''}"></i>`).join('');
     return `<div class="ob-top">${opts.back === false ? '<span class="ob-sp"></span>' : '<button type="button" class="ob-back" data-ob="back" aria-label="Back">‹</button>'}
-      <div class="ob-prog" aria-hidden="true" style="grid-template-columns:repeat(${n},1fr)">${segs}</div>${opts.skip === false ? '<span class="ob-sp"></span>' : '<button type="button" class="ob-skip" data-ob="skip">Skip</button>'}</div>`;
+      <div class="ob-prog" aria-hidden="true" style="grid-template-columns:repeat(${n},1fr)">${segs}</div>${opts.skip === false ? '<span class="ob-sp"></span>' : `<button type="button" class="ob-skip" data-ob="skip">${opts.skipLabel || 'Skip'}</button>`}</div>`;
   };
   const opt = (k, v, label, sub, ico) => `<button type="button" class="ob-opt${d[k] === v ? ' on' : ''}" data-ob-set="${k}" data-v="${v}">${ico || ''}${label}${sub ? `<small>${sub}</small>` : ''}</button>`;
   const row = (k, v, e, title, sub) => `<button type="button" class="ob-row${d[k] === v ? ' on' : ''}" data-ob-set="${k}" data-v="${v}"><span class="e">${e}</span><span class="t"><b>${title}</b><small>${sub}</small></span><i class="r"></i></button>`;
   const foot = (label, extra) => `<div class="ob-foot"><button type="button" class="ob-btn" data-ob="next">${label}</button>${extra || ''}</div>`;
   let h = '';
   if(s === 'welcome'){
+    const pen = typeof glpDoseIcon === 'function' ? glpDoseIcon(22) : LI('bell');
+    const f = (bg, fg, ico, t, sub) => `<div><span class="i" style="background:${bg};color:${fg}">${ico}</span><span><b>${t}</b><small>${sub}</small></span></div>`;
     h = `<div class="ob-body ob-welcome"><img class="ob-logo" src="${(document.querySelector('link[rel=apple-touch-icon]') || {}).href || ''}" alt="">
       <h1 class="ob-h big">Your real burn,<br>learned.</h1>
-      <p class="ob-p">Most apps guess what you burn. Fera measures it from your own days, and sets targets that fit you.</p>
+      <p class="ob-p">Most apps guess what you burn from a formula. Fera works it out from your own meals and weigh-ins, then keeps your targets tuned to you, every day.</p>
       <div class="ob-feat">
-        <div><span class="i" style="background:rgba(76,141,255,.14);color:#8DB6FF">${LI('camera')}</span><span><b>Log what you eat</b><small>A photo, your voice, a barcode or one line. About ten seconds.</small></span></div>
-        <div><span class="i" style="background:rgba(56,189,248,.14);color:#7DD3FC">${LI('scale')}</span><span><b>Weigh in each morning</b><small>Before breakfast. Your scale is how Fera checks its math.</small></span></div>
-        <div><span class="i" style="background:rgba(155,124,255,.16);color:#C4B5FD">${LI('spark')}</span><span><b>In 7 days, your numbers</b><small>Fera learns your real burn and keeps tuning your targets every day.</small></span></div>
-      </div></div>${foot('Get started', '<div class="ob-note">Takes about a minute</div>')}`;
+        ${f('rgba(255,138,76,.14)', '#FFB38A', LI('flame'), 'Learns your real burn', 'In about a week Fera knows what your body actually burns, and adjusts your calories and protein as you change.')}
+        ${f('rgba(76,141,255,.14)', '#8DB6FF', LI('camera'), 'Logs a meal in seconds', 'Snap a photo, say it, scan a barcode or type a line. Eating out? Snap the menu and see what fits your day.')}
+        ${f('rgba(74,222,128,.13)', '#86EFAC', LI('trends'), 'Every number, connected', 'Food, burn, weight, steps, workouts and doses on one timeline. See what really moves your weight, and export all of it anytime.')}
+        ${f('rgba(155,124,255,.16)', '#C4B5FD', LI('spark'), 'Answers from your own data', 'Ask Fera AI why your weight moved, what to eat tonight or how your week really went.')}
+        ${f('rgba(45,212,191,.13)', '#5EEAD4', LI('watch'), 'Works with what you wear', 'Apple Health, Apple Watch, WHOOP, Oura, Garmin and smart scales bring in your steps, workouts and weigh-ins.')}
+        ${f('rgba(244,183,64,.14)', '#F8D07A', LI('bulb'), 'Insights that keep you going', 'Your patterns, spotted for you: best days, weak spots, what’s working and what to watch. A recap every morning.')}
+        ${f('rgba(56,189,248,.14)', '#7DD3FC', pen, 'Your GLP-1 co-pilot', 'Dose-day reminders, injection sites and side effects, and what every dose does to your weight and appetite. A doctor-ready report in one tap.')}
+      </div></div><div class="ob-stick">${foot('Get started', '<div class="ob-note">Setup takes about a minute</div>')}</div>`;
   } else if(s === 'about'){
     const age = obAge();
     const ftOpts = [4, 5, 6, 7].map(v => `<option value="${v}"${+d.ft === v ? ' selected' : ''}>${v} ft</option>`).join('');
@@ -15593,6 +15610,26 @@ function obRender(){
         <div class="ob-days">${days}</div>
         <p class="ob-p small">This is a starting point. Log everything you eat for 7 days and weigh in on the first and the last (every morning is best). Then Fera learns your real burn and these numbers become yours.</p></div>${foot('Continue')}`;
     }
+  } else if(s === 'premium'){
+    const P = pwPlan() || {}, F = P.free || { estDay: 2, chatMonth: 5 }, Pm = P.premium || { estDay: 40, chatMonth: 300 };
+    const est = (l) => l.estDay != null ? [fmtN(l.estDay), 'a day'] : [fmtN(l.estMonth), 'a month'], chat = (l) => l.chatMonth != null ? [fmtN(l.chatMonth), 'a month'] : [fmtN(l.chatDay), 'a day'];
+    const { annual, monthly } = pw.offering || {}, pkg = (pw.offering || {})[pw.sel] || annual || monthly;
+    const trial = pkg ? pwTrialDays(pkg) : 0, per = pw.sel === 'annual' ? 'year' : 'month';
+    const pr = (k, t, sub, ico, bg, fg) => `<div class="ob-pr"><span class="i" style="background:${bg};color:${fg}">${ico}</span><span><b>${t}</b><small>${sub}</small></span></div>`;
+    h = `${top({ back: false, skipLabel: 'Not now' })}<div class="ob-body"><div class="ob-k" style="color:#C4B5FD">Fera Premium</div><h1 class="ob-h">Make your learning week effortless</h1>
+      <p class="ob-p">Fera learns from every meal you log this week. Premium lets you snap or say all of them, and ask Fera AI whenever you need it.</p>
+      <div class="ob-prs">
+        ${pr('est', `${est(Pm)[0]} AI food estimates ${est(Pm)[1]}`, `Photos, voice, barcodes and menus · Free: ${est(F).join(' ')}`, LI('camera'), 'rgba(76,141,255,.14)', '#8DB6FF')}
+        ${pr('chat', `${chat(Pm)[0]} Fera AI questions ${chat(Pm)[1]}`, `About your meals, weight, workouts and GLP-1 · Free: ${chat(F).join(' ')}`, LI('spark'), 'rgba(155,124,255,.16)', '#C4B5FD')}
+        ${pr('rest', 'Everything else stays free', 'Learning your burn, tracking, Apple Health, GLP-1, insights and export', LI('check'), 'rgba(74,222,128,.13)', '#86EFAC')}
+      </div>
+      ${pw.offering ? `<div class="pw-plans ob-plans" role="radiogroup" aria-label="Choose a plan">${annual ? pwPlanCardHTML('annual', annual, monthly) : ''}${monthly ? pwPlanCardHTML('monthly', monthly, null) : ''}</div>` : ''}
+      ${pw.error ? `<div class="pw-err" role="alert">${escapeHtml(pw.error)}</div>` : ''}
+      </div>
+      <div class="ob-foot"><button type="button" class="ob-btn ob-btn-pw" data-ob="buy"${pw.busy ? ' disabled' : ''}>${pw.busy === 'buy' ? 'One moment…' : trial ? `Start ${trial}-day free trial` : 'Subscribe'}</button>
+        <div class="ob-note">${pkg ? (trial ? `${trial} days free, then ${escapeHtml(pkg.product.priceString)} a ${per}. Cancel anytime.` : `${escapeHtml(pkg.product.priceString)} a ${per}. Cancel anytime.`) : ''}</div>
+        <button type="button" class="ob-btn ghost" data-ob="next">Not now</button>
+        <div class="ob-legal"><button type="button" data-ob="restore">Restore purchases</button><a href="${PW_TERMS}" target="_blank" rel="noopener">Terms</a><a href="${PW_PRIVACY}" target="_blank" rel="noopener">Privacy</a></div></div>`;
   } else if(s === 'notify'){
     h = `<div class="ob-top"></div><div class="ob-body"><div class="ob-k">Reminders</div><h1 class="ob-h">A nudge at the right moment?</h1>
       <p class="ob-p">Two kinds of help while Fera learns. Never more than two a day, and none at night.</p>
@@ -15686,6 +15723,8 @@ async function obNext(){
 document.addEventListener('click', async (ev) => {
   if(!ob) return;
   const root = document.getElementById('onboard'); if(!root || !root.contains(ev.target)) return;
+  const planBtn = ev.target.closest('[data-pw-plan]');
+  if(planBtn){ if(pw.sel !== planBtn.dataset.pwPlan){ haptic(); pw.sel = planBtn.dataset.pwPlan; obRender(); } return; }
   const set = ev.target.closest('[data-ob-set]');
   if(set){
     haptic();
@@ -15704,6 +15743,8 @@ document.addEventListener('click', async (ev) => {
     const lb = currentWeightLb(); if(lb && ob.d.w === '') ob.d.w = ob.d.wUnit === 'kg' ? Math.round(lb / 2.20462 * 10) / 10 : Math.round(lb * 10) / 10;
     obRender(); return; }
   if(a === 'notify'){ try { await window.feraNotifyEnable(); } catch(e){} await obNext(); return; }
+  if(a === 'buy'){ await pwBuy(); if(pw.done){ await obNext(); } else obRender(); return; }
+  if(a === 'restore'){ await pwRestore(); if(pw.done){ await obNext(); } else obRender(); return; }
   if(a === 'next' && ob.step === 'glp' && (ob.d.glp === 'yes' || ob.d.glp === 'soon') && typeof openGlpPage === 'function'){ obStartGlp(); return; }
   if(a === 'next'){
     if(ob.step === 'devices' && IS_NATIVE && nativeHealth() && ob.d.path && ob.d.path !== 'manual' && !ob.health){ b.disabled = true; b.textContent = 'Connecting…'; await obSave('devices'); await obConnectHealth(); }

@@ -3571,6 +3571,22 @@
 .glp-ins-link{display:flex;justify-content:flex-end;margin-top:12px;} .glp-ins-link button{display:inline-flex;align-items:center;gap:4px;background:none;border:0;font:700 13px Inter,sans-serif;color:var(--gl);cursor:pointer;}
 @media (prefers-reduced-motion: reduce){ .glp-tag.in,.glp-tag.fr,.glp-tag.fl{animation:none;} }
 
+/* Insights: the GLP-1 section */
+.ins-card.glp .gis-k{display:flex;align-items:center;gap:6px;color:var(--gl);} .ins-card.glp .gis-k svg{width:13px;height:13px;}
+.gis-sub{margin:4px 0 0;font-size:13px;color:var(--muted);}
+.gis-wave{margin-top:14px;padding:12px 12px 10px;border-radius:16px;background:linear-gradient(180deg,rgba(76,141,255,.10),rgba(76,141,255,.03));border:1px solid rgba(127,176,255,.16);}
+.gis-wh b{display:block;font-size:13.5px;color:var(--ink);} .gis-wh small{display:block;font-size:11.5px;color:var(--muted);margin-top:1px;}
+.gis-bars{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;margin-top:10px;}
+.gis-b{display:flex;flex-direction:column;align-items:center;gap:4px;} .gis-b em{font-style:normal;font-size:9.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.gis-b i{display:block;width:100%;max-width:30px;border-radius:7px 7px 4px 4px;background:rgba(127,176,255,.38);}
+.gis-b.lo i{background:linear-gradient(180deg,#5EEAD4,#2DD4BF);} .gis-b.lo em{color:#5EEAD4;font-weight:700;}
+.gis-b.hi i{background:linear-gradient(180deg,#FFC98F,#FFB46B);} .gis-b.hi em{color:#FFB46B;font-weight:700;}
+.gis-b span{font-size:10.5px;font-weight:700;color:var(--muted);height:14px;display:flex;align-items:center;} .gis-b span svg{width:12px;height:12px;color:var(--gl);}
+.gis-cap{margin:10px 0 0;font-size:12.5px;color:rgba(244,245,247,.78);line-height:1.45;} .gis-cap b{color:var(--ink);}
+.ins-card.glp .glp-tile.good b{color:#5EEAD4;}
+.gis-open{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(244,245,250,.05);border:1px solid var(--rule);color:var(--gl);font:700 14px/1 Inter,sans-serif;cursor:pointer;}
+.gis-open span{display:flex;}
+
 #glpGearBtn{position:absolute;right:max(12px,env(safe-area-inset-right,0px));bottom:9px;width:40px;height:40px;padding:0;border-radius:20px;background:var(--surface-2);border:1.5px solid rgba(244,245,250,.14);color:var(--ink);display:grid;place-items:center;cursor:pointer;}
 #glpGearBtn[hidden]{display:none;}
 /* GLP1-CSS-END */
@@ -12821,9 +12837,9 @@ function glpCycles(){
   if(glpEvery() !== 7) return [];
   const t = glpTakenAll(); return t.map((d, i) => { const end = t[i + 1] ? t[i + 1].date : glpAdd(d.date, 7); const n = Math.min(7, Math.max(1, glpDiff(d.date, end))); return { dose: d, days: Array.from({ length: n }, (_, k) => glpAdd(d.date, k)) }; });
 }
-function glpRhythm(fn, mg){
+function glpRhythm(fn, mg, from){
   const sums = Array.from({ length: 7 }, () => []);
-  glpCycles().forEach((c) => { if(mg != null && c.dose.mg !== mg) return; c.days.forEach((iso, k) => { const v = fn(iso); if(v != null) sums[k].push(v); }); });
+  glpCycles().forEach((c) => { if(mg != null && c.dose.mg !== mg) return; if(from && c.dose.date < from) return; c.days.forEach((iso, k) => { const v = fn(iso); if(v != null) sums[k].push(v); }); });
   return sums.map((a) => a.length >= 2 ? a.reduce((s, x) => s + x, 0) / a.length : null);
 }
 function glpAppetiteGap(){
@@ -13299,7 +13315,8 @@ function glpJourneySVG(range){
   if(first > from && x(first) - L > 44) s += `<text x="${L + 4}" y="${T - 8}" font-size="10.5" font-weight="700" font-family="Inter,sans-serif" fill="#6B7080">Before</text>`;
   const step = (hi - lo) > 30 ? 10 : (hi - lo) > 12 ? 5 : 2;
   for(let v = Math.ceil(lo / step) * step; v <= hi; v += step) s += `<line x1="${L}" x2="${Wd - R}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.05)"/><text x="${L - 6}" y="${y(v) + 3.5}" text-anchor="end" font-size="10" fill="#6B7080" font-family="Inter,sans-serif">${v}</text>`;
-  if(gv && gv >= lo && gv <= hi) s += `<line x1="${L}" x2="${Wd - R}" y1="${y(gv)}" y2="${y(gv)}" stroke="#2DD4BF" stroke-dasharray="4 4" stroke-width="1.3" opacity=".8"/><text x="${Wd - R - 2}" y="${y(gv) - 5}" text-anchor="end" font-size="10" font-weight="700" fill="#2DD4BF" font-family="Inter,sans-serif">Goal ${wtFmt(gv, gv % 1 ? 1 : 0)}</text>`;
+  const gLeft = gv != null && Math.abs(y(gv) - (y(trend[trend.length - 1][1]) - 22)) < 30;   // the latest-weight label would cover it on the right
+  if(gv && gv >= lo && gv <= hi) s += `<line x1="${L}" x2="${Wd - R}" y1="${y(gv)}" y2="${y(gv)}" stroke="#2DD4BF" stroke-dasharray="4 4" stroke-width="1.3" opacity=".8"/><text x="${gLeft ? L + 4 : Wd - R - 2}" y="${y(gv) - 5}" text-anchor="${gLeft ? 'start' : 'end'}" font-size="10" font-weight="700" fill="#2DD4BF" font-family="Inter,sans-serif">Goal ${wtFmt(gv, gv % 1 ? 1 : 0)}</text>`;
   if(next && next.target >= lo && next.target <= hi) s += `<line x1="${Math.max(L, x(first))}" x2="${Wd - R}" y1="${y(next.target)}" y2="${y(next.target)}" stroke="rgba(244,245,247,.35)" stroke-dasharray="2 3" stroke-width="1.2"/><text x="${Wd - R - 2}" y="${y(next.target) + 13}" text-anchor="end" font-size="10" font-weight="700" fill="#B5B9C6" font-family="Inter,sans-serif">−${next.p}% · ${wtFmt(next.target)}</text>`;
   const line = trend.map(([d, v], k) => `${k ? 'L' : 'M'}${x(d).toFixed(1)},${y(v).toFixed(1)}`).join('');
   s += `<path d="${line} L${x(trend[trend.length - 1][0]).toFixed(1)},${y(lo)} L${x(trend[0][0]).toFixed(1)},${y(lo)}Z" fill="url(#glpwf)" opacity=".7"/>`;
@@ -13311,7 +13328,9 @@ function glpJourneySVG(range){
     const mx = (sx + x(tf0[0])) / 2; if(x(tf0[0]) - sx > 70) s += `<text x="${mx.toFixed(1)}" y="${(Math.max(sy, y(tf0[1])) + 16).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#6B7080" font-family="Inter,sans-serif">before Fera</text>`; }
   // one chip per day (the biggest), and none for milestones reached before Fera's weigh-ins
   const chipDays = {}; ms.filter((m) => m.hit && !m.by && m.hit >= from).forEach((m) => { chipDays[m.hit] = m; });
-  Object.values(chipDays).forEach((m) => { const v = wtAvg7(W, m.hit); s += `<g transform="translate(${x(m.hit).toFixed(1)},${y(v).toFixed(1)})"><circle r="5" fill="#0E1014" stroke="#2DD4BF" stroke-width="2"/><g transform="translate(4,-30)"><rect width="46" height="19" rx="9.5" fill="#123A36" stroke="rgba(45,212,191,.6)"/><text x="23" y="13" text-anchor="middle" font-size="10.5" font-weight="800" fill="#5EEAD4" font-family="Inter,sans-serif">−${m.p}% ✓</text></g></g>`; });
+  const lastT = trend[trend.length - 1], lastX = x(lastT[0]), lastY = y(lastT[1]);
+  Object.values(chipDays).forEach((m) => { const v = wtAvg7(W, m.hit), cx = x(m.hit), cy = y(v), clash = Math.abs(cx - lastX) < 110 && Math.abs(cy - 22 - (lastY - 22)) < 40;   // the label for the latest weight sits up-right of the line's end: go below it then
+    s += `<g transform="translate(${cx.toFixed(1)},${cy.toFixed(1)})"><circle r="5" fill="#0E1014" stroke="#2DD4BF" stroke-width="2"/><g transform="translate(${clash ? '-23,10' : '4,-30'})"><rect width="46" height="19" rx="9.5" fill="#123A36" stroke="rgba(45,212,191,.6)"/><text x="23" y="13" text-anchor="middle" font-size="10.5" font-weight="800" fill="#5EEAD4" font-family="Inter,sans-serif">−${m.p}% ✓</text></g></g>`; });
   const lt = trend[trend.length - 1], lx = x(lt[0]), ly = y(lt[1]), lbl = wtFmt(lt[1]);
   s += `<circle cx="${lx}" cy="${ly}" r="5" fill="#4C8DFF" stroke="#0E1014" stroke-width="2.5"/><g transform="translate(${Math.min(Wd - R - 52, lx - 52)},${ly - 32})"><rect width="50" height="20" rx="10" fill="#4C8DFF"/><text x="25" y="14" text-anchor="middle" font-size="11" font-weight="800" fill="#fff" font-family="Inter,sans-serif">${lbl}</text></g>`;
   glpTakenAll().filter((d) => d.date >= from).forEach((d) => { s += `<rect x="${(x(d.date) - 1.4).toFixed(1)}" y="${H - B + 6}" width="2.8" height="9" rx="1.4" fill="${d.late ? '#FFB46B' : '#7FB0FF'}"/>`; });
@@ -13514,18 +13533,46 @@ function renderGlpMenu(){
   const st = glpReady() ? glpStatus() : null;
   sm.textContent = !st ? 'Finish setting up' : st.kind === 'due' ? 'Dose due today' : st.kind === 'missed' ? 'Last dose not logged' : st.kind === 'start' ? `First dose ${glpWdName(st.next)}` : glpEvery() === 1 ? 'Doses, feelings, journey' : `Next dose ${st.daysTo === 1 ? 'tomorrow' : glpWdName(st.next)} · week ${Math.max(1, Math.floor(glpDiff(glpFirst(), todayStr()) / 7) + 1)}`;
 }
-function glpInsightsSummaryHTML(){
-  if(!glpReady() || !glpTaken().length) return '';
-  const L = glpLoss(), B = glpBeforeNow(), gap = glpAppetiteGap(), goal = glpProteinGoal(), pr = glpRhythm(glpDayProt), t = glpTaken(), u = glpUnit();
-  const dk = B && B.before.kcal != null && B.now.kcal != null ? B.before.kcal - B.now.kcal : null;
-  const wk = Math.max(1, Math.floor(glpDiff(glpFirst(), todayStr()) / 7) + 1);
-  const head = L && L.change < -0.4 ? `Down <b style="color:#5EEAD4">${wtFmt(Math.abs(L.pct))}%</b> since your first dose${dk != null && dk > 80 ? `, eating <b style="color:var(--gl)">${fmtN(Math.round(dk / 10) * 10)} kcal less</b> a day` : ''}` : `Week ${wk} on ${glpEsc(glpName())}`;
-  const next = glpMilestones().find((m) => !m.hit);
-  const tiles = [L ? `<div class="glp-tile"><b>${wtSigned(L.change)} ${u}</b><small>since ${glpDay(glpFirst())}</small></div>` : '', next && L ? `<div class="glp-tile"><b>${wtFmt(next.toGo)} ${u}</b><small>to −${next.p}%</small></div>` : '', `<div class="glp-tile"><b>${t.filter((d) => !d.late).length} / ${t.length}</b><small>doses on time</small></div>`].filter(Boolean);
-  const al = [];
-  if(goal){ const vals = pr.filter((v) => v != null); if(vals.length >= 4){ const mn = Math.min(...vals), i = pr.indexOf(mn); if(mn < goal * .85) al.push(`<div class="glp-alert w"><span class="ic">${gi('alert', 15)}</span><div class="tx"><b>Protein dips to ${Math.round(mn)} g on ${i === 0 ? 'shot days' : 'day ' + (i + 1)}</b><span class="s">Goal ${goal} g.</span></div></div>`); } }
-  if(gap && gap.gap > 120) al.push(`<div class="glp-alert i"><span class="ic">${glpDoseIcon(15)}</span><div class="tx"><b>Appetite lowest 3 days after your shot</b><span class="s">About ${fmtN(Math.round(gap.gap / 10) * 10)} kcal less than days 4–7.</span></div></div>`);
-  return `<section class="ins-card glp" id="glpInsSum"><div class="ins-kr"><span class="glp-k" style="margin:0">${glpDoseIcon(13)}GLP-1 · week ${wk}</span></div><h3 class="ins-h">${head}</h3><div class="glp-tiles" style="margin:12px 0 4px;grid-template-columns:repeat(${tiles.length},1fr)">${tiles.join('')}</div>${al.slice(0, 2).join('')}<div class="glp-ins-link"><button type="button" data-glp="open:insights">All GLP-1 insights${gi('chev', 15)}</button></div></section>`;
+// Insights: the GLP-1 section, for the window picked (1–24 weeks). The journey up top, the dose week drawn, three
+// numbers for the window, one thing worth knowing. The details live on the GLP-1 page. (Dec 18: it was shallow,
+// and it sat at the top of Insights; it now comes after Workouts.)
+function glpInsightsSummaryHTML(N){
+  if(!glpReady() || !glpTakenAll().length) return '';
+  N = N || 28;
+  const today = todayStr(), from = glpAdd(today, -N), L = glpLoss(), u = glpUnit(), mg = glpCurMg();
+  const wk = Math.max(1, Math.floor(glpDiff(glpFirst(), today) / 7) + 1), wkLbl = N === 7 ? 'this week' : `last ${N / 7} weeks`;
+  const head = L && L.change < -0.4 ? `Down <b style="color:#5EEAD4">${wtFmt(Math.abs(L.pct))}%</b> since your first dose` : `Week ${wk} on ${glpEsc(glpName())}`;
+  const sub = `${L ? `${wtSigned(L.change)} ${u} in ${wk} week${wk === 1 ? '' : 's'} · ` : ''}${glpEsc(glpName())}${mg != null ? ' ' + glpMg(mg) + ' mg' : ''}`;
+  // the dose week: calories by day since the shot, in this window (or every dose when the window is too short)
+  let r = glpRhythm(glpDayKcal, null, from), scope = wkLbl;
+  if(r.filter((v) => v != null).length < 4){ r = glpRhythm(glpDayKcal); scope = 'all your doses'; }
+  let wave = '';
+  const vals = r.filter((v) => v != null);
+  if(vals.length >= 4 && glpEvery() === 7){
+    const mx = Math.max(...vals), mn = Math.min(...vals), lo = r.indexOf(mn), hi = r.indexOf(mx), H = 64;
+    const bars = r.map((v, k) => { const h = v == null ? 6 : 10 + (v - mn * .85) / Math.max(1, mx - mn * .85) * (H - 10); return `<div class="gis-b${k === lo ? ' lo' : ''}${k === hi ? ' hi' : ''}"><em>${v == null ? '' : fmtN(Math.round(v / 10) * 10)}</em><i style="height:${h.toFixed(0)}px"></i><span>${k === 0 ? glpDoseIcon(12) : 'D' + (k + 1)}</span></div>`; }).join('');
+    const diff = Math.round((mx - mn) / 10) * 10;
+    wave = `<div class="gis-wave"><div class="gis-wh"><b>Your dose week</b><small>calories by day since the shot · ${scope}</small></div><div class="gis-bars">${bars}</div>
+      <p class="gis-cap">You eat least on <b>${lo === 0 ? 'shot day' : 'day ' + (lo + 1)}</b> and most on <b>${hi === 0 ? 'shot day' : 'day ' + (hi + 1)}</b>${diff >= 100 ? `, ${fmtN(diff)} kcal apart` : ''}.</p></div>`;
+  }
+  // three numbers for the window
+  // weight over the window: from its first day, or from the first weigh-in in it when Fera's weigh-ins start later
+  const W = wtDays(), w0 = glpWeighInAt(from) || (() => { const k = Object.keys(W).sort().find((d) => d >= from); return k ? { v: W[k].v, date: k, late: true } : null; })(), wn = glpNowWeight(), dW = w0 && wn && wn.date > w0.date ? wn.v - w0.v : null;
+  const dz = glpDues(today).filter((d) => d > from && d <= today && d >= (glpTrackFrom() || d)), taken = glpTaken().filter((d) => d.due > from && d.due <= today);
+  const onTime = taken.filter((d) => !d.late).length, next = glpMilestones().find((m) => !m.hit);
+  const tile = (v, k, cls) => `<div class="glp-tile${cls ? ' ' + cls : ''}"><b>${v}</b><small>${k}</small></div>`;
+  const tiles = [dW != null ? tile(`${wtSigned(dW)} ${u}`, w0.late ? `since ${glpDay(w0.date)}` : wkLbl, dW <= 0 ? 'good' : '') : '',
+    dz.length ? tile(`${onTime}/${dz.length}`, `doses on time`, onTime === dz.length ? 'good' : '') : '',
+    next && L ? tile(`${wtFmt(next.toGo)} ${u}`, `to −${next.p}%`) : ''].filter(Boolean);
+  // one thing worth knowing
+  let note = '';
+  const goal = glpProteinGoal(), pr = glpRhythm(glpDayProt, null, from), pv = pr.filter((v) => v != null), B = glpBeforeNow();
+  if(goal && pv.length >= 4){ const m = Math.min(...pv), i = pr.indexOf(m); if(m < goal * .85) note = `<div class="glp-alert w"><span class="ic">${gi('alert', 15)}</span><div class="tx"><b>Protein dips to ${Math.round(m)} g on ${i === 0 ? 'shot day' : 'day ' + (i + 1)}</b><span class="s">Your goal is ${Math.round(goal)} g. Plan an easy high-protein meal for that day.</span></div></div>`; }
+  if(!note && B && B.before.kcal != null && B.now.kcal != null && B.before.kcal - B.now.kcal > 80) note = `<div class="glp-alert g"><span class="ic">${gi('check', 15)}</span><div class="tx"><b>Eating ${fmtN(Math.round((B.before.kcal - B.now.kcal) / 10) * 10)} kcal less a day than before your first dose</b><span class="s">${B.now.prot != null && B.before.prot != null ? `Protein ${B.now.prot >= B.before.prot - 5 ? 'held up' : 'dropped'}: ${Math.round(B.now.prot)} g a day vs ${Math.round(B.before.prot)} g.` : ''}</span></div></div>`;
+  return `<section class="ins-card glp" id="glpInsSum"><div class="ins-kr"><div class="ins-k gis-k">${glpDoseIcon(13)}GLP-1</div>${typeof qTip === 'function' ? qTip('<p>Your GLP-1 journey at a glance. The dose week shows how much you eat on each day after your shot, averaged over the doses in this window.</p><p>The GLP-1 page has the full picture: every dose, side effects, weight on each dose and your report for the doctor.</p>', 'GLP-1') : ''}</div>
+    <h3 class="ins-h">${head}</h3><p class="gis-sub">${sub}</p>${wave}
+    ${tiles.length ? `<div class="glp-tiles" style="margin:14px 0 4px;grid-template-columns:repeat(${tiles.length},1fr)">${tiles.join('')}</div>` : ''}${note}
+    <button type="button" class="gis-open" data-glp="open:insights">Open GLP-1<span>${gi('chev', 16)}</span></button></section>`;
 }
 function renderGlpEverywhere(){
   renderGlpHome(); renderGlpProfile(); renderGlpMenu();
@@ -16554,6 +16601,8 @@ function insightsHTML(N, opts){
   }
   // 7b. workouts (Dec 14): every workout in the window, Fera's and Apple Health's (duplicates counted once)
   { const W = insWorkouts(N, D); if(W) out.push(W); }
+  // 7c. GLP-1 (Dec 18): after Workouts, for this window
+  try { const g = typeof glpInsightsSummaryHTML === 'function' ? glpInsightsSummaryHTML(N) : ''; if(g) out.push(g); } catch(e){}
   // 8. highlights and lowlights: up to 15 each, strongest first
   const H = D.hl, u = unit, good = [], bad = [], tgtPOf = D.tgtP;
   const wkTo = (c) => `${c < 0 ? '−' : '+'}${wtFmt(Math.abs(c))} ${u}`;
@@ -16662,8 +16711,7 @@ function insWorkouts(N, D){
     '<p>Every workout in this window: the ones you logged in Fera and the ones Apple Health recorded (Apple Watch, WHOOP, apps). When two apps recorded the same session, it counts once.</p><p>The calendar shades each day by the calories its workouts burned. <b>Active burn</b> is everything you burned moving: steps plus workouts.</p>');
 }
 function renderInsights(){
-  document.querySelectorAll('[data-ins-target]').forEach((box) => { if(!box.getClientRects().length) return; box.innerHTML = insightsHTML(insWindow).html;
-    try { const g = glpInsightsSummaryHTML(), bar = box.querySelector('.ins-bar'); if(g && bar) bar.insertAdjacentHTML('afterend', g); } catch(e){} });
+  document.querySelectorAll('[data-ins-target]').forEach((box) => { if(!box.getClientRects().length) return; box.innerHTML = insightsHTML(insWindow).html; });
   renderInsightsTeaser();
 }
 // Today's row of headlines: swipe through them; each opens the Insights tab at that insight.

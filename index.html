@@ -2980,6 +2980,9 @@
   .ob-pr .i{width:38px;height:38px;border-radius:12px;flex-shrink:0;display:flex;align-items:center;justify-content:center;} .ob-pr .i .li{width:20px;height:20px;}
   .ob-pr b{display:block;font-size:14.5px;} .ob-pr small{display:block;font-size:12.5px;color:var(--muted);line-height:1.4;margin-top:1px;}
   .ob-plans{margin:0;}
+  .ob-pwwait{display:flex;align-items:center;gap:10px;justify-content:center;min-height:132px;border-radius:18px;border:1px dashed rgba(244,245,250,.14);color:var(--muted);font-size:13.5px;text-align:center;padding:16px;flex-wrap:wrap;}
+  .ob-pwwait.err{flex-direction:column;} .ob-pwwait.err button{background:rgba(244,245,250,.08);border:1px solid var(--rule);color:var(--ink);border-radius:999px;padding:9px 18px;font:700 13.5px/1 Inter,sans-serif;cursor:pointer;}
+  .ob-spin{width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(127,176,255,.25);border-top-color:#7FB0FF;animation:obSpin .8s linear infinite;} @keyframes obSpin{to{transform:rotate(360deg);}}
   .ob-btn-pw{background:linear-gradient(135deg,#4C8DFF,#8B7CFF);}
   .ob-legal{display:flex;justify-content:center;gap:16px;margin-top:10px;font-size:12px;} .ob-legal a,.ob-legal button{color:var(--muted);background:none;border:0;padding:0;font:inherit;text-decoration:none;cursor:pointer;}
   .ob-feat > div{display:flex;gap:14px;align-items:flex-start;} .ob-feat .i{width:42px;height:42px;border-radius:14px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:20px;}
@@ -15102,6 +15105,7 @@ async function pwLoadOffering(force){
     pw.error = e && e.message === 'setup' ? 'Subscriptions aren’t available yet. Please check back soon.' : 'Couldn’t load the plans from the App Store. Check your connection and try again.';
   }
   pw.loading = false; renderPremium();
+  try { if(typeof ob !== 'undefined' && ob && ob.step === 'premium') obRender(); } catch(e){}
 }
 const pwCancelled = (e) => !!e && (e.code === '1' || e.code === 1 || e.userCancelled === true || (e.data && e.data.userCancelled) || /cancel/i.test(String(e.message || '')));
 async function pwAfterStore(ci){
@@ -15642,7 +15646,9 @@ function openOnboarding(step){
 function closeOnboarding(){ const el = document.getElementById('onboard'); el.hidden = true; el.innerHTML = ''; document.body.classList.remove('ob-open'); ob = null; }
 function obSteps(){ return OB_STEPS.filter(s => (s !== 'notify' || (IS_NATIVE && window.feraNotifyEnable && !(userProfile.notify && userProfile.notify.on))) && (s !== 'premium' || obOfferOK())); }
 // the Premium offer in setup: iPhone only, free plan only, and only once the App Store has the plans
-function obOfferOK(){ const p = typeof pwPlan === 'function' ? pwPlan() : null; return !!(typeof pwPlugin === 'function' && pwPlugin() && (!p || p.id === 'free') && pw.offering && !pw.done); }
+// (Dec 18: it waited for the App Store plans and was skipped when they were slow; now the screen always comes, and
+// shows the plans when they arrive, or says they couldn't load with Try again)
+function obOfferOK(){ const p = typeof pwPlan === 'function' ? pwPlan() : null; return !!(typeof pwPlugin === 'function' && pwPlugin() && (!p || p.id === 'free') && !pw.done); }
 function obIco(k){
   const P = { lose: '<path d="M3.5 7l6 6 4-4 7 7"/><path d="M14.5 16h6v-6"/>', maintain: '<path d="M12 4v16M8 20h8M5 7h14"/><path d="M5 7l-2.6 6.2a3 3 0 0 0 5.2 0z"/><path d="M19 7l-2.6 6.2a3 3 0 0 0 5.2 0z"/>',
     gain: '<path d="M3.5 17l6-6 4 4 7-7"/><path d="M14.5 8h6v6"/>', mm: '<path d="M6.5 7.5v9M17.5 7.5v9M3.5 10v4M20.5 10v4M6.5 12h11"/>', mg: '<path d="M5.5 9v8M15.5 9v8M3 11.5v3M18 11.5v3M5.5 13h10"/><path d="M19.5 3v5M17 5.5h5"/>' };
@@ -15768,10 +15774,11 @@ function obRender(){
         ${pr('chat', `${chat(Pm)[0]} Fera AI questions ${chat(Pm)[1]}`, `About your meals, weight, workouts and GLP-1 · Free: ${chat(F).join(' ')}`, LI('spark'), 'rgba(155,124,255,.16)', '#C4B5FD')}
         ${pr('rest', 'Everything else stays free', 'Learning your burn, tracking, Apple Health, GLP-1, insights and export', LI('check'), 'rgba(74,222,128,.13)', '#86EFAC')}
       </div>
-      ${pw.offering ? `<div class="pw-plans ob-plans" role="radiogroup" aria-label="Choose a plan">${annual ? pwPlanCardHTML('annual', annual, monthly) : ''}${monthly ? pwPlanCardHTML('monthly', monthly, null) : ''}</div>` : ''}
-      ${pw.error ? `<div class="pw-err" role="alert">${escapeHtml(pw.error)}</div>` : ''}
+      ${pw.offering ? `<div class="pw-plans ob-plans" role="radiogroup" aria-label="Choose a plan">${annual ? pwPlanCardHTML('annual', annual, monthly) : ''}${monthly ? pwPlanCardHTML('monthly', monthly, null) : ''}</div>`
+        : pw.error && !pw.loading ? `<div class="ob-pwwait err" role="alert"><span>${escapeHtml(pw.error)}</span><button type="button" data-ob="pwretry">Try again</button></div>`
+        : `<div class="ob-pwwait" role="status"><i class="ob-spin" aria-hidden="true"></i><span>Getting prices from the App Store…</span></div>`}
       </div>
-      <div class="ob-foot"><button type="button" class="ob-btn ob-btn-pw" data-ob="buy"${pw.busy ? ' disabled' : ''}>${pw.busy === 'buy' ? 'One moment…' : trial ? `Start ${trial}-day free trial` : 'Subscribe'}</button>
+      <div class="ob-foot"><button type="button" class="ob-btn ob-btn-pw" data-ob="buy"${pw.busy || !pkg ? ' disabled' : ''}>${pw.busy === 'buy' ? 'One moment…' : trial ? `Start ${trial}-day free trial` : 'Subscribe'}</button>
         <div class="ob-note">${pkg ? (trial ? `${trial} days free, then ${escapeHtml(pkg.product.priceString)} a ${per}. Cancel anytime.` : `${escapeHtml(pkg.product.priceString)} a ${per}. Cancel anytime.`) : ''}</div>
         <button type="button" class="ob-btn ghost" data-ob="next">Not now</button>
         <div class="ob-legal"><button type="button" data-ob="restore">Restore purchases</button><a href="${PW_TERMS}" target="_blank" rel="noopener">Terms</a><a href="${PW_PRIVACY}" target="_blank" rel="noopener">Privacy</a></div></div>`;
@@ -15867,9 +15874,7 @@ async function obNext(){
   await obSave(cur);
   // leaving the plan: give the App Store plans a moment if they're still loading, and try once more if they failed,
   // so the Premium offer isn't skipped just because they were slow
-  if(cur === 'reveal' && typeof pwPlugin === 'function' && pwPlugin() && !pw.offering && !pw.done){
-    try { if(!pw.loading) pwLoadOffering(true); for(let t = 0; t < 30 && pw.loading; t++) await new Promise((r) => setTimeout(r, 150)); } catch(e){}
-  }
+  if(cur === 'reveal' && typeof pwPlugin === 'function' && pwPlugin() && !pw.offering && !pw.done && !pw.loading){ try { pwLoadOffering(true); } catch(e){} }
   const nx = obStepAfter(cur);
   if(!nx){ await obFinish(); return; }
   ob.step = nx;
@@ -15898,7 +15903,8 @@ document.addEventListener('click', async (ev) => {
     const lb = currentWeightLb(); if(lb && ob.d.w === '') ob.d.w = ob.d.wUnit === 'kg' ? Math.round(lb / 2.20462 * 10) / 10 : Math.round(lb * 10) / 10;
     obRender(); return; }
   if(a === 'notify'){ try { await window.feraNotifyEnable(); } catch(e){} await obNext(); return; }
-  if(a === 'buy'){ await pwBuy(); if(pw.done){ await obNext(); } else obRender(); return; }
+  if(a === 'pwretry'){ pwLoadOffering(true); obRender(); return; }
+  if(a === 'buy'){ if(!pw.offering) return; await pwBuy(); if(pw.done){ await obNext(); } else obRender(); return; }
   if(a === 'restore'){ await pwRestore(); if(pw.done){ await obNext(); } else obRender(); return; }
   if(a === 'next' && ob.step === 'glp' && (ob.d.glp === 'yes' || ob.d.glp === 'soon') && typeof openGlpPage === 'function'){ obStartGlp(); return; }
   if(a === 'next'){

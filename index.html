@@ -2072,6 +2072,8 @@
   .fseg:has(button[data-imode="manual"].on) .fseg-thumb{transform:translateX(100%);}
   .food-input-head{margin-bottom:10px;}
   .sugg{display:none;margin-top:8px;border-radius:12px;border:1px solid var(--rule);background:var(--surface-2);overflow:hidden;}
+  #aiSugg{margin:8px 0 0;border-radius:16px;border-color:rgba(76,141,255,.35);background:#171B26;box-shadow:0 12px 28px -14px rgba(0,0,0,.7);}
+  #aiComposer{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 12px);}
   .sugg.on{display:block;animation:chatIn .25s ease both;}
   .sugg-h{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:8px 12px 4px;}
   .sugg-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px 10px 8px 12px;border:0;border-top:1px solid rgba(244,245,250,0.06);background:none;color:var(--ink);cursor:pointer;border-radius:0;}
@@ -2405,10 +2407,21 @@
   .lg-skel > i{height:12px;margin-top:14px;} .lg-skel > i.w1{width:78%;} .lg-skel > i.w2{width:52%;margin-top:8px;}
   .lg-skel-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;} .lg-skel-tiles i{height:52px;border-radius:14px;}
 
-  .lg-toast{display:flex;align-items:center;gap:10px;margin-top:12px;padding:9px 9px 9px 11px;border-radius:16px;background:rgba(74,222,128,0.10);border:1px solid rgba(74,222,128,0.32);animation:lgIn .35s cubic-bezier(.2,.9,.3,1.15) both;}
+  .lg-toast{position:fixed;z-index:880;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 86px);max-width:460px;margin:0 auto;display:flex;align-items:flex-start;gap:12px;padding:14px 12px 14px 14px;border-radius:22px;background:linear-gradient(180deg,#1E2A24,#18201C);border:1px solid rgba(74,222,128,0.34);box-shadow:0 22px 50px -14px rgba(0,0,0,.75),0 0 0 1px rgba(0,0,0,.2);}
+  .lg-toast.pop{animation:ltIn .5s cubic-bezier(.2,1.1,.3,1) both;}
+  @keyframes ltIn{0%{opacity:0;transform:translateY(24px) scale(.96);}100%{opacity:1;transform:none;}}
+  .lg-toast-ico .r{fill:rgba(74,222,128,.16);stroke:#4ADE80;stroke-width:2.4;stroke-dasharray:95;stroke-dashoffset:95;animation:ltRing .5s .08s ease-out forwards;}
+  .lg-toast-ico .k{fill:none;stroke:#4ADE80;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:22;stroke-dashoffset:22;animation:ltRing .3s .45s ease-out forwards;}
+  @keyframes ltRing{to{stroke-dashoffset:0;}}
+  .lg-toast .lt-t{display:block;font-size:15.5px;font-weight:700;color:var(--ink);} .lg-toast .lt-n{display:block;font-size:13px;color:rgba(244,245,247,.78);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .lg-toast .lt-cs{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;} .lg-toast .lt-c{font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(244,245,250,.08);color:var(--ink);} .lg-toast .lt-c.p{background:rgba(45,212,191,.14);color:#5EEAD4;}
+  .lg-toast .lt-bar{display:flex;height:7px;border-radius:4px;background:rgba(244,245,250,.08);overflow:hidden;margin-top:11px;} .lg-toast .lt-bar i{display:block;height:100%;background:rgba(244,245,250,.32);} .lg-toast .lt-bar i.new{background:#4ADE80;animation:ltGrow .6s .35s cubic-bezier(.2,.9,.3,1) both;transform-origin:left;} .lg-toast .lt-bar.over i.new{background:var(--amber,#FFB46B);}
+  @keyframes ltGrow{from{transform:scaleX(0);}to{transform:none;}}
+  .lg-toast .lt-day{display:block;font-size:12px;color:var(--muted);margin-top:6px;} .lg-toast .lt-day b{color:var(--ink);} .lg-toast .lt-day em{font-style:normal;color:#4ADE80;font-weight:700;} .lg-toast .lt-day em.o{color:var(--amber,#FFB46B);}
+  .lg-toast.note{align-items:center;} .lg-toast.note .lg-undo{display:none;}
   .lg-toast.leaving{animation:lgOut .3s ease-in both;}
-  .lg-toast-ico{width:28px;height:28px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;background:var(--deficit);}
-  .lg-toast-ico svg{width:16px;height:16px;fill:none;stroke:#0B1A10;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;}
+  .lg-toast-ico{width:36px;height:36px;flex-shrink:0;display:grid;place-items:center;}
+  .lg-toast-ico svg{width:36px;height:36px;}
   .lg-toast-txt{flex:1;min-width:0;font-size:13.5px;line-height:1.35;color:var(--ink);font-weight:600;}
   .lg-toast-txt small{display:block;font-size:12px;font-weight:500;color:var(--muted);}
   .lg-undo{flex-shrink:0;border:0;background:rgba(244,245,250,0.09);color:var(--ink);font:700 12.5px 'Inter',sans-serif;padding:8px 13px;border-radius:999px;cursor:pointer;}
@@ -3916,7 +3929,7 @@
     </div>
 
     <div class="lg-toast" id="aiToast" style="display:none;" role="status">
-      <span class="lg-toast-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+      <span class="lg-toast-ico" aria-hidden="true"><svg viewBox="0 0 36 36"><circle class="r" cx="18" cy="18" r="15"/><path class="k" d="M11 18.5l4.6 4.6L25.5 13"/></svg></span>
       <span class="lg-toast-txt" id="aiToastTxt"></span>
       <button class="lg-undo" id="aiUndoBtn" type="button">Undo</button>
     </div>
@@ -10109,7 +10122,7 @@ function placeMealRow(){
   if(shown('aiResult')) before = document.querySelector('#aiResult .lg-actions');
   else if(shown('scanResult')) before = document.querySelector('#scanResult .lg-actions');
   // foods from the log, offered while typing: one tap adds them, so the meal goes right above the list
-  else if([...document.querySelectorAll('#aiSugg.on, #manSugg.on')].some((e) => e.getClientRects().length)) before = [...document.querySelectorAll('#aiSugg.on, #manSugg.on')].find((e) => e.getClientRects().length);
+  else if([...document.querySelectorAll('#aiSugg.on, #manSugg.on')].some((e) => e.getClientRects().length)){ const sg = [...document.querySelectorAll('#aiSugg.on, #manSugg.on')].find((e) => e.getClientRects().length); before = sg.id === 'aiSugg' ? sg.nextElementSibling : sg; }
   // manual entry is its own form: the meal sits above its Add button from the start
   else if(shown('manualInputView')) before = document.getElementById('addItemBtn');
   if(before){ if(row.nextElementSibling !== before) before.parentNode.insertBefore(row, before); row.classList.remove('off'); }
@@ -10309,7 +10322,9 @@ function matchFoods(q, n){
 function renderSuggestions(boxId, q){
   const box = document.getElementById(boxId);
   if(!box) return;
-  const list = matchFoods(q, 4);
+  // the list sits right under the text box, so it's above the keyboard (Dec 18: it was under the other ways to log)
+  if(boxId === 'aiSugg'){ const cmp = document.getElementById('aiComposer'); if(cmp && cmp.nextElementSibling !== box) cmp.parentNode.insertBefore(box, cmp.nextElementSibling); }
+  const list = matchFoods(q, 3);
   if(!list.length){ box.innerHTML = ''; box.classList.remove('on'); placeMealRow(); return; }
   box.classList.add('on');
   const m = currentFoodMeal() ? MEAL_BY_KEY[currentFoodMeal()] : null;
@@ -10317,6 +10332,13 @@ function renderSuggestions(boxId, q){
       <span class="sugg-txt"><b>${escapeHtml(x.item.desc)}${x.item.recipe ? '<span class="sugg-tag">My recipe</span>' : ''}</b><small>${itemNumsHTML(x.item)}</small></span><span class="sugg-plus" aria-hidden="true">+</span></button>`).join('');
   placeMealRow();
 }
+// typing in the log box on a phone: bring the box up to the top so the foods from your log show above the keyboard
+(function(){
+  const lift = () => { const t = document.activeElement; if(!t || t.id !== 'aiDesc') return; const c = t.closest('#aiComposer'); if(!c) return; const r = c.getBoundingClientRect(), vh = window.visualViewport ? window.visualViewport.height : innerHeight; if(r.top > 90 || r.bottom > vh - 150) try { c.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch(e){ c.scrollIntoView(); } };
+  document.addEventListener('focusin', (e) => { if(e.target && e.target.id === 'aiDesc') setTimeout(lift, 320); });
+  if(window.visualViewport) window.visualViewport.addEventListener('resize', () => setTimeout(lift, 60));
+  document.addEventListener('input', (e) => { if(e.target && e.target.id === 'aiDesc' && document.querySelector('#aiSugg.on')) lift(); });
+})();
 async function quickAdd(key){
   const v = foodLibrary().get(key);
   if(!v) return;
@@ -10333,9 +10355,8 @@ async function quickAdd(key){
   await persist();
   ['aiDesc', 'itemDesc'].forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; });
   renderSuggestions('aiSugg', ''); renderSuggestions('manSugg', '');
-  const st = document.getElementById('foodStatus');
-  if(st){ st.textContent = `Added ${v.item.desc}.`; st.className = 'status success'; setTimeout(() => { st.textContent = ''; st.className = 'status'; }, 1600); }
   renderAll(); renderFoodForm();
+  if(typeof window.feraShowAdded === 'function') window.feraShowAdded(d, it);
 }
 document.addEventListener('input', (ev)=>{
   if(ev.target.id === 'aiDesc') renderSuggestions('aiSugg', ev.target.value);
@@ -11713,19 +11734,38 @@ async function init(){
 
   // confirmation after adding: what went where, with Undo; the new row in the list flashes
   let toastTimer = null, lastAdded = null;
+  // Added: a card over the tab bar with what went in and where the day stands now (Dec 18: a green line at the
+  // bottom of the log card was the only sign, and quick adds from the log didn't get even that)
   function showAddToast(d, it){
-    lastAdded = { d, id: it.id };
-    const m = it.meal ? MEAL_BY_KEY[it.meal] : null;
-    const name = String(it.desc || '').length > 48 ? String(it.desc).slice(0, 46) + '…' : String(it.desc || '');
-    document.getElementById('aiToastTxt').innerHTML = `Added${m ? ' to ' + escapeHtml(m.label) : ''}<small>${escapeHtml(name)} · ${Number(it.cal).toLocaleString()} kcal</small>`;
     const t = document.getElementById('aiToast');
+    if(t.parentNode !== document.body) document.body.appendChild(t);
+    if(typeof d === 'string' && !it){   // a plain note
+      lastAdded = null; t.classList.add('note');
+      document.getElementById('aiToastTxt').innerHTML = `<b class="lt-t">${escapeHtml(d)}</b>`;
+    } else {
+      t.classList.remove('note');
+      lastAdded = { d, id: it.id };
+      const m = it.meal ? MEAL_BY_KEY[it.meal] : null;
+      const name = String(it.desc || '').length > 44 ? String(it.desc).slice(0, 42) + '…' : String(it.desc || '');
+      const tg = dayTargets(d), eaten = consumedTotal(entries[d]) || 0, goal = tg && tg.calorieTarget;
+      const before = Math.max(0, eaten - (+it.cal || 0)), left = goal ? Math.round(goal - eaten) : null;
+      const W = (v) => goal ? Math.max(0, Math.min(100, v / goal * 100)) : 0;
+      const chips = [`<span class="lt-c">+${fmtN(Math.round(+it.cal || 0))} kcal</span>`].concat(typeof it.protein === 'number' ? [`<span class="lt-c p">${fmtN(Math.round(it.protein))} g protein</span>`] : []).join('');
+      document.getElementById('aiToastTxt').innerHTML = `<b class="lt-t">Added${m ? ' to ' + escapeHtml(m.label) : ''}</b><span class="lt-n">${escapeHtml(name)}</span><span class="lt-cs">${chips}</span>
+        ${goal ? `<span class="lt-bar${left < 0 ? ' over' : ''}"><i style="width:${W(before).toFixed(1)}%"></i><i class="new" style="width:${(W(eaten) - W(before)).toFixed(1)}%"></i></span><span class="lt-day">${d === todayStr() ? 'Today' : fmtDate(d)} · <b>${fmtN(Math.round(eaten))}</b> of ${fmtN(Math.round(goal))} kcal · ${left >= 0 ? `<em>${fmtN(left)} left</em>` : `<em class="o">${fmtN(-left)} over</em>`}</span>` : ''}`;
+    }
     t.classList.remove('leaving'); t.style.display = '';
-    clearTimeout(toastTimer); toastTimer = setTimeout(hideAddToast, 6000);
+    t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop');
+    try { const H = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics; if(H && H.notification) H.notification({ type: 'SUCCESS' }); else haptic(); } catch(e){}
+    clearTimeout(toastTimer); toastTimer = setTimeout(hideAddToast, !it ? 3000 : 5500);
     requestAnimationFrame(() => {
+      if(!it) return;
       const row = document.querySelector(`#itemsList [data-item="${it.id}"]`);
       if(row){ row.classList.remove('fresh'); void row.offsetWidth; row.classList.add('fresh'); }
     });
   }
+  window.feraShowAdded = (d, it) => showAddToast(d, it);
+  window.feraNote = (msg) => showAddToast(String(msg));
   function hideAddToast(){
     const t = document.getElementById('aiToast');
     if(!t || t.style.display === 'none') return;
@@ -12631,6 +12671,13 @@ function glpDoses(){
   }).sort((a, b) => a.due < b.due ? -1 : 1);
 }
 const glpTaken = () => glpDoses().filter((d) => !d.skipped);
+// the weeks before someone started using Fera: their doses are taken to be on schedule (Dec 18), so the journey,
+// dose numbers and charts start at the real first dose. Not counted as logged, on time or missed.
+function glpAssumed(){
+  const first = glpFirst(), tf = glpTrackFrom(); if(!first || !tf || tf <= first) return [];
+  return glpDues(glpAdd(tf, -1)).filter((d) => d >= first && d < tf).map((d) => ({ due: d, date: d, mg: glpMgOn(d), assumed: true }));
+}
+const glpTakenAll = () => glpAssumed().concat(glpTaken());
 function glpFeel(iso){ return glpData['feel:' + iso] || null; }
 function glpFeels(){ return Object.keys(glpData).filter((k) => k.startsWith('feel:')).map((k) => Object.assign({ date: k.slice(5) }, glpData[k])).sort((a, b) => a.date < b.date ? -1 : 1); }
 // every due day from the first dose up to (and including) a day
@@ -12739,7 +12786,10 @@ function glpWeighInAt(day){
   return null;
 }
 function glpStartWeight(){
-  const first = glpFirst(); return first ? glpWeighInAt(first) : null;
+  const first = glpFirst(); if(!first) return null;
+  const s = glpSetup() || {}, e = s.startWt;
+  if(e && typeof e.v === 'number' && e.date === first){ const u = weightUnit(); return { v: e.unit && e.unit !== u ? (u === 'kg' ? e.v / WT_KG : e.v * WT_KG) : e.v, date: first, entered: true }; }
+  return glpWeighInAt(first);
 }
 function glpNowWeight(){
   const W = wtDays(), keys = Object.keys(W).sort(); if(!keys.length) return null;
@@ -12755,7 +12805,7 @@ function glpMilestones(){
   const W = wtDays(), keys = Object.keys(W).sort().filter((d) => d >= glpFirst());
   return [5, 10, 15, 20, 25].map((p) => {
     const target = L.start.v * (1 - p / 100);
-    const hit = keys.find((d) => { const a = wtAvg7(W, d); return a != null && a <= target; });
+    const hit = keys.find((d) => W[d] && W[d].v <= target);   // weigh-ins as they are, the same rule as the weight lost
     return { p, target, hit: hit || null, toGo: Math.max(0, L.now.v - target) };
   });
 }
@@ -12766,7 +12816,7 @@ function glpDayProt(iso){ const e = entries[iso]; return iso < todayStr() ? cons
 // for weekly doses: each taken dose and the days of its week (up to the next dose)
 function glpCycles(){
   if(glpEvery() !== 7) return [];
-  const t = glpTaken(); return t.map((d, i) => { const end = t[i + 1] ? t[i + 1].date : glpAdd(d.date, 7); const n = Math.min(7, Math.max(1, glpDiff(d.date, end))); return { dose: d, days: Array.from({ length: n }, (_, k) => glpAdd(d.date, k)) }; });
+  const t = glpTakenAll(); return t.map((d, i) => { const end = t[i + 1] ? t[i + 1].date : glpAdd(d.date, 7); const n = Math.min(7, Math.max(1, glpDiff(d.date, end))); return { dose: d, days: Array.from({ length: n }, (_, k) => glpAdd(d.date, k)) }; });
 }
 function glpRhythm(fn, mg){
   const sums = Array.from({ length: 7 }, () => []);
@@ -12865,7 +12915,7 @@ function glpDial({ size = 150, mini = false, st } = {}){
 }
 // the journey strip: one bar per dose (height by dose level) under the weight trend
 function glpRibbonSVG(w = 322, h = 54){
-  const t = glpTaken().slice(-40); if(!t.length) return '';
+  const t = glpTakenAll().slice(-40); if(!t.length) return '';
   const levels = [...new Set(glpSteps().map((s) => s.mg).concat(t.map((d) => d.mg)).filter((v) => v != null))].sort((a, b) => a - b);
   const lv = (mg) => Math.max(0, levels.indexOf(mg)) + 1, L = Math.max(1, levels.length), every = glpEvery();
   const from = t[0].date, to = todayStr(), span = Math.max(glpDiff(from, to) + every, every === 7 ? 56 : 14);   // at least 8 weeks (2 for daily)
@@ -12873,7 +12923,7 @@ function glpRibbonSVG(w = 322, h = 54){
   const shade = (k) => `rgba(127,176,255,${(0.32 + 0.68 * (k / L)).toFixed(2)})`;
   let s = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="display:block" role="img" aria-label="Your doses and weigh-ins since the first dose">`;
   if(every === 7){ for(let d = glpAdd(t[t.length - 1].date, 7); glpDiff(from, d) < span; d = glpAdd(d, 7)) s += `<rect x="${X(d).toFixed(1)}" y="${h - 5}" width="${bw.toFixed(1)}" height="5" rx="2" fill="rgba(244,245,250,.07)"/>`; }   // the weeks ahead, faintly
-  t.forEach((d) => { const k = lv(d.mg), bh = 5 + k * (16 / L); s += `<rect x="${X(d.date).toFixed(1)}" y="${(h - bh).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="${Math.min(2.5, bw / 3).toFixed(1)}" fill="${d.late ? 'rgba(255,180,107,.8)' : shade(k)}"/>`; });
+  t.forEach((d) => { const k = lv(d.mg), bh = 5 + k * (16 / L); s += `<rect x="${X(d.date).toFixed(1)}" y="${(h - bh).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="${Math.min(2.5, bw / 3).toFixed(1)}" fill="${d.late ? 'rgba(255,180,107,.8)' : shade(k)}"${d.assumed ? ' opacity=".45"' : ''}/>`; });
   const W = wtDays(), st = glpStartWeight(), pts = [];
   if(st && st.date < from) pts.push([X(from), st.v]);
   Object.keys(W).filter((d) => d >= from && d <= to).sort().forEach((d) => pts.push([X(d), W[d].v]));
@@ -13056,7 +13106,7 @@ function openGlpDose(due, edit){
 function renderGlpDose(){
   const S = glpDoseS, shot = glpIsShot(), med = glpMed(), last = glpSiteLast(), today = todayStr();
   const w = glpDueOf(S.date), ws = glpData['dose:' + w], due = w !== S.due && !(ws && !ws.skipped) ? w : S.due;
-  const n = glpTaken().filter((d) => d.due < due && d.due !== S.due).length + 1;
+  const n = glpTakenAll().filter((d) => d.due < due && d.due !== S.due).length + 1;
   const dueTxt = due === today ? 'due today' : due < today ? `due ${glpWdName(due)}, ${glpDay(due)}` : `due ${glpWdName(due)} — logging early`;
   const mgChips = S.showMg ? `<div class="glp-chips" style="margin-top:10px">${(med && med.mg.length ? med.mg : [...new Set(glpSteps().map((x) => x.mg))]).map((v) => `<button type="button" class="glp-chip ${v === S.mg ? 'on' : ''}" data-glp="dmg:${v}">${glpMg(v)} mg</button>`).join('')}<span class="glp-field" style="height:38px;width:110px;padding:0 10px"><input class="vis" type="number" inputmode="decimal" step="0.05" min="0" placeholder="Other" data-glp-input="dmg" style="font-size:13px"><span>mg</span></span></div>` : '';
   const recent = glpTaken().filter((d) => d.site).slice(-4).reverse();
@@ -13151,7 +13201,7 @@ function glpPaceBetween(a, b){ const W = wtDays(), x = wtAvg7(W, a), y = wtAvg7(
 // ---------- setup (3 steps) ----------
 function glpDraft(){
   const s = glpSetup(), st = glpSteps(), today = todayStr();
-  if(s && s.done) return { step: 1, med: s.med, name: s.name, gen: s.gen, form: s.form, every: s.every, day: s.day, time: s.time || '20:00', remind: Object.assign({ dose: true, feel: true, missed: true }, s.remind || {}), steps: st.map((x) => ({ mg: x.mg, from: x.from })), sel: Math.max(0, st.length - 1), editing: true };
+  if(s && s.done) return { step: 1, med: s.med, name: s.name, gen: s.gen, form: s.form, every: s.every, day: s.day, time: s.time || '20:00', remind: Object.assign({ dose: true, feel: true, missed: true }, s.remind || {}), startWt: s.startWt && s.startWt.date === s.first ? String(s.startWt.unit && s.startWt.unit !== weightUnit() ? wtFmt(weightUnit() === 'kg' ? s.startWt.v / WT_KG : s.startWt.v * WT_KG) : s.startWt.v) : null, steps: st.map((x) => ({ mg: x.mg, from: x.from })), sel: Math.max(0, st.length - 1), editing: true };
   return { step: 1, med: null, name: '', gen: '', form: 'shot', every: 7, day: null, time: '20:00', remind: { dose: true, feel: true, missed: true }, steps: [{ mg: null, from: today }], sel: 0 };
 }
 function glpSetupHTML(){
@@ -13179,7 +13229,10 @@ function glpSetupHTML(){
       <div class="glp-edit"><div class="k">${D.sel === 0 ? 'First dose' : `Step ${D.sel + 1}`}${D.sel === steps.length - 1 && steps.length > 1 ? ' · current' : steps.length === 1 ? ' · current' : ''}${steps.length > 1 ? `<button type="button" data-glp="sdel">Remove</button>` : ''}</div>
         ${chips ? `<div class="glp-chips" style="margin-bottom:10px">${chips}</div>` : ''}
         <div class="glp-row2"><label class="glp-field"><input class="vis" type="number" inputmode="decimal" step="0.05" min="0" placeholder="Dose" value="${cur.mg ?? ''}" data-glp-input="smg"><span>mg</span></label><label class="glp-field">${cur.from ? glpDay(cur.from, cur.from.slice(0, 4) === todayStr().slice(0, 4) ? {} : { year: 'numeric' }) : 'Pick a date'}<span>started</span><input type="date" value="${cur.from || ''}" data-glp-input="sfrom"></label></div></div>
-      ${wd ? `<div class="glp-alert g" style="margin-top:14px"><span class="ic">${gi('check', 15)}</span><div class="tx"><b>Found your weigh-in on ${glpDay(wd)}: ${wtFmt(W[wd].v)} ${glpUnit()}</b><span class="s">Your journey starts there.${logged ? ` ${logged} days of food log already line up.` : ''}</span></div></div>` : ''}
+      <div class="glp-lbl" style="margin-top:18px">Weight at your first dose${glpQ('<p>Fera measures your GLP-1 journey from here: weight lost, % of your starting weight and milestones.</p><p>Fera fills it in from your weigh-ins when it has one from then. If you started before using Fera, enter it from memory or your doctor’s notes.</p><p>Doses between your first dose and the first one you log in Fera count as taken on schedule.</p>', 'starting weight')}<small>${glpDay(f0, { year: 'numeric' })}</small></div>
+      <label class="glp-field"><input class="vis" type="number" inputmode="decimal" step="0.1" min="0" placeholder="${wd ? wtFmt(W[wd].v) : 'Your weight then'}" value="${D.startWt ?? (wd ? wtFmt(W[wd].v) : '')}" data-glp-input="swt"><span>${glpUnit()}</span></label>
+      ${wd && (D.startWt == null || +D.startWt === +wtFmt(W[wd].v)) ? `<div class="glp-alert g" style="margin-top:10px"><span class="ic">${gi('check', 15)}</span><div class="tx"><b>From your weigh-in on ${glpDay(wd)}</b><span class="s">Your journey starts there.${logged ? ` ${logged} days of food log already line up.` : ''}</span></div></div>`
+        : !wd && f0 < todayStr() ? `<p class="glp-sub" style="margin-top:8px">Started before Fera? Add it so your journey and milestones start at your real first dose. Your doses since then count as taken on schedule.</p>` : ''}
       <div class="glp-foot"><div class="glp-row2"><button type="button" class="glp-btn" style="height:50px" data-glp="sback">Back</button><button type="button" class="glp-btn pri" style="height:50px" data-glp="snext" ${ok ? '' : 'disabled'}>Next</button></div></div>`;
   }
   const daily = D.every === 1, day = D.day ?? glpWd(D.steps[0].from);
@@ -13200,6 +13253,10 @@ function glpSetupFinish(){
   const prev = glpSetup() || {};
   const setup = { done: true, on: true, med: D.med, name: D.med === 'other' ? D.name.trim() : med.name, gen: D.med === 'other' ? '' : med.gen, form: D.med === 'other' ? D.form : med.form, every: D.med === 'other' ? D.every : med.every,
     day: D.every === 1 ? null : (D.day ?? glpWd(D.steps[0].from)), time: D.time || '20:00', first: D.steps[0].from, remind: D.remind, since: prev.since || todayStr() };
+  // the weight at the first dose, when it was entered (or differs from the weigh-in Fera has from then)
+  { const v = parseFloat(String(D.startWt ?? '').replace(',', '.')), w = glpWeighInAt(setup.first);
+    if(v > 0 && !(w && Math.abs(w.v - v) < 0.05 && w.date === setup.first)) setup.startWt = { v: Math.round(v * 10) / 10, unit: weightUnit(), date: setup.first };
+    else if(!(v > 0) && prev.startWt && prev.startWt.date === setup.first && D.startWt == null) setup.startWt = prev.startWt; }
   Object.keys(glpData).filter((k) => k.startsWith('step:')).forEach((k) => delete glpData[k]);
   D.steps.forEach((x) => { glpData['step:' + x.from] = { mg: x.mg, from: x.from }; });
   glpView.setup = null; glpView.tab = 'week';
@@ -13246,7 +13303,7 @@ function glpJourneySVG(range){
   ms.filter((m) => m.hit && m.hit >= from).forEach((m) => { const v = wtAvg7(W, m.hit); s += `<g transform="translate(${x(m.hit).toFixed(1)},${y(v).toFixed(1)})"><circle r="5" fill="#0E1014" stroke="#2DD4BF" stroke-width="2"/><g transform="translate(4,-30)"><rect width="46" height="19" rx="9.5" fill="#123A36" stroke="rgba(45,212,191,.6)"/><text x="23" y="13" text-anchor="middle" font-size="10.5" font-weight="800" fill="#5EEAD4" font-family="Inter,sans-serif">−${m.p}% ✓</text></g></g>`; });
   const lt = trend[trend.length - 1], lx = x(lt[0]), ly = y(lt[1]), lbl = wtFmt(lt[1]);
   s += `<circle cx="${lx}" cy="${ly}" r="5" fill="#4C8DFF" stroke="#0E1014" stroke-width="2.5"/><g transform="translate(${Math.min(Wd - R - 52, lx - 52)},${ly - 32})"><rect width="50" height="20" rx="10" fill="#4C8DFF"/><text x="25" y="14" text-anchor="middle" font-size="11" font-weight="800" fill="#fff" font-family="Inter,sans-serif">${lbl}</text></g>`;
-  glpTaken().filter((d) => d.date >= from).forEach((d) => { s += `<rect x="${(x(d.date) - 1.4).toFixed(1)}" y="${H - B + 6}" width="2.8" height="9" rx="1.4" fill="${d.late ? '#FFB46B' : '#7FB0FF'}"/>`; });
+  glpTakenAll().filter((d) => d.date >= from).forEach((d) => { s += `<rect x="${(x(d.date) - 1.4).toFixed(1)}" y="${H - B + 6}" width="2.8" height="9" rx="1.4" fill="${d.late ? '#FFB46B' : '#7FB0FF'}"/>`; });
   const months = []; for(let d = from.slice(0, 8) + '01'; d <= to; d = glpAdd(glpAdd(d, 32).slice(0, 8) + '01', 0)){ if(d >= from) months.push(d); }
   const every = Math.ceil(months.length / 6);
   months.forEach((d, i) => { if(i % every) return; s += `<text x="${x(d)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="#6B7080" font-family="Inter,sans-serif">${parseISO(d).toLocaleDateString(undefined, { month: 'short' })}</text>`; });
@@ -13426,7 +13483,7 @@ function glpHomeQuick(k){
   const today = todayStr(), f = Object.assign({ fx: {} }, glpFeel(today) || {}); f.fx = Object.assign({}, f.fx);
   if(k === 'nausea') f.fx.nausea = f.fx.nausea || 1; if(k === 'appetite') f.appetite = 2; if(k === 'good'){ f.fx = {}; f.appetite = f.appetite || 3; }
   haptic(); glpPut('feel:' + today, f);
-  if(typeof showAddToast === 'function') try { showAddToast(k === 'good' ? 'Noted: all good today' : 'Noted for today'); } catch(e){}
+  if(window.feraNote) try { window.feraNote(k === 'good' ? 'Noted: all good today' : 'Noted for today'); } catch(e){}
 }
 
 // ---------- Profile, menu, Insights summary ----------
@@ -13542,11 +13599,13 @@ document.addEventListener('change', (ev) => {
   if(k === 'smg' && S){ S.steps[S.sel].mg = +v > 0 ? Math.round(+v * 100) / 100 : null; renderGlpPage(); }
   if(k === 'sfrom' && S && /^\d{4}-\d{2}-\d{2}$/.test(v)){ S.steps[S.sel].from = v; S.steps.sort((p, q) => p.from < q.from ? -1 : 1); S.sel = S.steps.findIndex((q) => q.from === v); renderGlpPage(); }
   if(k === 'stime' && S && /^\d{2}:\d{2}/.test(v)){ S.time = v.slice(0, 5); renderGlpPage(); }
+  if(k === 'swt' && S){ S.startWt = v; renderGlpPage(); }
 });
 document.addEventListener('input', (ev) => {
   const k = ev.target.dataset && ev.target.dataset.glpInput; if(!k) return;
   if(k === 'sname' && glpView.setup){ glpView.setup.name = ev.target.value; const n = document.querySelector('[data-glp="snext"]'); if(n) n.disabled = !ev.target.value.trim(); }
   if(k === 'dnote' && glpDoseS) glpDoseS.note = ev.target.value;
+  if(k === 'swt' && glpView.setup) glpView.setup.startWt = ev.target.value;
 });
 
 // ---------- iPhone notifications: dose day, how are you feeling, not logged ----------
@@ -13602,8 +13661,8 @@ function glpPlanNotifications(now){
   window.feraGlpNotifySync = function(ask){ listen(); if(!N()) return; clearTimeout(timer); if(ask) reschedule(true); else timer = setTimeout(() => reschedule(false), 1600); };
   window.glpNotifyAction = function(extra, actionId){
     const today = todayStr(), kind = extra.glp;
-    if(actionId === 'snooze'){ const n = N(); const at = new Date(Date.now() + 3600e3); if(n) n.schedule({ notifications: [{ id: GLP_NOTIFY_BASE + 95, title: 'Dose reminder', body: `${glpName()} ${glpMg(glpCurMg())} mg — here's your reminder.`, actionTypeId: 'GLP_DOSE', schedule: { at, allowWhileIdle: true }, extra }] }).catch(() => {}); if(typeof showAddToast === 'function') try { showAddToast(`I'll remind you at ${at.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`); } catch(e){} return; }
-    if(actionId === 'good'){ const d = extra.day || today; const f = Object.assign({}, glpFeel(d) || {}); f.fx = {}; f.appetite = f.appetite || 3; glpPut('feel:' + d, f); if(typeof showAddToast === 'function') try { showAddToast('Noted: all good'); } catch(e){} return; }
+    if(actionId === 'snooze'){ const n = N(); const at = new Date(Date.now() + 3600e3); if(n) n.schedule({ notifications: [{ id: GLP_NOTIFY_BASE + 95, title: 'Dose reminder', body: `${glpName()} ${glpMg(glpCurMg())} mg — here's your reminder.`, actionTypeId: 'GLP_DOSE', schedule: { at, allowWhileIdle: true }, extra }] }).catch(() => {}); if(window.feraNote) try { window.feraNote(`I'll remind you at ${at.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`); } catch(e){} return; }
+    if(actionId === 'good'){ const d = extra.day || today; const f = Object.assign({}, glpFeel(d) || {}); f.fx = {}; f.appetite = f.appetite || 3; glpPut('feel:' + d, f); if(window.feraNote) try { window.feraNote('Noted: all good'); } catch(e){} return; }
     if(actionId === 'skip' && extra.due){ glpPut('dose:' + extra.due, { skipped: true }); return; }
     if(actionId === 'feel'){ openGlpPage('week'); openGlpFeel(extra.day || today); return; }
     if(actionId === 'log' || kind === 'dose' || kind === 'missed'){ openGlpPage('week'); openGlpDose(extra.due || glpDueFor(), false); return; }
@@ -13695,7 +13754,7 @@ function glpReportWeightSVG(R){
   for(let v = Math.ceil(lo / step) * step; v <= hi; v += step) s += `<line x1="${L}" x2="${Wd - Rm}" y1="${y(v)}" y2="${y(v)}" stroke="#E5E7EB"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="10.5" fill="#6B7280">${v}</text>`;
   s += dots.map(([d, v]) => `<circle cx="${x(d).toFixed(1)}" cy="${y(v).toFixed(1)}" r="2" fill="#2F6FE4" opacity=".35"/>`).join('');
   s += `<path d="${tr.map(([d, v], k) => `${k ? 'L' : 'M'}${x(d).toFixed(1)},${y(v).toFixed(1)}`).join('')}" fill="none" stroke="#2F6FE4" stroke-width="2.6" stroke-linejoin="round"/>`;
-  glpTaken().filter((d) => d.date >= from && d.date <= to).forEach((d) => { s += `<rect x="${(x(d.date) - 1.5).toFixed(1)}" y="${H - B + 5}" width="3" height="9" rx="1.5" fill="${d.late ? '#C26A0A' : '#2F6FE4'}"/>`; });
+  glpTakenAll().filter((d) => d.date >= from && d.date <= to).forEach((d) => { s += `<rect x="${(x(d.date) - 1.5).toFixed(1)}" y="${H - B + 5}" width="3" height="9" rx="1.5" fill="${d.late ? '#C26A0A' : '#2F6FE4'}"/>`; });
   const months = []; for(let d = from.slice(0, 8) + '01'; d <= to; d = glpAdd(d, 32).slice(0, 8) + '01') if(d >= from) months.push(d);
   months.forEach((d) => { s += `<text x="${x(d)}" y="${H - 6}" text-anchor="middle" font-size="10.5" fill="#6B7280">${parseISO(d).toLocaleDateString(undefined, { month: 'short' })}</text>`; });
   return s + `</svg><p class="sub" style="margin:2px 0 0;color:#6B7280;font-size:8.5pt">${glpUnit()} · line: 7-day average · dots: weigh-ins · ticks: doses (orange = late) · shading: dose</p>`;
@@ -13793,7 +13852,7 @@ async function glpReportMake(){
   if(plug && plug.shareReportPDF){
     S.busy = true; renderGlpReport(); haptic();
     try { await plug.shareReportPDF({ html, fileName: name, paper: S.paper, footer: 'Fera · GLP-1 progress report' + who }); glpCloseSheet('glpReportSheet'); }
-    catch(e){ if(typeof showAddToast === 'function') try { showAddToast("Couldn't make the PDF. Try again?"); } catch(x){} }
+    catch(e){ if(window.feraNote) try { window.feraNote("Couldn't make the PDF. Try again?"); } catch(x){} }
     S.busy = false; if(document.getElementById('glpReportSheet') && document.getElementById('glpReportSheet').style.display === 'flex') renderGlpReport();
     return;
   }

@@ -15865,6 +15865,11 @@ function obStepBefore(step){ const live = obSteps(), i = OB_STEPS.indexOf(step);
 async function obNext(){
   const cur = ob.step;
   await obSave(cur);
+  // leaving the plan: give the App Store plans a moment if they're still loading, and try once more if they failed,
+  // so the Premium offer isn't skipped just because they were slow
+  if(cur === 'reveal' && typeof pwPlugin === 'function' && pwPlugin() && !pw.offering && !pw.done){
+    try { if(!pw.loading) pwLoadOffering(true); for(let t = 0; t < 30 && pw.loading; t++) await new Promise((r) => setTimeout(r, 150)); } catch(e){}
+  }
   const nx = obStepAfter(cur);
   if(!nx){ await obFinish(); return; }
   ob.step = nx;

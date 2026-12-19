@@ -12650,7 +12650,7 @@ const GLP_MEDS = [
 const GLP_FX = [['nausea', 'Nausea'], ['heartburn', 'Heartburn'], ['constipation', 'Constipation'], ['diarrhea', 'Diarrhea'], ['headache', 'Headache'], ['fatigue', 'Fatigue'], ['dizziness', 'Dizziness'], ['vomiting', 'Vomiting'], ['site', 'Site reaction']];
 const GLP_FX_NAME = Object.fromEntries(GLP_FX);
 // front view, so the person's right is on the viewer's left
-const GLP_SITES = [['abd-r', 'Stomach, right', 89, 134], ['abd-l', 'Stomach, left', 111, 134], ['thigh-r', 'Thigh, right', 85, 192], ['thigh-l', 'Thigh, left', 115, 192], ['arm-r', 'Arm, right', 64, 98], ['arm-l', 'Arm, left', 136, 98]];
+const GLP_SITES = [['abd-r', 'Stomach, right', 84, 134], ['abd-l', 'Stomach, left', 116, 134], ['thigh-r', 'Thigh, right', 85, 192], ['thigh-l', 'Thigh, left', 115, 192], ['arm-r', 'Arm, right', 64, 98], ['arm-l', 'Arm, left', 136, 98]];
 const GLP_SITE_NAME = Object.fromEntries(GLP_SITES.map((s) => [s[0], s[1]]));
 const GLP_APPETITE = ['Very low', 'Low', 'Normal', 'High', 'Very high'], GLP_ENERGY = ['Drained', 'Low', 'OK', 'Good', 'Great'];
 const GLP_DRINK_RE = /\b(wine|vinho|beer|cerveja|chopp|ipa|lager|pilsner|stout|ale|cider|cocktail|drink|martini|negroni|spritz|aperol|margarita|mojito|caipirinha|caipiroska|sangria|vodka|gin|tonic|whisk(e)?y|bourbon|scotch|rum|tequila|mezcal|sake|soju|champagne|prosecco|cava|ros[eé]|cabernet|merlot|pinot|chardonnay|sauvignon|malbec|riesling|old fashioned|manhattan|daiquiri|paloma|highball|seltzer)\b/i;
@@ -12967,7 +12967,7 @@ function glpBodySVG(sel){
   GLP_SITES.forEach(([id, name, cx, cy]) => {
     const on = id === sel, isLast = id === lastSite;
     s += `<g class="z" data-glp-site="${id}" role="button" tabindex="0" aria-label="${name}${last[id] ? ', last used ' + glpDay(last[id]) : ''}${on ? ', selected' : ''}"><circle cx="${cx}" cy="${cy}" r="22" fill="transparent"/>`;
-    if(on) s += `<circle cx="${cx}" cy="${cy}" r="19" fill="rgba(76,141,255,.18)"/><circle cx="${cx}" cy="${cy}" r="13" fill="#4C8DFF" stroke="#DCE8FF" stroke-width="2"/><g transform="translate(${cx - 7},${cy - 7})" color="#fff">${gi('check', 14)}</g>`;
+    if(on) s += `<circle cx="${cx}" cy="${cy}" r="17" fill="rgba(76,141,255,.18)"/><circle cx="${cx}" cy="${cy}" r="13" fill="#4C8DFF" stroke="#DCE8FF" stroke-width="2"/><g transform="translate(${cx - 7},${cy - 7})" color="#fff">${gi('check', 14)}</g>`;
     else if(isLast) s += `<circle cx="${cx}" cy="${cy}" r="11" fill="rgba(255,180,107,.16)" stroke="#FFB46B" stroke-width="1.6" stroke-dasharray="3 2.4"/>`;
     else s += `<circle cx="${cx}" cy="${cy}" r="10" fill="rgba(244,245,250,.06)" stroke="rgba(244,245,250,.3)" stroke-width="1.4"/>`;
     s += '</g>';

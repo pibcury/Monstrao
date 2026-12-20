@@ -15103,6 +15103,11 @@ async function pwLoadOffering(force){
   try { if(typeof ob !== 'undefined' && ob && ob.step === 'premium') obRender(); } catch(e){}
 }
 const pwCancelled = (e) => !!e && (e.code === '1' || e.code === 1 || e.userCancelled === true || (e.data && e.data.userCancelled) || /cancel/i.test(String(e.message || '')));
+// after Apple's manage sheet closes: ask the server again (a cancel or plan change shows up within seconds)
+function pwRefreshAfterManage(){
+  const go = () => callApi('subscription.refresh').then((r) => { sessionInfo.plan = r.plan; renderPlanLine(); renderPremium(); renderAiState(); }).catch(() => {});
+  go(); setTimeout(go, 6000);
+}
 async function pwAfterStore(ci){
   const entitled = !!(ci && ci.entitlements && ci.entitlements.active && ci.entitlements.active.premium);
   try {
@@ -15260,7 +15265,13 @@ function renderPremium(){
     else if(a === 'restore') pwRestore();
     else if(a === 'retry') pwLoadOffering(true);
     else if(a === 'close'){ haptic(); closePremium(); }
-    else if(a === 'manage'){ haptic(); window.open(PW_MANAGE, '_blank'); }
+    else if(a === 'manage'){
+      haptic();
+      // Apple's sheet inside Fera (it lists TestFlight subscriptions too); the App Store page when it isn't there
+      const F = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.FeraHealth;
+      if(F && F.showManageSubscriptions) F.showManageSubscriptions().then(() => { try { pwRefreshAfterManage(); } catch(e){} }).catch(() => window.open(PW_MANAGE, '_blank'));
+      else window.open(PW_MANAGE, '_blank');
+    }
   });
 })();
 </script>

@@ -15104,9 +15104,11 @@ async function pwLoadOffering(force){
 }
 const pwCancelled = (e) => !!e && (e.code === '1' || e.code === 1 || e.userCancelled === true || (e.data && e.data.userCancelled) || /cancel/i.test(String(e.message || '')));
 // after Apple's manage sheet closes: ask the server again (a cancel or plan change shows up within seconds)
+// syncPurchases makes RevenueCat recheck with Apple first, in case Apple's notice hasn't reached it yet.
 function pwRefreshAfterManage(){
   const go = () => callApi('subscription.refresh').then((r) => { sessionInfo.plan = r.plan; renderPlanLine(); renderPremium(); renderAiState(); }).catch(() => {});
-  go(); setTimeout(go, 6000);
+  const sync = () => pwReady().then((P) => P && P.syncPurchases ? P.syncPurchases() : null).catch(() => {});
+  sync().then(go); setTimeout(() => sync().then(go), 8000); setTimeout(go, 25000);
 }
 async function pwAfterStore(ci){
   const entitled = !!(ci && ci.entitlements && ci.entitlements.active && ci.entitlements.active.premium);
@@ -15187,6 +15189,7 @@ function pwStatusHTML(p){
   if(s.billingIssue) line = `<span class="warn">There’s a problem with your payment. Update it in Settings → your name → Subscriptions to keep Premium.</span>`;
   else if(!p.expiresAt) line = '<span>Active.</span>';
   else if(s.periodType === 'trial') line = `<span>Free trial until ${pwDate(p.expiresAt)}${s.willRenew ? ', then your plan starts automatically.' : '. It won’t renew.'}</span>`;
+  else if(s.willRenew && s.pendingProductId && s.pendingProductId !== s.productId) line = `<span>Switches to ${/annual|year/i.test(s.pendingProductId) ? 'Yearly' : 'Monthly'} on ${pwDate(p.expiresAt)}.</span>`;
   else line = `<span>${s.willRenew ? 'Renews ' : 'Ends '}${pwDate(p.expiresAt)}${s.willRenew ? '.' : '. It won’t renew.'}</span>`;
   return `<div class="pw-card pw-status"><b>${kind} Premium${s.sandbox ? ' · test purchase' : ''}</b>${line}</div>`;
 }

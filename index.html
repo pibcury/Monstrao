@@ -3591,6 +3591,15 @@
 .gis-open{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(244,245,250,.05);border:1px solid var(--rule);color:var(--gl);font:700 14px/1 Inter,sans-serif;cursor:pointer;}
 .gis-open span{display:flex;}
 
+/* skip, pause, stop (Dec 21) */
+.glp-xrow{display:flex;gap:12px;align-items:center;width:100%;margin-top:8px;padding:13px 14px;border-radius:14px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07);color:var(--ink);text-align:left;font:inherit;cursor:pointer;}
+.glp-xrow:active{background:rgba(255,255,255,.08);}
+.glp-xrow .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;background:rgba(127,176,255,.12);color:#A9C8FF;}
+.glp-xrow.amb .ic{background:rgba(255,180,107,.12);color:#FFB46B;} .glp-xrow.red .ic{background:rgba(248,113,113,.12);color:#F87171;} .glp-xrow.red b{color:#F8A1A1;}
+.glp-xrow .tx{display:block;min-width:0;} .glp-xrow b{display:block;font:600 15px Inter,sans-serif;} .glp-xrow small{display:block;margin-top:2px;font:500 12.5px/1.35 Inter,sans-serif;color:var(--muted);}
+.glp-xnote{margin:12px 2px 0;font:500 12.5px/1.45 Inter,sans-serif;color:var(--muted);} .glp-xnote b{color:var(--ink);}
+.glp-hc-x{width:32px;height:32px;padding:0;border:0;border-radius:16px;background:rgba(255,255,255,.06);color:var(--muted);display:grid;place-items:center;flex:none;cursor:pointer;}
+
 #glpGearBtn{position:absolute;right:max(12px,env(safe-area-inset-right,0px));bottom:9px;width:40px;height:40px;padding:0;border-radius:20px;background:var(--surface-2);border:1.5px solid rgba(244,245,250,.14);color:var(--ink);display:grid;place-items:center;cursor:pointer;}
 #glpGearBtn[hidden]{display:none;}
 /* GLP1-CSS-END */
@@ -12657,8 +12666,11 @@ function bootAuth(){
 // merge key by key (docSync, as profile and goals do). Keys:
 //   setup                 { done, on, med, name, generic, form:'shot'|'pill', every:7|1, day:0-6, time:'HH:MM', first:ISO, remind:{dose,feel,missed} }
 //   step:<ISO>            { mg, from:ISO }            one per dose level, from the day it started
-//   dose:<due ISO>        { at:'YYYY-MM-DDTHH:MM', mg, site, note } or { skipped:true }   keyed by the day it was due
+//   dose:<due ISO>        { at:'YYYY-MM-DDTHH:MM', mg, site, note } or { skipped:true, reason, at }   keyed by the day it was due
 //   feel:<ISO>            { appetite:1-5, energy:1-5, fx:{ nausea:1-3, … }, note }
+//   off:<from ISO>        { kind:'pause'|'stop', from, until, reason, end, day, hideHome }   a break (Dec 21): no doses are due
+//                         from `from` until `end`, the first dose back (none yet = still off). `day` is the dose weekday
+//                         before that restart, so the schedule before a break stays as it was.
 // Fera records what the person takes; it never suggests a dose.
 let GLP_KEY = 'glp1';
 let glpData = {};
@@ -12707,7 +12719,7 @@ function glpDoses(){
   const s = glpSetup() || {}, time = s.time || '20:00';
   return Object.keys(glpData).filter((k) => k.startsWith('dose:')).map((k) => {
     const r = glpData[k] || {}, due = k.slice(5);
-    if(r.skipped) return { due, skipped: true, note: r.note || '' };
+    if(r.skipped) return { due, skipped: true, note: r.note || '', reason: r.reason || null };
     const at = r.at || (due + 'T' + time), date = at.slice(0, 10);
     const lateH = Math.round((new Date(at) - new Date(due + 'T' + time)) / 36e5);
     return { due, at, date, mg: typeof r.mg === 'number' ? r.mg : glpMgOn(due), site: r.site || null, note: r.note || '', late: date > due && lateH >= 6, lateH };
@@ -12722,22 +12734,36 @@ function glpAssumed(){
 }
 const glpTakenAll = () => glpAssumed().concat(glpTaken());
 function glpFeel(iso){ return glpData['feel:' + iso] || null; }
+// ---------- breaks: pause and stop (Dec 21) ----------
+const GLP_REASONS = { side: 'Side effects', supply: 'Supply or pharmacy', travel: 'Travel', doctor: "Doctor's advice", cost: 'Cost', goal: 'Reached my goal', other: 'Other' };
+function glpOffs(){ return Object.keys(glpData).filter((k) => k.startsWith('off:')).map((k) => Object.assign({ key: k }, glpData[k])).filter((o) => o.from).sort((a, b) => a.from < b.from ? -1 : 1); }
+function glpOffNow(today){ today = today || todayStr(); return glpOffs().filter((o) => o.from <= today && (!o.end || o.end > today)).pop() || null; }
+function glpIsOff(iso){ return glpOffs().some((o) => iso >= o.from && (!o.end || iso < o.end)); }
+function glpRestarts(){ return glpOffs().filter((o) => o.end).map((o) => o.end); }
+// the dose weekday in force on a day: the one before the earliest restart after it, else today's
+function glpDayOn(iso){ const s = glpSetup() || {}, o = glpOffs().find((o) => o.end && iso < o.end && o.day != null); return o ? o.day : s.day; }
 function glpFeels(){ return Object.keys(glpData).filter((k) => k.startsWith('feel:')).map((k) => Object.assign({ date: k.slice(5) }, glpData[k])).sort((a, b) => a.date < b.date ? -1 : 1); }
 // every due day from the first dose up to (and including) a day
+// (Dec 21: none inside a break; after each restart the schedule runs from the first dose back, on its weekday)
 function glpDues(upTo){
   const s = glpSetup(), first = glpFirst(); if(!s || !first) return [];
-  const out = []; let d = first;
-  if(glpEvery() === 7){ const back = (glpWd(first) - (s.day ?? glpWd(first)) + 7) % 7; d = back ? glpAdd(first, 7 - back) : first; if(back) out.push(first); }
-  for(; d <= upTo && out.length < 4000; d = glpAdd(d, glpEvery())) if(!out.includes(d)) out.push(d);
-  return out;
+  const offs = glpOffs(), inOff = (d) => offs.some((o) => d >= o.from && (!o.end || d < o.end)), out = new Set();
+  if(glpEvery() === 1){ for(let d = first; d <= upTo && out.size < 4000; d = glpAdd(d, 1)) if(!inOff(d)) out.add(d); return [...out]; }
+  const starts = [...new Set([first].concat(offs.filter((o) => o.end && o.end > first).map((o) => o.end)))].sort();
+  starts.forEach((st, i) => {
+    const segEnd = starts[i + 1] || null, day = glpDayOn(st) ?? glpWd(st), back = (glpWd(st) - day + 7) % 7;
+    if(st <= upTo && !inOff(st)) out.add(st);
+    for(let d = back ? glpAdd(st, 7 - back) : glpAdd(st, 7); d <= upTo && (!segEnd || d < segEnd) && out.size < 4000; d = glpAdd(d, 7)) if(!inOff(d)) out.add(d);
+  });
+  return [...out].sort();
 }
 // the due day a dose taken on `date` belongs to: the nearest scheduled day (3 days either side for weekly)
 function glpDueOf(date){
   const s = glpSetup(); if(!s || glpEvery() === 1) return date;
-  const day = s.day ?? 0, back = (glpWd(date) - day + 7) % 7;
+  const day = glpDayOn(date) ?? 0, back = (glpWd(date) - day + 7) % 7;
   let due = back <= 3 ? glpAdd(date, -back) : glpAdd(date, 7 - back);
-  const first = glpFirst();   // a first dose off the usual weekday is its own due day
-  if(first && glpWd(first) !== day && Math.abs(glpDiff(date, first)) < Math.abs(glpDiff(date, due))) due = first;
+  // a first dose, or the first dose back after a break, off the usual weekday is its own due day
+  [glpFirst()].concat(glpRestarts()).filter(Boolean).forEach((a) => { if(glpWd(a) !== day && Math.abs(glpDiff(date, a)) < Math.abs(glpDiff(date, due))) due = a; });
   return due;
 }
 // where Fera's tracking starts: the earliest dose logged here, else the first due day after setup.
@@ -12784,22 +12810,29 @@ function glpStatus(today){
   const s = glpSetup(); if(!s || !s.done) return null;
   const first = glpFirst(), every = glpEvery(), dose = (d) => glpData['dose:' + d];
   if(first && today < first) return { kind: 'start', next: first, daysTo: glpDiff(today, first) };
+  // on a break: 'paused' or 'stopped' (Dec 21)
+  const off = glpOffNow(today);
+  if(off){ const lt = glpTaken().filter((d) => d.date <= today).pop(); return { kind: off.kind === 'stop' ? 'stopped' : 'paused', off, since: off.from, days: glpDiff(off.from, today), until: off.until || null, restart: off.end || null, last: lt ? lt.date : null, lastMg: lt ? lt.mg : null }; }
   if(every === 1){
-    const y = glpAdd(today, -1), yMissed = !dose(y) && y >= (first || y);
+    const y = glpAdd(today, -1), yMissed = !dose(y) && y >= (first || y) && !glpIsOff(y);
+    if(dose(today) && dose(today).skipped) return { kind: 'done', next: glpAdd(today, 1), daysTo: 1, last: null, cycleDay: 1, skipped: true };
     if(dose(today)) return { kind: 'done', next: glpAdd(today, 1), daysTo: 1, last: today, cycleDay: 1 };
     if(yMissed && new Date().getHours() < 12) return { kind: 'missed', due: y, next: today, daysTo: 0 };
     return { kind: 'due', next: today, daysTo: 0 };
   }
-  const back = (glpWd(today) - (s.day ?? 0) + 7) % 7, lastDue = glpAdd(today, -back), next = back ? glpAdd(lastDue, 7) : today;
+  const back = (glpWd(today) - (s.day ?? 0) + 7) % 7, lastDue = glpAdd(today, -back);
+  let next = back ? glpAdd(lastDue, 7) : today;
+  while(back && dose(next) && dose(next).skipped) next = glpAdd(next, 7);   // the coming dose, skipped ahead
   const recNext = back ? dose(next) : null;   // the coming dose, logged early
   if(recNext && !recNext.skipped && (recNext.at || next).slice(0, 10) <= today){ const tk = recNext.at.slice(0, 10), cd = glpDiff(tk, today) + 1, nx = glpAdd(next, 7); return { kind: tk === today ? 'done' : cd === 2 ? 'after' : 'mid', next: nx, daysTo: glpDiff(today, nx), last: tk, cycleDay: cd }; }
   const rec = dose(lastDue), prev = glpTaken().filter((d) => d.date <= today).pop();
   if(back === 0){
+    if(rec && rec.skipped){ let nx = glpAdd(today, 7); while(dose(nx) && dose(nx).skipped) nx = glpAdd(nx, 7); return { kind: 'mid', next: nx, daysTo: glpDiff(today, nx), last: prev ? prev.date : null, cycleDay: 1, skipped: true }; }
     if(rec) return { kind: 'done', next: glpAdd(today, 7), daysTo: 7, last: today, cycleDay: 1 };
     const pm = glpData['dose:' + glpAdd(today, -7)];
-    return { kind: 'due', next: today, daysTo: 0, last: prev ? prev.date : null, prevMissed: !pm && glpAdd(today, -7) >= (glpTrackFrom() || first || today) };
+    return { kind: 'due', next: today, daysTo: 0, last: prev ? prev.date : null, prevMissed: !pm && glpAdd(today, -7) >= (glpTrackFrom() || first || today) && !glpIsOff(glpAdd(today, -7)) };
   }
-  if(!rec && lastDue >= (glpTrackFrom() || first || lastDue) && back <= 3) return { kind: 'missed', due: lastDue, next, daysTo: glpDiff(today, next), last: prev ? prev.date : null };
+  if(!rec && lastDue >= (glpTrackFrom() || first || lastDue) && back <= 3 && !glpIsOff(lastDue)) return { kind: 'missed', due: lastDue, next, daysTo: glpDiff(today, next), last: prev ? prev.date : null };
   const taken = rec && !rec.skipped ? (rec.at || lastDue).slice(0, 10) : null;
   if(taken === today) return { kind: 'done', next, daysTo: glpDiff(today, next), last: today, cycleDay: 1 };
   const cycleDay = taken ? glpDiff(taken, today) + 1 : back + 1;
@@ -12808,6 +12841,7 @@ function glpStatus(today){
 // the dose a new log is for: today's due, an unlogged one from the last 3 days, or the next one (logged early)
 function glpDueFor(){
   const st = glpStatus(); if(!st) return todayStr();
+  if(st.kind === 'paused' || st.kind === 'stopped') return st.restart && st.restart <= todayStr() ? st.restart : todayStr();
   if(st.kind === 'missed') return st.due;
   if(st.kind === 'due') return st.next;
   return st.next;
@@ -12919,12 +12953,20 @@ const GI = {
   alert: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>', trend: '<path d="m3 7 6 6 4-4 8 8"/><path d="M21 11v6h-6"/>',
   up: '<path d="m3 17 6-6 4 4 8-8"/><path d="M21 13V7h-6"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   stairs: '<path d="M3 20h5v-5h5v-5h5V5h3"/>', spark: '<path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4z" fill="currentColor" stroke="none"/>',
-  skip: '<path d="m5 4 10 8-10 8z"/><path d="M19 5v14"/>', trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>' };
+  skip: '<path d="m5 4 10 8-10 8z"/><path d="M19 5v14"/>', flame: '<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 .3 1.6 1 2.6 2 3 .2-3-1-5.5.5-8z"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', pause: '<path d="M9 5v14M15 5v14"/>', stopc: '<circle cx="12" cy="12" r="9"/><path d="M8.5 12h7"/>', play: '<path d="M7 4.5v15l12-7.5z"/>', down: '<path d="M4 6h5v5h5v5h6"/><path d="m17 13 3 3-3 3"/>', dots: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>', trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>' };
 function gi(n, s){ return `<svg viewBox="0 0 24 24" width="${s || 16}" height="${s || 16}" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GI[n] || ''}</svg>`; }
 const glpDoseIcon = (s) => gi(glpIsShot() ? 'pen' : 'pill', s);
 // the dose-week dial: 7 segments from the dose day at the top, clockwise; for daily doses, the last 7 days
 function glpDial({ size = 150, mini = false, st } = {}){
   st = st || glpStatus() || { kind: 'mid' };
+  if(st.kind === 'paused' || st.kind === 'stopped'){
+    const c = size / 2, r = size / 2 - (mini ? 6 : 24), sw = mini ? 6 : 11, p = st.kind === 'paused', n = st.days || 0, wk = n >= 14;
+    let s = `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" style="flex:none" aria-hidden="true"><circle cx="${c}" cy="${c}" r="${r}" stroke="${p ? 'rgba(255,255,255,.12)' : 'rgba(124,108,246,.5)'}" stroke-width="${sw}" fill="none"/>`;
+    if(mini) s += `<g transform="translate(${c - 9},${c - 9})" color="${p ? '#C9CDD6' : '#B7ADFF'}">${gi(p ? 'pause' : 'stopc', 18)}</g>`;
+    else { const big = n === 0 ? 'Today' : String(wk ? Math.floor(n / 7) : n), sub = n === 0 ? (p ? 'PAUSED' : 'STOPPED') : `${wk ? (Math.floor(n / 7) === 1 ? 'WEEK' : 'WEEKS') : (n === 1 ? 'DAY' : 'DAYS')} ${p ? 'PAUSED' : 'OFF'}`;
+      s += `<text x="${c}" y="${c + 8}" text-anchor="middle" font-family="Sora,sans-serif" font-weight="700" font-size="${big.length > 3 ? 24 : 40}" fill="${p ? '#C9CDD6' : '#F4F5F7'}">${big}</text><text x="${c}" y="${c + 25}" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="${sub.length > 10 ? 9 : 10.5}" letter-spacing=".04em" fill="#8B90A0">${sub}</text>`; }
+    return s + '</svg>';
+  }
   const c = size / 2, r = size / 2 - (mini ? 6 : 24), sw = mini ? 6 : 11, gap = 6.5, daily = glpEvery() === 1, today = todayStr();
   const segs = []; // { fill, label, today }
   if(daily){
@@ -12952,7 +12994,7 @@ function glpDial({ size = 150, mini = false, st } = {}){
     let big = '', sub = '';
     if(st.kind === 'due'){ big = daily ? 'Today' : 'Today'; sub = 'DOSE DAY'; }
     else if(st.kind === 'missed'){ big = '!'; sub = 'NOT LOGGED'; }
-    else if(st.kind === 'done' && daily){ big = '✓'; sub = 'TAKEN TODAY'; }
+    else if(st.kind === 'done' && daily){ big = st.skipped ? '–' : '✓'; sub = st.skipped ? 'SKIPPED TODAY' : 'TAKEN TODAY'; }
     else if(st.kind === 'start'){ big = String(st.daysTo); sub = st.daysTo === 1 ? 'DAY TO START' : 'DAYS TO START'; }
     else { big = String(st.daysTo); sub = st.daysTo === 1 ? 'DAY TO GO' : 'DAYS TO GO'; }
     s += `<text x="${c}" y="${c + 8}" text-anchor="middle" font-family="Sora,sans-serif" font-weight="700" font-size="${big.length > 3 ? 24 : 40}" fill="${st.kind === 'missed' ? '#FFB46B' : '#F4F5F7'}">${big}</text><text x="${c}" y="${c + 25}" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="${sub.length > 10 ? 9 : 10.5}" letter-spacing=".04em" fill="#8B90A0">${sub}</text>`;
@@ -12968,7 +13010,11 @@ function glpRibbonSVG(w = 322, h = 54){
   const X = (d) => 1 + glpDiff(from, d) / span * (w - 2), bw = Math.max(1.5, every / span * (w - 2) - 2);
   const shade = (k) => `rgba(127,176,255,${(0.32 + 0.68 * (k / L)).toFixed(2)})`;
   let s = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="display:block" role="img" aria-label="Your doses and weigh-ins since the first dose">`;
-  if(every === 7){ for(let d = glpAdd(t[t.length - 1].date, 7); glpDiff(from, d) < span; d = glpAdd(d, 7)) s += `<rect x="${X(d).toFixed(1)}" y="${h - 5}" width="${bw.toFixed(1)}" height="5" rx="2" fill="rgba(244,245,250,.07)"/>`; }   // the weeks ahead, faintly
+  const offNow = glpOffNow();
+  if(every === 7 && !offNow){ for(let d = glpAdd(t[t.length - 1].date, 7); glpDiff(from, d) < span; d = glpAdd(d, 7)) s += `<rect x="${X(d).toFixed(1)}" y="${h - 5}" width="${bw.toFixed(1)}" height="5" rx="2" fill="rgba(244,245,250,.07)"/>`; }   // the weeks ahead, faintly
+  // breaks, as a faint band; skipped doses, as outlines (Dec 21)
+  glpOffs().forEach((o) => { const a = o.from < from ? from : o.from, b = !o.end || o.end > to ? to : o.end; if(b > a) s += `<rect x="${X(a).toFixed(1)}" y="${h - 3}" width="${Math.max(2, X(b) - X(a)).toFixed(1)}" height="3" rx="1.5" fill="${o.kind === 'stop' ? 'rgba(124,108,246,.45)' : 'rgba(244,245,250,.18)'}"/>`; });
+  glpDoses().filter((d) => d.skipped && d.due >= from && d.due <= to).forEach((d) => { s += `<rect x="${(X(d.due) + .5).toFixed(1)}" y="${h - 9.5}" width="${Math.max(1, bw - 1).toFixed(1)}" height="9" rx="2" fill="none" stroke="rgba(255,180,107,.7)" stroke-width="1"/>`; });
   t.forEach((d) => { const k = lv(d.mg), bh = 5 + k * (16 / L); s += `<rect x="${X(d.date).toFixed(1)}" y="${(h - bh).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="${Math.min(2.5, bw / 3).toFixed(1)}" fill="${d.late ? 'rgba(255,180,107,.8)' : shade(k)}"${d.assumed ? ' opacity=".45"' : ''}/>`; });
   const W = wtDays(), st = glpStartWeight(), pts = [];
   if(st && st.date < from) pts.push([X(from), st.v]);
@@ -13020,8 +13066,8 @@ function renderGlpPage(){
   document.getElementById('glpTitle').textContent = setup ? (glpReady() ? 'GLP-1 settings' : 'Set up GLP-1') : 'GLP-1';
   document.getElementById('glpGearBtn').hidden = !!setup;
   if(setup){ body.innerHTML = glpSetupHTML(); return; }
-  const t = glpView.tab;
-  body.innerHTML = (t === 'week' ? glpHeroHTML() : glpHeroMiniHTML()) + glpSegHTML() + `<div id="glpTab">${t === 'weight' ? glpWeightHTML() : t === 'insights' ? glpInsightsHTML() : t === 'history' ? glpHistoryHTML() : glpWeekHTML()}</div>`;
+  const t = glpView.tab, st = glpStatus() || {}, off = st.kind === 'paused' || st.kind === 'stopped';
+  body.innerHTML = (t === 'week' ? (off ? glpHeroOffHTML(st) : glpHeroHTML()) : (off ? glpHeroOffMiniHTML(st) : glpHeroMiniHTML())) + glpSegHTML() + `<div id="glpTab">${t === 'weight' ? glpWeightHTML() : t === 'insights' ? glpInsightsHTML() : t === 'history' ? glpHistoryHTML() : off ? glpOffCardsHTML(st) : glpWeekHTML()}</div>`;
 }
 function glpSegHTML(){ return `<div class="glp-seg" role="tablist">${[['week', 'This week'], ['weight', 'Weight'], ['insights', 'Insights'], ['history', 'History']].map(([k, n]) => `<button type="button" role="tab" aria-selected="${glpView.tab === k}" class="${glpView.tab === k ? 'on' : ''}" data-glp="tab:${k}">${n}</button>`).join('')}</div>`; }
 function glpNextLine(st){
@@ -13034,7 +13080,11 @@ function glpHeroHTML(){
   const st = glpStatus(), s = glpSetup(), mg = glpCurMg(), shot = glpIsShot(), last = glpTaken().pop();
   const due = st && (st.kind === 'due' || st.kind === 'missed');
   const lines = [`<div class="glp-line">${gi('clock', 14)}<span>${st && st.kind === 'missed' ? `<b>Was due ${glpWdName(st.due)}</b> · not logged` : `<b>${glpNextLine(st)}</b>`}</span></div>`];
-  if(last) lines.push(`<div class="glp-line">${gi('check', 14)}<span>Last <b>${glpDay(last.date)}</b>${last.site ? ' · ' + GLP_SITE_NAME[last.site].toLowerCase().replace(/(\w+), (\w+)/, '$2 $1') : ''}</span></div>`);
+  // the latest dose day skipped (after the last dose taken): said instead of "Last"; one skipped ahead: said too
+  const today = todayStr(), recs = glpDoses(), lastRec = recs.filter((d) => d.due <= today).pop(), ahead = recs.filter((d) => d.skipped && d.due > today)[0];
+  if(lastRec && lastRec.skipped && (!last || lastRec.due >= last.date)) lines.push(`<div class="glp-line">${gi('skip', 14)}<span><b style="color:var(--amber)">Skipped</b> <b>${glpWdName(lastRec.due)}, ${glpDay(lastRec.due)}</b></span></div>`);
+  else if(last) lines.push(`<div class="glp-line">${gi('check', 14)}<span>Last <b>${glpDay(last.date)}</b>${last.site ? ' · ' + GLP_SITE_NAME[last.site].toLowerCase().replace(/(\w+), (\w+)/, '$2 $1') : ''}</span></div>`);
+  if(ahead) lines.push(`<div class="glp-line">${gi('skip', 14)}<span>Skipping <b>${glpWdName(ahead.due)}, ${glpDay(ahead.due)}</b></span></div>`);
   if(shot) lines.push(`<div class="glp-line">${gi('flag', 14)}<span>Next site <b>${GLP_SITE_NAME[glpNextSite()].toLowerCase().replace(/(\w+), (\w+)/, '$2 $1')}</b></span></div>`);
   const cta = st && st.kind === 'missed'
     ? `<div class="glp-cta"><button type="button" class="glp-btn amb" data-glp="log:${st.due}">${glpDoseIcon(15)}I took it</button><button type="button" class="glp-btn" data-glp="skip:${st.due}">Skipped</button></div>`
@@ -13042,7 +13092,10 @@ function glpHeroHTML(){
     : `<div class="glp-cta"><button type="button" class="glp-btn pri" data-glp="feel:${todayStr()}">${gi('feel', 15)}How I feel</button><button type="button" class="glp-btn" data-glp="log">${glpDoseIcon(15)}${glpEvery() === 1 && st && st.kind === 'done' ? 'Log again' : 'Log dose'}</button></div>`;
   const L = glpLoss(), steps = glpSteps(), wk = Math.max(1, Math.floor(glpDiff(glpFirst() || todayStr(), todayStr()) / 7) + 1);
   const rib = glpTaken().length ? `<div class="glp-rib"><div class="glp-rib-h"><span style="display:flex;align-items:center;gap:6px">Week ${wk} of your journey${glpQ('<p>Each <b>bar</b> is a dose you logged, one per week. Taller bars are higher doses; amber means it was taken late.</p><p>The <b>line</b> is your weigh-ins. The number is your latest weigh-in compared with the one at your first dose.</p>', 'this chart')}</span><b>${L ? `<em>${wtSigned(L.change)} ${glpUnit()}</em> · ` : ''}${steps.length > 1 ? `${glpMg(steps[0].mg)} → ${glpMg(mg)} mg` : `${glpMg(mg)} mg`}</b></div>${glpRibbonSVG()}</div>` : '';
-  return `<div class="glp-hero ${st && st.kind === 'due' ? 'due' : st && st.kind === 'missed' ? 'miss' : ''}"><div class="glp-hero-top">${glpDial({ size: 150, st })}<div class="glp-hero-r"><div class="glp-med">${glpEsc(glpName())} <b>${glpMg(mg)} mg</b></div>${lines.join('')}</div></div>${cta}${rib}</div>`;
+  // two dose days in a row skipped or not logged: a neutral word, never a dosing suggestion
+  const tf = glpTrackFrom() || today, two = glpDues(today).filter((d) => d >= tf && d <= today).slice(-2), gone = (d) => { const r = glpData['dose:' + d]; return !r || r.skipped; };
+  const warn = two.length === 2 && two.every(gone) && two.some((d) => (glpData['dose:' + d] || {}).skipped) ? `<div class="glp-alert w" style="margin-top:12px"><span class="ic">${gi('alert', 15)}</span><div class="tx"><b>Two doses in a row skipped</b><span class="s">Check with your clinician before your next dose.</span></div></div>` : '';
+  return `<div class="glp-hero ${st && st.kind === 'due' ? 'due' : st && st.kind === 'missed' ? 'miss' : ''}"><div class="glp-hero-top">${glpDial({ size: 150, st })}<div class="glp-hero-r"><div class="glp-med">${glpEsc(glpName())} <b>${glpMg(mg)} mg</b></div>${lines.join('')}</div></div>${cta}${warn}${rib}</div>`;
 }
 function glpHeroMiniHTML(){
   const st = glpStatus() || {}, mg = glpCurMg();
@@ -13161,8 +13214,8 @@ function renderGlpDose(){
     ${mgChips}${sites}
     ${S.edit ? '' : `<div class="glp-lbl">How do you feel?<small>optional</small></div><div class="glp-chips">${quick.map(([k, nm]) => `<button type="button" class="glp-chip ${S.quick && S.quick[k] ? 'on' : ''}" data-glp="dq:${k}">${k === 'good' ? gi('check', 13) : ''}${nm}</button>`).join('')}</div>`}
     ${S.showNote ? `<div class="glp-lbl">Note</div><textarea class="glp-text" rows="2" data-glp-input="dnote" placeholder="Anything worth remembering…">${glpEsc(S.note)}</textarea>` : ''}
-    <div class="glp-row2" style="margin-top:16px">${S.edit ? `<button type="button" class="glp-btn danger" data-glp="ddel">${gi('trash', 15)}Delete</button>` : S.showNote ? `<button type="button" class="glp-btn" data-glp="dskip">Skipped it</button>` : `<button type="button" class="glp-btn" data-glp="dnotes">${gi('note', 15)}Note</button>`}<button type="button" class="glp-btn pri" data-glp="dsave">${S.edit ? 'Save' : `Log ${glpMg(S.mg)} mg`}</button></div>
-    ${!S.edit && !S.showNote && S.due <= today ? `<p style="text-align:center;margin:12px 0 0"><button type="button" data-glp="dskip" style="background:none;border:0;color:var(--muted);font:600 13px Inter,sans-serif;cursor:pointer">I skipped this dose</button></p>` : ''}`);
+    <div class="glp-row2" style="margin-top:16px">${S.edit ? `<button type="button" class="glp-btn danger" data-glp="ddel">${gi('trash', 15)}Delete</button>` : S.showNote ? `<button type="button" class="glp-btn" data-glpx="skip:${S.due}">Skip it</button>` : `<button type="button" class="glp-btn" data-glp="dnotes">${gi('note', 15)}Note</button>`}<button type="button" class="glp-btn pri" data-glp="dsave">${S.edit ? 'Save' : `Log ${glpMg(S.mg)} mg`}</button></div>
+    ${!S.edit && !S.showNote ? `<p style="text-align:center;margin:12px 0 0"><button type="button" data-glpx="skip:${S.due}" style="background:none;border:0;color:var(--muted);font:600 13px Inter,sans-serif;cursor:pointer">${S.due <= today ? 'I skipped this dose' : 'Skip this dose'}</button></p>` : ''}`);
 }
 function glpDoseSave(){
   const S = glpDoseS; if(!S || S.mg == null) return;
@@ -13175,6 +13228,7 @@ function glpDoseSave(){
     if(S.quick.nausea) f.fx.nausea = f.fx.nausea || 1; if(S.quick.fatigue) f.fx.fatigue = f.fx.fatigue || 1; if(S.quick.appetite) f.appetite = 2;
     glpData['feel:' + S.date] = f;
   }
+  if(glpIsOff(S.date)) glpRestart(S.date, S.mg, null);   // logged during a break: the first dose back
   const want = glpDueOf(S.date), slot = glpData['dose:' + want];
   if(want !== S.due && !(slot && !slot.skipped)){ if(S.edit) delete glpData['dose:' + S.due]; S.due = want; }
   haptic(); glpCloseSheet('glpDoseSheet');
@@ -13202,12 +13256,14 @@ function glpHistoryHTML(){
     doses.filter((d) => d.skipped).forEach((d) => ev.push({ at: d.due + 'T23:58', kind: 'skip', d }));
     missed.slice(-26).forEach((d) => ev.push({ at: d + 'T23:59', kind: 'miss', d }));
     glpSteps().forEach((s, i, a) => ev.push({ at: s.from + 'T00:00', kind: 'step', s, prev: a[i - 1] }));
+    glpOffs().forEach((o) => { ev.push({ at: o.from + 'T00:01', kind: 'off', o }); if(o.end) ev.push({ at: o.end + 'T00:02', kind: 'back', o }); });
   }
   if(f !== 'dose') glpFeels().forEach((x) => ev.push({ at: x.date + 'T12:00', kind: 'feel', x }));
   ev.sort((a, b) => a.at < b.at ? 1 : -1);
   const n = ev.length, shown = ev.slice(0, glpView.histN);
-  const sum = `<div class="glp-sum4"><div><b>${taken.length}</b><small>doses</small></div><div><b>${onTime}</b><small>on time</small></div><div><b style="${late ? 'color:var(--amber)' : ''}">${late}</b><small>late</small></div><div><b style="${missed.length ? 'color:var(--amber)' : ''}">${missed.length + doses.filter((d) => d.skipped).length}</b><small>missed</small></div></div>`;
-  const filt = `<div class="glp-chips" style="margin-bottom:12px">${[['all', 'All'], ['dose', 'Doses'], ['feel', 'Feelings']].map(([k, nm]) => `<button type="button" class="glp-chip ${f === k ? 'on' : ''}" data-glp="hist:${k}">${nm}</button>`).join('')}<span style="margin-left:auto">${glpQ('<p><b>Late</b> means logged 6 or more hours after your dose time. <b>Missed</b> counts dose days with nothing logged, and doses you marked skipped.</p><p>Tap any entry to change it.</p>', 'history')}</span></div>`;
+  const nSk = doses.filter((d) => d.skipped).length;
+  const sum = `<div class="glp-sum4"><div><b>${taken.length}</b><small>doses</small></div><div><b>${onTime}</b><small>on time</small></div><div><b style="${late ? 'color:var(--amber)' : ''}">${late}</b><small>late</small></div><div><b style="${missed.length ? 'color:var(--amber)' : ''}">${missed.length}</b><small>missed${nSk ? ` · ${nSk} skipped` : ''}</small></div></div>`;
+  const filt = `<div class="glp-chips" style="margin-bottom:12px">${[['all', 'All'], ['dose', 'Doses'], ['feel', 'Feelings']].map(([k, nm]) => `<button type="button" class="glp-chip ${f === k ? 'on' : ''}" data-glp="hist:${k}">${nm}</button>`).join('')}<span style="margin-left:auto">${glpQ('<p><b>Late</b> means logged 6 or more hours after your dose time. <b>Missed</b> counts dose days with nothing logged. Doses you skipped on purpose, and days on a break, are never missed.</p><p>Tap any entry to change it.</p>', 'history')}</span></div>`;
   if(!n) return sum + filt + `<div class="glp-empty">Your doses and check-ins will show up here.</div>`;
   let out = glpReportCTA() + sum + filt, mon = '';
   const card = (cls, icon, title, right, lines, tags, act, note) => `<button type="button" class="glp-ev ${cls === 'up' ? 'up' : ''}" ${act ? `data-glp="${act}"` : 'disabled'}><span class="dot ${cls}">${gi(icon, 13)}</span><span class="bx" style="display:block"><span class="t1" style="display:flex"><b>${title}</b><span>${right}</span></span>${lines ? `<span class="t2" style="display:flex">${lines}</span>` : ''}${note ? `<span class="nt" style="display:block">“${glpEsc(note)}”</span>` : ''}${tags ? `<span class="tags" style="display:flex">${tags}</span>` : ''}</span></button>`;
@@ -13220,7 +13276,9 @@ function glpHistoryHTML(){
       const lines = [d.site ? `<span>${GLP_SITE_NAME[d.site]}</span>` : '', w ? `<span>${wtFmt(w.v)} ${glpUnit()}</span>` : '', d.late ? `<span>Due ${glpWdName(d.due)} · <b style="color:var(--amber)">${d.lateH >= 48 ? Math.round(d.lateH / 24) + ' days' : d.lateH + ' hours'} late</b></span>` : ''].join('');
       const fx = glpFeel(d.date), tg = (d.late ? '' : '<span class="ok">On time</span>') + (fx ? Object.entries(fx.fx || {}).filter(([, v]) => v).map(([k, v]) => `<span>${GLP_FX_NAME[k]} · ${['', 'mild', 'moderate', 'strong'][v]}</span>`).join('') : '');
       out += card(d.late ? 'late' : 'shot', d.late ? 'clock' : (glpIsShot() ? 'pen' : 'pill'), `${glpMg(d.mg)} mg · ${glpWdName(d.date)}, ${glpDay(d.date)}`, glpClock(d.at.slice(11, 16)), lines, tg, 'dose:' + d.due, d.note);
-    } else if(e.kind === 'skip') out += card('skip', 'skip', `Skipped · ${glpWdName(e.d.due)}, ${glpDay(e.d.due)}`, '', '', '', 'log:' + e.d.due, e.d.note);
+    } else if(e.kind === 'skip') out += card('skip', 'skip', `Skipped · ${glpWdName(e.d.due)}, ${glpDay(e.d.due)}`, e.d.reason ? GLP_REASONS[e.d.reason] : '', '', '', 'log:' + e.d.due, e.d.note);
+    else if(e.kind === 'off'){ const o = e.o, stop = o.kind === 'stop'; out += card('skip', stop ? 'stopc' : 'pause', `${stop ? 'Stopped' : 'Paused'} · ${glpWdName(o.from)}, ${glpDay(o.from)}`, o.reason ? GLP_REASONS[o.reason] : '', stop && o.last ? `<span>Last dose ${glpDay(o.last)}</span>` : o.until && !o.end ? `<span>Restart planned ${glpDay(o.until)}</span>` : '', '', null, null).replace('disabled', `data-glpx="offdel:${o.key.slice(4)}"`); }
+    else if(e.kind === 'back'){ const o = e.o; out += card('up', 'play', `${o.kind === 'stop' ? 'Started again' : 'Restarted'} · ${glpWdName(o.end)}, ${glpDay(o.end)}`, (() => { const n = glpDiff(o.from, o.end); return n >= 14 ? Math.round(n / 7) + ' weeks off' : n >= 1 ? n + ' day' + (n === 1 ? '' : 's') + ' off' : 'same day'; })(), glpMgOn(o.end) != null ? `<span>At ${glpMg(glpMgOn(o.end))} mg</span>` : '', '', null); }
     else if(e.kind === 'miss') out += card('miss', 'alert', `Not logged · ${glpWdName(e.d)}, ${glpDay(e.d)}`, 'Tap to log', '', '', 'log:' + e.d);
     else if(e.kind === 'step'){
       const p = e.prev, L = p ? glpPaceBetween(p.from, e.s.from) : null;
@@ -13514,6 +13572,7 @@ function glpHomeHTML(){
   if(!glpOn()) return '';
   if(!glpReady()) return `<div class="glp-hc" data-glp="open:week" role="button" tabindex="0"><div class="glp-hc-top"><span class="glp-ic">${gi('pen', 18)}</span><div class="t"><small>GLP-1</small><b>Finish setting up</b><span>Medication, doses and reminders · 1 minute</span></div><span class="go">${gi('chev', 18)}</span></div></div>`;
   const st = glpStatus(), s = glpSetup(), mg = glpCurMg(), nm = glpEsc(glpName()), today = todayStr(), daily = glpEvery() === 1;
+  if(st && (st.kind === 'paused' || st.kind === 'stopped')) return glpHomeOffHTML(st);
   const wk = Math.max(1, Math.floor(glpDiff(glpFirst() || today, today) / 7) + 1);
   const top = (k, b, sub, dial) => `<div class="glp-hc-top">${dial}<div class="t"><small>${k}</small><b>${b}</b><span>${sub}</span></div><span class="go">${gi('chev', 18)}</span></div>`;
   const dial = glpDial({ size: 56, mini: true, st }), tags = glpTags();
@@ -13542,7 +13601,7 @@ function glpHomeQuick(k){
 function renderGlpProfile(){
   const el = document.getElementById('glpProfileBody'); if(!el) return;
   const on = glpOn(), ready = glpReady(), st = ready ? glpStatus() : null;
-  const sub = st ? (st.kind === 'due' ? 'Dose due today' : st.kind === 'missed' ? 'Last dose not logged' : st.kind === 'start' ? `First dose in ${st.daysTo} days` : glpEvery() === 1 ? `Every day at ${glpClock(glpSetup().time)}` : `Week ${Math.max(1, Math.floor(glpDiff(glpFirst(), todayStr()) / 7) + 1)} · next dose ${st.daysTo === 1 ? 'tomorrow' : 'in ' + st.daysTo + ' days'}`) : '';
+  const sub = st ? (st.kind === 'paused' ? `Paused since ${glpDay(st.since)}` : st.kind === 'stopped' ? `Stopped ${glpDay(st.since)} · history kept` : st.kind === 'due' ? 'Dose due today' : st.kind === 'missed' ? 'Last dose not logged' : st.kind === 'start' ? `First dose in ${st.daysTo} days` : glpEvery() === 1 ? `Every day at ${glpClock(glpSetup().time)}` : `Week ${Math.max(1, Math.floor(glpDiff(glpFirst(), todayStr()) / 7) + 1)} · next dose ${st.daysTo === 1 ? 'tomorrow' : 'in ' + st.daysTo + ' days'}`) : '';
   el.innerHTML = `<button type="button" class="pb-tg ${on ? 'on' : ''}" style="border-top:0;padding-top:2px" data-glp="ptoggle" role="switch" aria-checked="${on}"><span class="pb-tg-t"><b>I take a GLP-1 medication</b></span><span class="pb-sw"><i></i></span></button>
     <p class="desc">Track doses and side effects, get dose-day reminders, and see how it changes what you eat, burn and weigh.</p>
     ${on ? (ready ? `<button type="button" class="glp-open" data-glp="open:week"><span class="glp-ic">${glpDoseIcon(18)}</span><span class="t"><b>${glpEsc(glpName())} ${glpMg(glpCurMg())} mg · ${glpEvery() === 1 ? 'daily' : glpWdName(glpAdd('2026-01-04', glpSetup().day ?? 0), true) + 's'}</b><small>${sub}</small></span><span style="color:var(--gl)">${gi('chev', 18)}</span></button>`
@@ -13553,7 +13612,7 @@ function renderGlpMenu(){
   b.style.display = glpOn() ? '' : 'none';
   const sm = b.querySelector('small'); if(!sm) return;
   const st = glpReady() ? glpStatus() : null;
-  sm.textContent = !st ? 'Finish setting up' : st.kind === 'due' ? 'Dose due today' : st.kind === 'missed' ? 'Last dose not logged' : st.kind === 'start' ? `First dose ${glpWdName(st.next)}` : glpEvery() === 1 ? 'Doses, feelings, journey' : `Next dose ${st.daysTo === 1 ? 'tomorrow' : glpWdName(st.next)} · week ${Math.max(1, Math.floor(glpDiff(glpFirst(), todayStr()) / 7) + 1)}`;
+  sm.textContent = !st ? 'Finish setting up' : st.kind === 'paused' ? `Paused · ${st.days} day${st.days === 1 ? '' : 's'}` : st.kind === 'stopped' ? 'Off GLP-1 · holding your weight' : st.kind === 'due' ? 'Dose due today' : st.kind === 'missed' ? 'Last dose not logged' : st.kind === 'start' ? `First dose ${glpWdName(st.next)}` : glpEvery() === 1 ? 'Doses, feelings, journey' : `Next dose ${st.daysTo === 1 ? 'tomorrow' : glpWdName(st.next)} · week ${Math.max(1, Math.floor(glpDiff(glpFirst(), todayStr()) / 7) + 1)}`;
 }
 // Insights: the GLP-1 section, for the window picked (1–24 weeks). The journey up top, the dose week drawn, three
 // numbers for the window, one thing worth knowing. The details live on the GLP-1 page. (Dec 18: it was shallow,
@@ -13563,7 +13622,8 @@ function glpInsightsSummaryHTML(N){
   N = N || 28;
   const today = todayStr(), from = glpAdd(today, -N), L = glpLoss(), u = glpUnit(), mg = glpCurMg();
   const wk = Math.max(1, Math.floor(glpDiff(glpFirst(), today) / 7) + 1), wkLbl = N === 7 ? 'this week' : `last ${N / 7} weeks`;
-  const head = L && L.change < -0.4 ? `Down <b style="color:#5EEAD4">${wtFmt(Math.abs(L.pct))}%</b> since your first dose` : `Week ${wk} on ${glpEsc(glpName())}`;
+  const stO = glpStatus() || {}, offK = stO.kind === 'paused' || stO.kind === 'stopped', sinceO = offK ? glpSince(stO.off.last || stO.last || stO.since) : null;
+  const head = offK ? (stO.kind === 'paused' ? `Paused · ${stO.days} day${stO.days === 1 ? '' : 's'}` : `Off GLP-1 · week ${Math.floor(stO.days / 7) + 1}`) : L && L.change < -0.4 ? `Down <b style="color:#5EEAD4">${wtFmt(Math.abs(L.pct))}%</b> since your first dose` : `Week ${wk} on ${glpEsc(glpName())}`;
   const sub = `${L ? `${wtSigned(L.change)} ${u} in ${wk} week${wk === 1 ? '' : 's'} · ` : ''}${glpEsc(glpName())}${mg != null ? ' ' + glpMg(mg) + ' mg' : ''}`;
   // the dose week: calories by day since the shot, in this window (or every dose when the window is too short)
   let r = glpRhythm(glpDayKcal, null, from), scope = wkLbl;
@@ -13584,7 +13644,7 @@ function glpInsightsSummaryHTML(N){
   const onTime = taken.filter((d) => !d.late).length, next = glpMilestones().find((m) => !m.hit);
   const tile = (v, k, cls) => `<div class="glp-tile${cls ? ' ' + cls : ''}"><b>${v}</b><small>${k}</small></div>`;
   const tiles = [dW != null ? tile(`${wtSigned(dW)} ${u}`, w0.late ? `since ${glpDay(w0.date)}` : wkLbl, dW <= 0 ? 'good' : '') : '',
-    dz.length ? tile(`${onTime}/${dz.length}`, `doses on time`, onTime === dz.length ? 'good' : '') : '',
+    offK ? (sinceO ? tile(`${wtSigned(sinceO.change)} ${u}`, 'since your last dose', sinceO.change <= 0.3 ? 'good' : '') : '') : dz.length ? tile(`${onTime}/${dz.length}`, `doses on time`, onTime === dz.length ? 'good' : '') : '',
     next && L ? tile(`${wtFmt(next.toGo)} ${u}`, `to −${next.p}%`) : ''].filter(Boolean);
   // one thing worth knowing
   let note = '';
@@ -13616,11 +13676,11 @@ document.addEventListener('click', (ev) => {
   if(a === 'open'){ stop(); haptic(); openGlpPage(x); return; }
   if(a === 'tab'){ stop(); haptic(); glpView.tab = x; renderGlpPage(); return; }
   if(a === 'close'){ stop(); haptic(); if(glpView.setup && glpReady()){ glpView.setup = null; renderGlpPage(); } else closeGlpPage(); return; }
-  if(a === 'gear'){ stop(); haptic(); glpView.setup = glpDraft(); renderGlpPage(); document.querySelector('#glpOverlay .overlay-scroll').scrollTop = 0; return; }
+  if(a === 'gear'){ stop(); haptic(); if(glpReady()){ openGlpMenu(); return; } glpView.setup = glpDraft(); renderGlpPage(); document.querySelector('#glpOverlay .overlay-scroll').scrollTop = 0; return; }
   if(a === 'log'){ stop(); haptic(); openGlpDose(x || glpDueFor(), false); return; }
   if(a === 'logprev'){ stop(); haptic(); openGlpDose(x, false); if(glpDoseS && x <= todayStr()){ glpDoseS.date = x; glpDoseS.time = (glpSetup() || {}).time || '20:00'; glpDoseS.mg = glpMgOn(x) ?? glpDoseS.mg; renderGlpDose(); } return; }
   if(a === 'dose'){ stop(); haptic(); openGlpDose(x, true); return; }
-  if(a === 'skip'){ stop(); haptic(); glpPut('dose:' + x, { skipped: true }); return; }
+  if(a === 'skip'){ stop(); haptic(); if(!glpPageOpen()) openGlpPage('week'); openGlpSkip(x); return; }
   if(a === 'feel'){ stop(); haptic(); openGlpFeel(x); return; }
   if(a === 'hq'){ stop(); glpHomeQuick(x); return; }
   if(a === 'hist'){ glpView.hist = x; glpView.histN = 60; renderGlpPage(); return; }
@@ -13652,7 +13712,7 @@ document.addEventListener('click', (ev) => {
   if(a === 'dq'){ D.quick = D.quick || {}; if(x === 'good') D.quick = D.quick.good ? {} : { good: true }; else { delete D.quick.good; D.quick[x] = !D.quick[x]; } haptic(); renderGlpDose(); return; }
   if(a === 'dnotes'){ D.showNote = true; renderGlpDose(); const t = document.querySelector('[data-glp-input="dnote"]'); if(t) t.focus(); return; }
   if(a === 'dsave'){ glpDoseSave(); return; }
-  if(a === 'dskip'){ haptic(); glpCloseSheet('glpDoseSheet'); glpPut('dose:' + D.due, { skipped: true }); return; }
+  if(a === 'dskip'){ haptic(); glpCloseSheet('glpDoseSheet'); openGlpSkip(D.due); return; }
   if(a === 'ddel'){ haptic(); glpCloseSheet('glpDoseSheet'); glpPut('dose:' + D.due, null); return; }
   // setup
   const S = glpView.setup; if(!S) return;
@@ -13699,6 +13759,13 @@ function glpPlanNotifications(now){
   const mg = glpCurMg(), nm = glpName(), shot = glpIsShot(), time = s.time || '20:00', [hh, mm] = time.split(':').map(Number);
   const at = (iso, h, m) => { const d = parseISO(iso); d.setHours(h, m, 0, 0); return d; };
   const add = (kind, when, title, body, type, extra) => { if(when > now) out.push({ kind, at: when, title, body, type, extra: Object.assign({ glp: kind }, extra || {}) }); };
+  // on a break (Dec 21): nothing, except the first dose back when it's set, or the planned restart day
+  const off = glpOffNow(today);
+  if(off){
+    if(off.end && R.dose) add('dose', at(off.end, hh, mm), 'Dose day', `${nm} ${glpMg(glpMgOn(off.end) ?? mg)} mg: your first dose back is ${hh >= 17 ? 'tonight' : 'today'}.`, 'GLP_DOSE', { due: off.end });
+    else if(off.kind === 'pause' && off.until) add('resume', at(off.until, 10, 0), `Restarting ${nm} today?`, 'Tap to pick your dose and the day of your first dose back.', null, {});
+    return out;
+  }
   const dues = (glpEvery() === 1 ? [0, 1, 2] : [0, 7]).map((k) => glpEvery() === 1 ? glpAdd(today, k) : null).filter(Boolean);
   if(glpEvery() === 7){ const back = (glpWd(today) - (s.day ?? 0) + 7) % 7; const d0 = back ? glpAdd(today, 7 - back) : today; dues.push(d0, glpAdd(d0, 7)); if(back && back <= 1) dues.push(glpAdd(today, -back)); }
   [...new Set(dues)].sort().forEach((due) => {
@@ -13735,7 +13802,7 @@ function glpPlanNotifications(now){
       const pend = await n.getPending();
       const ours = ((pend && pend.notifications) || []).filter((x) => x.id >= GLP_NOTIFY_BASE && x.id < GLP_NOTIFY_BASE + 90).map((x) => ({ id: x.id }));
       if(ours.length) await n.cancel({ notifications: ours });
-      if(plan.length) await n.schedule({ notifications: plan.map((x, i) => ({ id: GLP_NOTIFY_BASE + i, title: x.title, body: x.body, actionTypeId: x.type, schedule: { at: x.at, allowWhileIdle: true }, extra: x.extra })) });
+      if(plan.length) await n.schedule({ notifications: plan.map((x, i) => ({ id: GLP_NOTIFY_BASE + i, title: x.title, body: x.body, actionTypeId: x.type || undefined, schedule: { at: x.at, allowWhileIdle: true }, extra: x.extra })) });
     } catch(e){ lastKey = ''; }
   }
   window.feraGlpNotifySync = function(ask){ listen(); if(!N()) return; clearTimeout(timer); if(ask) reschedule(true); else timer = setTimeout(() => reschedule(false), 1600); };
@@ -13747,6 +13814,7 @@ function glpPlanNotifications(now){
     if(actionId === 'feel'){ openGlpPage('week'); openGlpFeel(extra.day || today); return; }
     if(actionId === 'log' || kind === 'dose' || kind === 'missed'){ openGlpPage('week'); openGlpDose(extra.due || glpDueFor(), false); return; }
     if(kind === 'feel'){ openGlpPage('week'); openGlpFeel(extra.day || today); return; }
+    if(kind === 'resume'){ openGlpPage('week'); if(glpOffNow()) openGlpResume(); return; }
     openGlpPage('week');
   };
   // the plugin's helper is defined further down the page, so the tap listener is attached on first use
@@ -13812,7 +13880,7 @@ function glpReportData(R){
   const wNow = w1, goalP = glpProteinGoal();
   const rhythmK = glpRhythm(glpDayKcal, glpCurMg()), rhythmP = glpRhythm(glpDayProt, glpCurMg());
   return { R, u, med: { name: glpName(), gen: (glpSetup() || {}).gen || '', form: glpIsShot() ? 'Injection' : 'Pill', sched: glpEvery() === 1 ? 'Daily' : `Weekly, ${glpWdName(glpAdd('2026-01-04', (glpSetup() || {}).day ?? 0), true)}s`, first, mg: glpCurMg() },
-    stepRows, adherence: { taken: takenR.length, onTime: takenR.filter((d) => !d.late).length, late: takenR.filter((d) => d.late), skipped: skipped.length, missed: missed.length }, sites,
+    stepRows, adherence: { taken: takenR.length, onTime: takenR.filter((d) => !d.late).length, late: takenR.filter((d) => d.late), skipped: skipped.length, skips: skipped, missed: missed.length, breaks: glpOffs().filter((o) => inR(o.from) || (o.end ? inR(o.end) : o.from <= today)) }, sites,
     weight: { start: w0, now: w1, startBmi: bmi(w0), nowBmi: bmi(w1), change: w0 != null && w1 != null ? w1 - w0 : null, pct: w0 && w1 ? (w1 - w0) / w0 * 100 : null, since: L ? L : null, ms },
     fxRows, feelsN: feels.length, appetiteLow13: share(e13, (f) => f.appetite && f.appetite <= 2), appetiteLow47: share(e47, (f) => f.appetite && f.appetite <= 2), energyLow: share(feels, (f) => f.energy && f.energy <= 2), notes,
     food: { before, now, kgNow: wNow ? wNow * kgPer : null, kgBefore: w0 ? w0 * kgPer : null, goalP, rhythmK, rhythmP },
@@ -13865,7 +13933,7 @@ function glpReportHTML(opts){
   if((opts.questions || '').trim()) out.push(`<section><h2>Questions for this appointment</h2><div class="q">${glpEsc((opts.questions || '').trim())}</div></section>`);
   if(on.meds) out.push(`<section><h2>${num()}Medication and adherence</h2><p class="sub">${glpEsc(D.med.name)} · ${D.med.form} · ${D.med.sched} · usual time ${glpClock((glpSetup() || {}).time)}</p>
     <table>${row(['Dose', 'Started', 'Weeks', 'Doses taken', `Weight change`, `Pace`], true).replace(/<th>(Weeks|Doses taken|Weight change|Pace)<\/th>/g, '<th class="n">$1</th>')}${D.stepRows.map((s) => `<tr><td><b>${glpMg(s.mg)} mg</b>${s.to ? '' : ' <span class="good">current</span>'}</td><td>${dd(s.from)}</td><td class="n">${f1(s.weeks)}</td><td class="n">${s.doses}</td><td class="n">${s.change != null ? sg(s.change) + ' ' + u : '—'}</td><td class="n">${s.pace != null ? sg(s.pace) + ' ' + u + '/wk' : '—'}</td></tr>`).join('')}</table>
-    <p class="sub">${A.taken} doses logged in this period: ${A.onTime} on time, <span class="${A.late.length ? 'flag' : ''}">${A.late.length} late</span>${A.late.length ? ' (' + A.late.map((d) => `${glpDay(d.due)}, ${d.lateH >= 48 ? Math.round(d.lateH / 24) + ' days' : d.lateH + ' h'}`).join('; ') + ')' : ''}, ${A.skipped} skipped, ${A.missed} not logged.${Object.keys(D.sites).length ? ` Injection sites: ${GLP_SITES.filter((s) => D.sites[s[0]]).map((s) => `${s[1].toLowerCase()} ${D.sites[s[0]]}`).join(' · ')}.` : ''}</p></section>`);
+    <p class="sub">${A.taken} doses logged in this period: ${A.onTime} on time, <span class="${A.late.length ? 'flag' : ''}">${A.late.length} late</span>${A.late.length ? ' (' + A.late.map((d) => `${glpDay(d.due)}, ${d.lateH >= 48 ? Math.round(d.lateH / 24) + ' days' : d.lateH + ' h'}`).join('; ') + ')' : ''}, ${A.skipped} skipped${A.skips.length ? ' (' + A.skips.map((d) => `${glpDay(d.due)}${d.reason ? ', ' + GLP_REASONS[d.reason].toLowerCase() : ''}`).join('; ') + ')' : ''}, ${A.missed} not logged.${A.breaks.length ? ' ' + A.breaks.map((o) => `${o.kind === 'stop' ? 'Stopped' : 'Paused'} ${glpDay(o.from)}${o.reason ? ' (' + GLP_REASONS[o.reason].toLowerCase() + ')' : ''}${o.end ? `, restarted ${glpDay(o.end)} at ${glpMg(glpMgOn(o.end))} mg` : ', still off'}.`).join(' ') : ''}${Object.keys(D.sites).length ? ` Injection sites: ${GLP_SITES.filter((s) => D.sites[s[0]]).map((s) => `${s[1].toLowerCase()} ${D.sites[s[0]]}`).join(' · ')}.` : ''}</p></section>`);
   if(on.weight){
     const mm = Wt.ms.filter((m) => m.hit || m === Wt.ms.find((q) => !q.hit));
     out.push(`<section><h2>${num()}Weight</h2><table>${row(['', `Weight (${u})`, 'BMI', 'Change'], true).replace(/<th>(Weight[^<]*|BMI|Change)<\/th>/g, '<th class="n">$1</th>')}
@@ -13959,6 +14027,265 @@ document.addEventListener('click', (ev) => {
 }, true);
 document.addEventListener('change', (ev) => { const k = ev.target.dataset && ev.target.dataset.glpInput; if(k === 'rsince' && glpRepS && /^\d{4}-\d{2}-\d{2}$/.test(ev.target.value)){ const t = document.querySelector('[data-glp-input="rq"]'); if(t) glpRepS.questions = t.value; glpRepS.since = ev.target.value; renderGlpReport(); } });
 document.addEventListener('input', (ev) => { const k = ev.target.dataset && ev.target.dataset.glpInput; if(k === 'rq' && glpRepS) glpRepS.questions = ev.target.value.slice(0, 1200); });
+
+// ---------- skip, pause, stop, step down (Dec 21) ----------
+// One menu (the ⚙ on the GLP-1 page) for changes to the treatment. Fera records what the person decides with their
+// clinician and never suggests a dose. A skipped dose keeps the schedule; a pause or a stop is a break (off:<from>);
+// a restart ends it, from the first dose back, which can move the dose day.
+let glpX = null;   // the open sheet's state
+const glpReasonChips = (keys, sel) => `<div class="glp-chips">${keys.map((k) => `<button type="button" class="glp-chip ${sel === k ? 'on' : ''}" data-glpx="rsn:${k}">${GLP_REASONS[k]}</button>`).join('')}</div>`;
+const glpNote = (h) => `<p class="glp-xnote">${h}</p>`;
+const glpWdDay = (iso) => `${glpWdName(iso)}, ${glpDay(iso)}`;
+// what holds the weight: the burn the targets use (learned once Learning has it)
+function glpMaint(){ try { const t = computeTargets(); const v = t && t.calc && t.calc.burn; return v ? { kcal: Math.round(v / 10) * 10, learned: typeof calTdee === 'function' && calTdee() != null } : null; } catch(e){ return null; } }
+// weight since a day: that day's weigh-in (or the nearest before) against the latest
+function glpSince(iso){ const a = glpWeighInAt(iso), b = glpNowWeight(); return a && b && b.date > a.date ? { change: b.v - a.v, from: a } : null; }
+// this week's food against maintenance: the average over the finished days of the last 7 with food logged
+function glpVsMaint(){ const m = glpMaint(); if(!m) return null; const v = Array.from({ length: 7 }, (_, i) => glpDayKcal(glpAdd(todayStr(), -1 - i))).filter((x) => x != null && x > 0); return v.length >= 3 ? Math.round((v.reduce((s, x) => s + x, 0) / v.length - m.kcal) / 10) * 10 : null; }
+function glpMgLevels(){ const m = glpMed(); const lv = new Set((m && m.mg.length ? m.mg : []).concat(glpSteps().map((s) => s.mg))); return [...lv].filter((v) => typeof v === 'number').sort((a, b) => a - b); }
+// the dose a skip from the menu is for: today's, an unlogged recent one, else the next
+function glpSkipTarget(){ const st = glpStatus() || {}; return st.kind === 'missed' ? st.due : st.kind === 'due' ? todayStr() : st.next || todayStr(); }
+function glpLastTaken(){ return glpTaken().filter((d) => d.date <= todayStr()).pop() || null; }
+
+// ---------- the menu ----------
+function openGlpMenu(){
+  const st = glpStatus() || {}, s = glpSetup() || {}, off = st.kind === 'paused' || st.kind === 'stopped', due = glpSkipTarget(), today = todayStr();
+  const row = (act, cls, icon, t, sub) => `<button type="button" class="glp-xrow ${cls}" data-glpx="${act}"><span class="ic">${gi(icon, 17)}</span><span class="tx"><b>${t}</b><small>${sub}</small></span></button>`;
+  const sched = glpEvery() === 1 ? `Every day, ${glpClock(s.time)}` : `${glpWdName(glpAdd(today, ((s.day ?? 0) - glpWd(today) + 7) % 7), true)}s, ${glpClock(s.time)}`;
+  let rows = '';
+  if(!off){
+    const which = due === today ? "today's dose" : `${glpWdName(due, true)}'s dose`;
+    rows += row('skip:' + due, 'amb', 'skip', `Skip ${which}`, `${glpWdDay(due)} · your schedule stays the same`);
+    rows += row('step', '', 'down', 'Step down', 'Record a lower dose from your next one');
+    rows += row('pause', '', 'pause', `Pause ${glpEsc(glpName())}`, 'A break, planning to restart. Reminders stop');
+    rows += row('stop', 'red', 'stopc', "I've stopped", 'Keep your history; Fera helps you hold your weight');
+  } else {
+    rows += row('resume', '', 'play', st.kind === 'paused' ? 'Resume' : "I've started again", 'Pick the dose and the day of your first dose back');
+    if(st.kind === 'paused') rows += row('stop', 'red', 'stopc', "I've stopped", 'Turn this break into a stop');
+  }
+  rows += row('settings', '', 'gear', 'GLP-1 settings', 'Medication, doses, dose day and reminders');
+  glpSheet('glpMenuSheet', `<div class="sheet-title">GLP-1</div><div class="sheet-sub" style="margin:2px 0 6px">${glpEsc(glpName())}${glpCurMg() != null ? ' · ' + glpMg(st.lastMg ?? glpCurMg()) + ' mg' : ''}${off ? '' : ' · ' + sched}</div>${rows}
+    ${glpNote('Fera records what you decide with your clinician. It never suggests a dose.')}`);
+}
+
+// ---------- skip ----------
+function openGlpSkip(due){ glpX = { k: 'skip', due, reason: null }; renderGlpSkip(); }
+function renderGlpSkip(){
+  const S = glpX, today = todayStr(), daily = glpEvery() === 1;
+  const which = S.due === today ? "today's dose" : `${glpWdName(S.due, true)}'s dose`;
+  let nx = glpAdd(S.due, glpEvery()); while(glpData['dose:' + nx] && glpData['dose:' + nx].skipped) nx = glpAdd(nx, glpEvery());
+  const prev = glpDues(glpAdd(S.due, -1)).pop(), pr = prev && glpData['dose:' + prev];
+  const twice = prev && prev >= (glpTrackFrom() || prev) && (!pr || pr.skipped);
+  glpSheet('glpSkipSheet', `<div class="glp-sh"><span class="glp-ic" style="color:var(--amber)">${gi('skip', 18)}</span><div style="flex:1;min-width:0"><div class="sheet-title">Skip ${which}?</div><div class="sheet-sub" style="margin:2px 0 0">${glpEsc(glpName())} · ${S.due > today ? 'due' : 'was due'} ${glpWdDay(S.due)}</div></div></div>
+    <div class="glp-lbl">Why?<small>optional</small></div>${glpReasonChips(['side', 'supply', 'travel', 'doctor', 'cost', 'other'], S.reason)}
+    ${glpNote(`Your schedule stays the same: the next dose is <b>${glpWdDay(nx)}</b>. ${S.due >= today ? `No reminder ${daily ? 'for it' : 'that day'}, and it` : 'It'} won't count as missed.`)}
+    ${twice ? `<div class="glp-alert w" style="margin-top:12px"><span class="ic">${gi('alert', 15)}</span><div class="tx"><b>That's two in a row</b><span class="s">Check with your clinician before your next dose.</span></div></div>` : ''}
+    <div class="glp-row2" style="margin-top:16px"><button type="button" class="glp-btn" data-glpx="close">Cancel</button><button type="button" class="glp-btn amb" data-glpx="skipgo">Skip this dose</button></div>`);
+}
+function glpSkipSave(){
+  const S = glpX; haptic(); glpCloseSheet('glpSkipSheet');
+  const rec = { skipped: true, at: new Date().toISOString().slice(0, 16) }; if(S.reason) rec.reason = S.reason;
+  glpPut('dose:' + S.due, rec);
+  if(window.feraNote) try { window.feraNote(`Skipped · ${glpWdDay(S.due)}`); } catch(e){}
+}
+
+// ---------- pause / stop ----------
+function openGlpPause(){ glpX = { k: 'pause', reason: null, from: todayStr(), until: '' }; renderGlpPause(); }
+function renderGlpPause(){
+  const S = glpX, today = todayStr(), lt = glpLastTaken();
+  glpSheet('glpPauseSheet', `<div class="glp-sh"><span class="glp-ic">${gi('pause', 18)}</span><div style="flex:1;min-width:0"><div class="sheet-title">Pause ${glpEsc(glpName())}</div><div class="sheet-sub" style="margin:2px 0 0">${lt ? `Last dose ${glpWdDay(lt.date)} · ${glpMg(lt.mg)} mg` : 'A break, planning to restart'}</div></div></div>
+    <div class="glp-lbl">Why?<small>optional</small></div>${glpReasonChips(['side', 'supply', 'cost', 'doctor', 'travel', 'other'], S.reason)}
+    <div class="glp-lbl">Planning to restart<small>optional</small></div>
+    <div class="glp-row2"><label class="glp-field">${S.until ? glpWdDay(S.until) : 'Not sure yet'}<span>${S.until ? 'Change' : 'Pick a day'}</span><input type="date" data-glpx-input="until" value="${S.until}" min="${glpAdd(today, 1)}"></label></div>
+    ${glpNote(`Reminders stop while you're paused, and nothing counts as missed. ${S.until ? `On ${glpWdDay(S.until)} Fera asks if you're restarting.` : ''} Your weight and history carry on.`)}
+    <div class="glp-row2" style="margin-top:16px"><button type="button" class="glp-btn" data-glpx="close">Cancel</button><button type="button" class="glp-btn pri" data-glpx="pausego">Pause</button></div>`);
+}
+function openGlpStop(){ const lt = glpLastTaken(), off = glpOffNow(); glpX = { k: 'stop', reason: null, last: off ? (off.last || glpAdd(off.from, -1)) : lt ? lt.date : todayStr() }; renderGlpStop(); }
+function renderGlpStop(){
+  const S = glpX, today = todayStr();
+  glpSheet('glpStopSheet', `<div class="glp-sh"><span class="glp-ic" style="color:#F87171">${gi('stopc', 18)}</span><div style="flex:1;min-width:0"><div class="sheet-title">Stopping ${glpEsc(glpName())}</div><div class="sheet-sub" style="margin:2px 0 0">Your history, milestones and doctor report stay</div></div></div>
+    <div class="glp-lbl">Your last dose</div>
+    <div class="glp-row2"><label class="glp-field">${glpWdDay(S.last)}<span>Change</span><input type="date" data-glpx-input="last" value="${S.last}" max="${today}"></label></div>
+    <div class="glp-lbl">Why?<small>optional</small></div>${glpReasonChips(['goal', 'side', 'cost', 'supply', 'doctor', 'other'], S.reason)}
+    ${glpNote("Reminders stop. Weight often creeps back after stopping, so Fera switches to holding your weight: what you've gained or lost since your last dose, against your real maintenance.")}
+    <div class="glp-row2" style="margin-top:16px"><button type="button" class="glp-btn" data-glpx="close">Cancel</button><button type="button" class="glp-btn danger" data-glpx="stopgo">I've stopped</button></div>`);
+}
+function glpPauseSave(){
+  const S = glpX; haptic(); glpCloseSheet('glpPauseSheet');
+  const rec = { kind: 'pause', from: S.from }; if(S.reason) rec.reason = S.reason; if(S.until) rec.until = S.until;
+  glpPut('off:' + S.from, rec);
+}
+function glpStopSave(){
+  const S = glpX; haptic(); glpCloseSheet('glpStopSheet');
+  const cur = glpOffNow();
+  if(cur && cur.kind === 'pause'){   // a pause becomes a stop
+    const r = Object.assign({}, glpData[cur.key], { kind: 'stop', last: S.last }); delete r.until; if(S.reason) r.reason = S.reason;
+    glpPut(cur.key, r); return;
+  }
+  let from = glpAdd(S.last, 1) > todayStr() ? todayStr() : glpAdd(S.last, 1);
+  glpOffs().forEach((o) => { if(o.end && o.end > from) from = o.end; });   // after any break that ended later
+  let key = 'off:' + from; for(let i = 2; glpData[key]; i++) key = `off:${from}~${i}`;   // a break that began and ended that day: its own record
+  const rec = { kind: 'stop', from, last: S.last }; if(S.reason) rec.reason = S.reason;
+  glpPut(key, rec);
+}
+
+// ---------- restart ----------
+function openGlpResume(){
+  const off = glpOffNow(), lt = glpLastTaken(), s = glpSetup() || {}, today = todayStr();
+  const date = off && off.until && off.until >= today ? off.until : today;
+  glpX = { k: 'resume', mg: lt ? lt.mg : glpCurMg(), date, time: s.time || '20:00' }; renderGlpResume();
+}
+function renderGlpResume(){
+  const S = glpX, off = glpOffNow(), lt = glpLastTaken(), today = todayStr(), lv = glpMgLevels(), daily = glpEvery() === 1;
+  const days = off ? glpDiff(off.from, today) : 0, last = lt ? lt.mg : null;
+  const chips = lv.map((v) => `<button type="button" class="glp-chip ${Math.abs(v - S.mg) < 1e-6 ? 'on' : ''}" data-glpx="rmg:${v}">${glpMg(v)} mg${last != null && Math.abs(v - last) < 1e-6 ? ' · same' : ''}</button>`).join('');
+  glpSheet('glpResumeSheet', `<div class="glp-sh"><span class="glp-ic">${gi('play', 18)}</span><div style="flex:1;min-width:0"><div class="sheet-title">Restart ${glpEsc(glpName())}</div><div class="sheet-sub" style="margin:2px 0 0">${off ? (days ? `${off.kind === 'stop' ? 'Off' : 'Paused'} ${days} day${days === 1 ? '' : 's'}` : `${off.kind === 'stop' ? 'Stopped' : 'Paused'} today`) : ''}${lt ? ` · last dose ${glpMg(lt.mg)} mg on ${glpWdDay(lt.date)}` : ''}</div></div></div>
+    <div class="glp-lbl">Restart dose<small>as your clinician advised</small></div><div class="glp-chips">${chips}</div>
+    <div class="glp-lbl">First dose back</div>
+    <div class="glp-row2"><label class="glp-field">${S.date === today ? 'Today' : glpWdDay(S.date)}, ${glpClock(S.time)}<span>Edit</span><input type="datetime-local" data-glpx-input="rdate" value="${S.date}T${S.time}" min="${off ? off.from : today}T00:00"></label></div>
+    ${glpNote(`${daily ? 'Daily doses start again' : `Your dose day becomes <b>${glpWdName(S.date, true)}</b>`}${S.date > today ? `, with a reminder on ${glpWdDay(S.date)}` : ''}. ${days ? ` The ${days} day${days === 1 ? '' : 's'} off show as a gap on your journey.` : ''}${S.date <= today ? ' You can log the dose now.' : ''}`)}
+    <div class="glp-row2" style="margin-top:16px"><button type="button" class="glp-btn" data-glpx="close">Cancel</button><button type="button" class="glp-btn pri" data-glpx="resumego">Restart at ${glpMg(S.mg)} mg</button></div>`);
+}
+// the first dose back: ends the break, keeps the old dose weekday for the weeks before it, records a new level
+function glpRestart(date, mg, time){
+  const off = glpOffs().filter((o) => o.from <= date && (!o.end || o.end > date)).pop() || glpOffNow(); if(!off) return false;
+  const s = Object.assign({}, glpSetup() || {}), r = Object.assign({}, glpData[off.key]);
+  r.end = date; if(r.day == null && s.day != null) r.day = s.day; delete r.hideHome;
+  glpData[off.key] = r;
+  if(glpEvery() === 7) s.day = glpWd(date);
+  if(time) s.time = time;
+  glpData.setup = s;
+  if(mg != null && (glpMgOn(date) == null || Math.abs(glpMgOn(date) - mg) > 1e-6)) glpData['step:' + date] = { mg, from: date };
+  return true;
+}
+function glpResumeSave(){
+  const S = glpX; haptic(); glpCloseSheet('glpResumeSheet');
+  if(glpRestart(S.date, S.mg, S.time)){ persistMerged('glp1'); try { renderGlpEverywhere(); } catch(e){} }
+  if(window.feraGlpNotifySync) try { window.feraGlpNotifySync(); } catch(e){}
+  if(S.date <= todayStr()) setTimeout(() => { try { openGlpDose(S.date, false); } catch(e){} }, 350);
+}
+
+// ---------- step down ----------
+function openGlpStep(){
+  const st = glpStatus() || {}, cur = glpCurMg(), lv = glpMgLevels(), lower = lv.filter((v) => cur != null && v < cur);
+  glpX = { k: 'step', mg: lower.length ? lower[lower.length - 1] : cur, from: st.kind === 'due' ? todayStr() : st.next || todayStr() };
+  renderGlpStep();
+}
+function renderGlpStep(){
+  const S = glpX, cur = glpCurMg(), lv = glpMgLevels().slice().reverse(), today = todayStr();
+  const chips = lv.map((v) => `<button type="button" class="glp-chip ${Math.abs(v - S.mg) < 1e-6 ? 'on' : ''}" data-glpx="smg:${v}">${glpMg(v)} mg${cur != null && Math.abs(v - cur) < 1e-6 ? ' · now' : ''}</button>`).join('');
+  glpSheet('glpStepSheet', `<div class="glp-sh"><span class="glp-ic">${gi('down', 18)}</span><div style="flex:1;min-width:0"><div class="sheet-title">Change your dose</div><div class="sheet-sub" style="margin:2px 0 0">${glpEsc(glpName())} · now ${glpMg(cur)} mg</div></div></div>
+    <div class="glp-lbl">New dose<small>as your clinician advised</small></div><div class="glp-chips">${chips}</div>
+    <div class="glp-lbl">From</div>
+    <div class="glp-row2"><label class="glp-field">${S.from === today ? 'Today' : glpWdDay(S.from)}<span>Change</span><input type="date" data-glpx-input="sfrom" value="${S.from}"></label></div>
+    ${glpNote('Your journey shows the change, and doses from that day are logged at the new level.')}
+    <div class="glp-row2" style="margin-top:16px"><button type="button" class="glp-btn" data-glpx="close">Cancel</button><button type="button" class="glp-btn pri" data-glpx="stepgo" ${cur != null && Math.abs(S.mg - cur) < 1e-6 ? 'disabled' : ''}>${cur != null && S.mg < cur ? 'Step down' : 'Change'} to ${glpMg(S.mg)} mg</button></div>`);
+}
+function glpStepSave(){ const S = glpX; haptic(); glpCloseSheet('glpStepSheet'); glpPut('step:' + S.from, { mg: S.mg, from: S.from }); }
+
+// ---------- undo a break (from History) ----------
+function openGlpOffDel(key){
+  const o = glpData[key]; if(!o) return;
+  glpX = { k: 'offdel', key };
+  const what = o.kind === 'stop' ? 'this stop' : 'this pause';
+  glpSheet('glpOffDelSheet', `<div class="sheet-title">Remove ${what}?</div><div class="sheet-sub" style="margin:4px 0 0">${o.kind === 'stop' ? 'Stopped' : 'Paused'} ${glpWdDay(o.from)}${o.end ? ` · restarted ${glpWdDay(o.end)}` : ''}${o.reason ? ' · ' + GLP_REASONS[o.reason].toLowerCase() : ''}</div>
+    ${glpNote(`Fera goes back to your schedule as if there was no break${o.end && o.day != null ? `, with your dose day back on ${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][o.day]}` : ''}. Doses you logged stay.`)}
+    <div class="glp-row2" style="margin-top:16px"><button type="button" class="glp-btn" data-glpx="close">Keep it</button><button type="button" class="glp-btn danger" data-glpx="offdelgo">Remove</button></div>`);
+}
+function glpOffDelSave(){
+  const S = glpX, o = glpData[S.key]; haptic(); glpCloseSheet('glpOffDelSheet'); if(!o) return;
+  // the latest restart: the dose day goes back to the one before it
+  const later = glpOffs().some((x) => x.key !== S.key && x.from > o.from);
+  if(o.end && o.day != null && !later){ const s = Object.assign({}, glpSetup() || {}); s.day = o.day; glpData.setup = s; }
+  glpPut(S.key, null);
+}
+
+// ---------- the GLP-1 page and Home while off ----------
+function glpOffLines(st){
+  const o = st.off, p = st.kind === 'paused', L = [], line = (icon, col, h) => L.push(`<div class="glp-line"><span style="color:${col};display:flex">${gi(icon, 14)}</span><span>${h}</span></div>`);
+  line(p ? 'pause' : 'stopc', p ? '#C9CDD6' : '#B7ADFF', `Since <b>${glpWdDay(st.since)}</b>`);
+  if(p){
+    if(st.restart) line('play', '#A9C8FF', `Restart <b>${glpWdDay(st.restart)}</b>`);
+    else if(st.until) line('play', '#A9C8FF', `Restart <b>${glpWdDay(st.until)}</b>`);
+    if(st.last) line('check', '#8B90A0', `Last <b>${glpDay(st.last)}</b>${st.lastMg != null ? ' · ' + glpMg(st.lastMg) + ' mg' : ''}`);
+  } else {
+    const w = glpSince(o.last || st.last || st.since), m = glpMaint();
+    if(w) line('flag', w.change <= 0.3 ? '#5FD39A' : '#FFB46B', `<b style="color:${w.change <= 0.3 ? '#5FD39A' : '#FFB46B'}">${wtSigned(w.change)} ${glpUnit()}</b> since then`);
+    if(m) line('flame', '#A9C8FF', `Eat ~<b>${fmtN(m.kcal)}</b> to hold`);
+  }
+  return L.join('');
+}
+function glpHeroOffHTML(st){
+  const p = st.kind === 'paused';
+  const cta = p ? `<div class="glp-cta"><button type="button" class="glp-btn pri" data-glpx="resume">${gi('play', 15)}Resume</button><button type="button" class="glp-btn" data-glp="feel:${todayStr()}">${gi('feel', 15)}How I feel</button></div>`
+    : `<div class="glp-cta"><button type="button" class="glp-btn pri" data-glp="feel:${todayStr()}">Appetite check-in</button><button type="button" class="glp-btn" data-glpx="resume">Started again</button></div>`;
+  const rib = glpTakenAll().length ? `<div class="glp-rib"><div class="glp-rib-h"><span>Your journey</span><b>${(() => { const L = glpLoss(), steps = glpSteps(); return `${L ? `<em>${wtSigned(L.change)} ${glpUnit()}</em> · ` : ''}${steps.length > 1 ? `${glpMg(steps[0].mg)} → ${glpMg(Math.max(...steps.map((x) => x.mg)))} mg` : glpMg(glpCurMg()) + ' mg'}`; })()}</b></div>${glpRibbonSVG()}</div>` : '';
+  return `<div class="glp-hero off"><div class="glp-hero-top">${glpDial({ size: 150, st })}<div class="glp-hero-r"><div class="glp-med">${p ? `${glpEsc(glpName())} <b style="color:#C9CDD6">paused</b>` : 'Off GLP-1'}</div>${glpOffLines(st)}</div></div>${cta}${rib}</div>`;
+}
+function glpHeroOffMiniHTML(st){
+  const p = st.kind === 'paused', n = st.days || 0;
+  return `<div class="glp-hero mini" data-glp="tab:week">${glpDial({ size: 56, mini: true, st })}<div style="flex:1;min-width:0"><div class="glp-med" style="font-size:15px">${p ? `Paused · ${n} day${n === 1 ? '' : 's'}` : `Off GLP-1 · week ${Math.floor(n / 7) + 1}`}</div><div style="margin-top:3px;font-size:12.5px;color:var(--muted)">${glpEsc(glpName())}${st.lastMg != null ? ' · last ' + glpMg(st.lastMg) + ' mg' : ''}</div></div>${p ? `<button type="button" class="glp-btn" style="height:38px;padding:0 12px;font-size:13px" data-glpx="resume">${gi('play', 13)}Resume</button>` : ''}</div>`;
+}
+// the This week tab while off: what holds the weight
+function glpOffCardsHTML(st){
+  const p = st.kind === 'paused', m = glpMaint(), w = glpSince(st.off.last || st.last || st.since), pg = glpProteinGoal(), u = glpUnit(), vs = glpVsMaint();
+  const tile = (v, k, cls) => `<div class="glp-tile${cls ? ' ' + cls : ''}"><b>${v}</b><small>${k}</small></div>`;
+  if(p){
+    const tiles = [m ? tile(fmtN(m.kcal), `maintenance kcal${m.learned ? ', learned' : ''}`) : '', w ? tile(wtSigned(w.change), `${u} since your last dose`, w.change <= 0.3 ? 'good' : '') : '', pg ? tile(pg + ' g', 'protein a day') : ''].filter(Boolean);
+    return `<div class="glp-card"><div class="glp-h">While you're paused</div><p class="glp-sub" style="margin:2px 0 0">Appetite often comes back before habits do. Eating near your maintenance holds your weight.</p>${tiles.length ? `<div class="glp-tiles" style="margin-top:12px;grid-template-columns:repeat(${tiles.length},1fr)">${tiles.join('')}</div>` : ''}</div>`;
+  }
+  const L = glpLoss(), f = glpFeels().filter((x) => x.date >= st.since && x.appetite).pop(), steps = glpSteps(), first = glpFirst(), last = st.off.last || st.last;
+  const tiles = [vs != null ? tile(`${vs > 0 ? '+' : vs < 0 ? '−' : ''}${fmtN(Math.abs(vs))}`, 'kcal a day vs maintenance, this week', vs <= 50 ? 'good' : '') : '', L ? tile(wtSigned(L.change), `${u} on your journey`, L.change < 0 ? 'good' : '') : '', f ? tile(GLP_APPETITE[f.appetite - 1], 'appetite, last check-in') : ''].filter(Boolean);
+  const weeks = first && last ? Math.max(1, Math.round(glpDiff(first, last) / 7)) : null;
+  return `<div class="glp-card"><div class="glp-h">Holding your weight</div><p class="glp-sub" style="margin:2px 0 0">Your week against maintenance${m ? ` (${fmtN(m.kcal)} kcal${m.learned ? ', learned from your scale' : ''})` : ''}. A slow drift shows up here in weeks, while it's easy to correct.</p>${tiles.length ? `<div class="glp-tiles" style="margin-top:12px;grid-template-columns:repeat(${tiles.length},1fr)">${tiles.join('')}</div>` : ''}</div>
+    <div class="glp-card"><div class="glp-h">Your GLP-1 journey</div><p class="glp-sub" style="margin:2px 0 0">${glpEsc(glpName())} ${steps.length > 1 ? `${glpMg(steps[0].mg)} → ${glpMg(Math.max(...steps.map((x) => x.mg)))} mg` : glpMg(glpCurMg()) + ' mg'}${weeks ? `, ${weeks} week${weeks === 1 ? '' : 's'}` : ''}${first && last ? `, ${glpDay(first)} – ${glpDay(last)}` : ''}. Your history and the report for your doctor stay here.</p></div>`;
+}
+function glpHomeOffHTML(st){
+  const p = st.kind === 'paused', n = st.days || 0, m = glpMaint(), dial = glpDial({ size: 56, mini: true, st });
+  if(!p && st.off.hideHome) return '';
+  const top = (k, b, sub) => `<div class="glp-hc-top">${dial}<div class="t"><small>${k}</small><b>${b}</b><span>${sub}</span></div>${p ? `<span class="go">${gi('chev', 18)}</span>` : `<button type="button" class="glp-hc-x" data-glpx="hidehome" aria-label="Hide this card">${gi('x', 15)}</button>`}</div>`;
+  if(p){
+    const r = st.restart || st.until;
+    return `<div class="glp-hc" data-glp="open:week" role="button" tabindex="0">${top('GLP-1 · paused', `${n} day${n === 1 ? '' : 's'} off`, [r ? 'Restart ' + glpDay(r) : '', m ? `eat ~${fmtN(m.kcal)} to hold` : ''].filter(Boolean).join(' · ').replace(/^e/, 'E') || 'Reminders are off while you’re paused')}</div>`;
+  }
+  const w = glpSince(st.off.last || st.last || st.since), vs = glpVsMaint();
+  return `<div class="glp-hc" data-glp="open:week" role="button" tabindex="0">${top(`Off GLP-1 · week ${Math.floor(n / 7) + 1}`, w ? `${wtSigned(w.change)} ${glpUnit()} since last dose` : 'Holding your weight', vs != null ? `${vs > 0 ? '+' : '−'}${fmtN(Math.abs(vs))} kcal a day vs maintenance` : m ? `Maintenance ${fmtN(m.kcal)} kcal a day` : 'Log a few days to compare with maintenance')}</div>`;
+}
+
+// ---------- taps ----------
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-glpx]'); if(!b || b.disabled) return;
+  ev.stopPropagation(); ev.preventDefault();
+  const [a, x] = b.dataset.glpx.split(':'), S = glpX, re = () => ({ skip: renderGlpSkip, pause: renderGlpPause, stop: renderGlpStop, resume: renderGlpResume, step: renderGlpStep }[S && S.k] || (() => {}))();
+  const closeMenu = () => glpCloseSheet('glpMenuSheet');
+  if(a === 'menu'){ haptic(); openGlpMenu(); return; }
+  if(a === 'settings'){ haptic(); closeMenu(); glpView.setup = glpDraft(); renderGlpPage(); const sc = document.querySelector('#glpOverlay .overlay-scroll'); if(sc) sc.scrollTop = 0; return; }
+  if(a === 'skip'){ haptic(); closeMenu(); glpCloseSheet('glpDoseSheet'); openGlpSkip(x); return; }
+  if(a === 'pause'){ haptic(); closeMenu(); openGlpPause(); return; }
+  if(a === 'stop'){ haptic(); closeMenu(); openGlpStop(); return; }
+  if(a === 'resume'){ haptic(); closeMenu(); if(!glpPageOpen()) openGlpPage('week'); openGlpResume(); return; }
+  if(a === 'step'){ haptic(); closeMenu(); openGlpStep(); return; }
+  if(a === 'rsn' && S){ haptic(); S.reason = S.reason === x ? null : x; re(); return; }
+  if(a === 'rmg' && S){ haptic(); S.mg = +x; re(); return; }
+  if(a === 'smg' && S){ haptic(); S.mg = +x; re(); return; }
+  if(a === 'close'){ ['glpSkipSheet', 'glpPauseSheet', 'glpStopSheet', 'glpResumeSheet', 'glpStepSheet', 'glpOffDelSheet'].forEach((id) => { if(document.getElementById(id)) glpCloseSheet(id); }); return; }
+  if(a === 'skipgo'){ glpSkipSave(); return; }
+  if(a === 'pausego'){ glpPauseSave(); return; }
+  if(a === 'stopgo'){ glpStopSave(); return; }
+  if(a === 'resumego'){ glpResumeSave(); return; }
+  if(a === 'stepgo'){ glpStepSave(); return; }
+  if(a === 'offdel'){ haptic(); openGlpOffDel('off:' + x); return; }
+  if(a === 'offdelgo'){ glpOffDelSave(); return; }
+  if(a === 'hidehome'){ haptic(); const o = glpOffNow(); if(o) glpPut(o.key, Object.assign({}, glpData[o.key], { hideHome: true })); return; }
+}, true);
+document.addEventListener('change', (ev) => {
+  const el = ev.target.closest('[data-glpx-input]'); if(!el || !glpX) return;
+  const k = el.dataset.glpxInput, v = el.value, S = glpX;
+  if(k === 'until'){ S.until = v || ''; renderGlpPause(); }
+  if(k === 'last' && v){ S.last = v > todayStr() ? todayStr() : v; renderGlpStop(); }
+  if(k === 'rdate' && v){ S.date = v.slice(0, 10); S.time = v.slice(11, 16) || S.time; renderGlpResume(); }
+  if(k === 'sfrom' && v){ S.from = v; renderGlpStep(); }
+});
 
 // GLP1-JS-END
 

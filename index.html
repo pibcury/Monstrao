@@ -3599,6 +3599,8 @@
 .glp-xrow .tx{display:block;min-width:0;} .glp-xrow b{display:block;font:600 15px Inter,sans-serif;} .glp-xrow small{display:block;margin-top:2px;font:500 12.5px/1.35 Inter,sans-serif;color:var(--muted);}
 .glp-xnote{margin:12px 2px 0;font:500 12.5px/1.45 Inter,sans-serif;color:var(--muted);} .glp-xnote b{color:var(--ink);}
 .glp-hc-x{width:32px;height:32px;padding:0;border:0;border-radius:16px;background:rgba(255,255,255,.06);color:var(--muted);display:grid;place-items:center;flex:none;cursor:pointer;}
+.glp-field .v{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.glp-row2.fit{grid-template-columns:1fr auto;}
 
 #glpGearBtn{position:absolute;right:max(12px,env(safe-area-inset-right,0px));bottom:9px;width:40px;height:40px;padding:0;border-radius:20px;background:var(--surface-2);border:1.5px solid rgba(244,245,250,.14);color:var(--ink);display:grid;place-items:center;cursor:pointer;}
 #glpGearBtn[hidden]{display:none;}
@@ -14096,8 +14098,8 @@ function renderGlpPause(){
   glpSheet('glpPauseSheet', `<div class="glp-sh"><span class="glp-ic">${gi('pause', 18)}</span><div style="flex:1;min-width:0"><div class="sheet-title">Pause ${glpEsc(glpName())}</div><div class="sheet-sub" style="margin:2px 0 0">${lt ? `Last dose ${glpWdDay(lt.date)} · ${glpMg(lt.mg)} mg` : 'A break, planning to restart'}</div></div></div>
     <div class="glp-lbl">Why?<small>optional</small></div>${glpReasonChips(['side', 'supply', 'cost', 'doctor', 'travel', 'other'], S.reason)}
     <div class="glp-lbl">Planning to restart<small>optional</small></div>
-    <div class="glp-row2"><label class="glp-field">${S.until ? glpWdDay(S.until) : 'Not sure yet'}<span>${S.until ? 'Change' : 'Pick a day'}</span><input type="date" data-glpx-input="until" value="${S.until}" min="${glpAdd(today, 1)}"></label></div>
-    ${glpNote(`Reminders stop while you're paused, and nothing counts as missed. ${S.until ? `On ${glpWdDay(S.until)} Fera asks if you're restarting.` : ''} Your weight and history carry on.`)}
+    <div class="glp-row2 fit"><label class="glp-field"><b class="v">${S.until ? glpWdDay(S.until) : 'Not sure yet'}</b><span class="h">${S.until ? 'Change' : 'Pick a day'}</span><input type="date" data-glpx-input="until" value="${S.until || glpAdd(today, 14)}" min="${glpAdd(today, 1)}"></label><button type="button" class="glp-btn" data-glpx="nountil" style="padding:0 16px;${S.until ? '' : 'display:none'}">Clear</button></div>
+    <p class="glp-xnote" id="glpPauseNote">${glpPauseNoteText(S)}</p>
     <div class="glp-row2" style="margin-top:16px"><button type="button" class="glp-btn" data-glpx="close">Cancel</button><button type="button" class="glp-btn pri" data-glpx="pausego">Pause</button></div>`);
 }
 function openGlpStop(){ const lt = glpLastTaken(), off = glpOffNow(); glpX = { k: 'stop', reason: null, last: off ? (off.last || glpAdd(off.from, -1)) : lt ? lt.date : todayStr() }; renderGlpStop(); }
@@ -14105,11 +14107,12 @@ function renderGlpStop(){
   const S = glpX, today = todayStr();
   glpSheet('glpStopSheet', `<div class="glp-sh"><span class="glp-ic" style="color:#F87171">${gi('stopc', 18)}</span><div style="flex:1;min-width:0"><div class="sheet-title">Stopping ${glpEsc(glpName())}</div><div class="sheet-sub" style="margin:2px 0 0">Your history, milestones and doctor report stay</div></div></div>
     <div class="glp-lbl">Your last dose</div>
-    <div class="glp-row2"><label class="glp-field">${glpWdDay(S.last)}<span>Change</span><input type="date" data-glpx-input="last" value="${S.last}" max="${today}"></label></div>
+    <div class="glp-row2"><label class="glp-field"><b class="v">${glpWdDay(S.last)}</b><span class="h">Change</span><input type="date" data-glpx-input="last" value="${S.last}" max="${today}"></label></div>
     <div class="glp-lbl">Why?<small>optional</small></div>${glpReasonChips(['goal', 'side', 'cost', 'supply', 'doctor', 'other'], S.reason)}
     ${glpNote("Reminders stop. Weight often creeps back after stopping, so Fera switches to holding your weight: what you've gained or lost since your last dose, against your real maintenance.")}
     <div class="glp-row2" style="margin-top:16px"><button type="button" class="glp-btn" data-glpx="close">Cancel</button><button type="button" class="glp-btn danger" data-glpx="stopgo">I've stopped</button></div>`);
 }
+function glpPauseNoteText(S){ return `Reminders stop while you're paused, and nothing counts as missed.${S.until ? ` On <b>${glpWdDay(S.until)}</b> Fera asks if you're restarting.` : ''} Your weight and history carry on.`; }
 function glpPauseSave(){
   const S = glpX; haptic(); glpCloseSheet('glpPauseSheet');
   const rec = { kind: 'pause', from: S.from }; if(S.reason) rec.reason = S.reason; if(S.until) rec.until = S.until;
@@ -14142,8 +14145,8 @@ function renderGlpResume(){
   glpSheet('glpResumeSheet', `<div class="glp-sh"><span class="glp-ic">${gi('play', 18)}</span><div style="flex:1;min-width:0"><div class="sheet-title">Restart ${glpEsc(glpName())}</div><div class="sheet-sub" style="margin:2px 0 0">${off ? (days ? `${off.kind === 'stop' ? 'Off' : 'Paused'} ${days} day${days === 1 ? '' : 's'}` : `${off.kind === 'stop' ? 'Stopped' : 'Paused'} today`) : ''}${lt ? ` · last dose ${glpMg(lt.mg)} mg on ${glpWdDay(lt.date)}` : ''}</div></div></div>
     <div class="glp-lbl">Restart dose<small>as your clinician advised</small></div><div class="glp-chips">${chips}</div>
     <div class="glp-lbl">First dose back</div>
-    <div class="glp-row2"><label class="glp-field">${S.date === today ? 'Today' : glpWdDay(S.date)}, ${glpClock(S.time)}<span>Edit</span><input type="datetime-local" data-glpx-input="rdate" value="${S.date}T${S.time}" min="${off ? off.from : today}T00:00"></label></div>
-    ${glpNote(`${daily ? 'Daily doses start again' : `Your dose day becomes <b>${glpWdName(S.date, true)}</b>`}${S.date > today ? `, with a reminder on ${glpWdDay(S.date)}` : ''}. ${days ? ` The ${days} day${days === 1 ? '' : 's'} off show as a gap on your journey.` : ''}${S.date <= today ? ' You can log the dose now.' : ''}`)}
+    <div class="glp-row2"><label class="glp-field"><b class="v">${S.date === today ? 'Today' : glpWdDay(S.date)}, ${glpClock(S.time)}</b><span class="h">Edit</span><input type="datetime-local" data-glpx-input="rdate" value="${S.date}T${S.time}" min="${off ? off.from : today}T00:00"></label></div>
+    ${glpNote(`<span id="glpResumeNote">${daily ? 'Daily doses start again' : `Your dose day becomes <b>${glpWdName(S.date, true)}</b>`}${S.date > today ? `, with a reminder on ${glpWdDay(S.date)}` : ''}. ${days ? ` The ${days} day${days === 1 ? '' : 's'} off show as a gap on your journey.` : ''}${S.date <= today ? ' You can log the dose now.' : ''}</span>`)}
     <div class="glp-row2" style="margin-top:16px"><button type="button" class="glp-btn" data-glpx="close">Cancel</button><button type="button" class="glp-btn pri" data-glpx="resumego">Restart at ${glpMg(S.mg)} mg</button></div>`);
 }
 // the first dose back: ends the break, keeps the old dose weekday for the weeks before it, records a new level
@@ -14177,7 +14180,7 @@ function renderGlpStep(){
   glpSheet('glpStepSheet', `<div class="glp-sh"><span class="glp-ic">${gi('down', 18)}</span><div style="flex:1;min-width:0"><div class="sheet-title">Change your dose</div><div class="sheet-sub" style="margin:2px 0 0">${glpEsc(glpName())} · now ${glpMg(cur)} mg</div></div></div>
     <div class="glp-lbl">New dose<small>as your clinician advised</small></div><div class="glp-chips">${chips}</div>
     <div class="glp-lbl">From</div>
-    <div class="glp-row2"><label class="glp-field">${S.from === today ? 'Today' : glpWdDay(S.from)}<span>Change</span><input type="date" data-glpx-input="sfrom" value="${S.from}"></label></div>
+    <div class="glp-row2"><label class="glp-field"><b class="v">${S.from === today ? 'Today' : glpWdDay(S.from)}</b><span class="h">Change</span><input type="date" data-glpx-input="sfrom" value="${S.from}"></label></div>
     ${glpNote('Your journey shows the change, and doses from that day are logged at the new level.')}
     <div class="glp-row2" style="margin-top:16px"><button type="button" class="glp-btn" data-glpx="close">Cancel</button><button type="button" class="glp-btn pri" data-glpx="stepgo" ${cur != null && Math.abs(S.mg - cur) < 1e-6 ? 'disabled' : ''}>${cur != null && S.mg < cur ? 'Step down' : 'Change'} to ${glpMg(S.mg)} mg</button></div>`);
 }
@@ -14276,16 +14279,32 @@ document.addEventListener('click', (ev) => {
   if(a === 'stepgo'){ glpStepSave(); return; }
   if(a === 'offdel'){ haptic(); openGlpOffDel('off:' + x); return; }
   if(a === 'offdelgo'){ glpOffDelSave(); return; }
+  if(a === 'nountil' && S){ haptic(); S.until = ''; renderGlpPause(); return; }
   if(a === 'hidehome'){ haptic(); const o = glpOffNow(); if(o) glpPut(o.key, Object.assign({}, glpData[o.key], { hideHome: true })); return; }
 }, true);
-document.addEventListener('change', (ev) => {
+// Date fields (Dec 21): the label updates in place. Rebuilding the sheet replaced the field the iPhone's date picker
+// was attached to, so the picker went on showing over a field that was gone. Dates out of range are put back.
+function glpxDate(ev){
   const el = ev.target.closest('[data-glpx-input]'); if(!el || !glpX) return;
-  const k = el.dataset.glpxInput, v = el.value, S = glpX;
-  if(k === 'until'){ S.until = v || ''; renderGlpPause(); }
-  if(k === 'last' && v){ S.last = v > todayStr() ? todayStr() : v; renderGlpStop(); }
-  if(k === 'rdate' && v){ S.date = v.slice(0, 10); S.time = v.slice(11, 16) || S.time; renderGlpResume(); }
-  if(k === 'sfrom' && v){ S.from = v; renderGlpStep(); }
-});
+  const k = el.dataset.glpxInput, v = el.value, S = glpX, today = todayStr(), lab = el.closest('.glp-field');
+  const show = (txt, hint) => { if(!lab) return; const b = lab.querySelector('.v'), h = lab.querySelector('.h'); if(b) b.textContent = txt; if(h && hint) h.textContent = hint; };
+  if(k === 'until'){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(v) || v <= today) return;
+    S.until = v; show(glpWdDay(v), 'Change');
+    const n = document.getElementById('glpPauseNote'); if(n) n.innerHTML = glpPauseNoteText(S);
+    const c = document.querySelector('#glpPauseSheet [data-glpx="nountil"]'); if(c) c.style.display = '';
+  }
+  if(k === 'last' && /^\d{4}-\d{2}-\d{2}$/.test(v)){ if(v > today){ el.value = S.last; return; } S.last = v; show(glpWdDay(v)); }
+  if(k === 'rdate' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v)){
+    const off = glpOffNow(), d = v.slice(0, 10); if(off && d < off.from){ el.value = `${S.date}T${S.time}`; return; }
+    S.date = d; S.time = v.slice(11, 16); show(`${d === today ? 'Today' : glpWdDay(d)}, ${glpClock(S.time)}`);
+    const n = document.getElementById('glpResumeNote'), daily = glpEvery() === 1, days = off ? glpDiff(off.from, today) : 0;
+    if(n) n.innerHTML = `${daily ? 'Daily doses start again' : `Your dose day becomes <b>${glpWdName(d, true)}</b>`}${d > today ? `, with a reminder on ${glpWdDay(d)}` : ''}.${days ? ` The ${days} day${days === 1 ? '' : 's'} off show as a gap on your journey.` : ''}${d <= today ? ' You can log the dose now.' : ''}`;
+  }
+  if(k === 'sfrom' && /^\d{4}-\d{2}-\d{2}$/.test(v)){ S.from = v; show(v === today ? 'Today' : glpWdDay(v)); }
+}
+document.addEventListener('change', glpxDate);
+document.addEventListener('input', glpxDate);
 
 // GLP1-JS-END
 

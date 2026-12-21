@@ -1279,6 +1279,7 @@
   .bm-confirm{margin:12px 0 4px;padding:12px;border-radius:14px;background:rgba(255,99,99,0.08);border:1px solid rgba(255,99,99,0.3);}
   .bm-confirm p{font-size:13px;line-height:1.45;margin:0 0 10px;}
   .bm-confirm-b{display:flex;gap:8px;}
+  .bm-del{display:block;margin-top:12px;padding:0;background:none;border:0;color:var(--red, #F87171);font:inherit;font-size:.8125rem;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
   .ah-hero-t{flex:1;min-width:0;}
   .ah-empty p{margin:0;font-size:13.5px;color:var(--muted);}
   .ah-where{font-size:12.5px;color:var(--muted);margin:4px 2px 0;}
@@ -7287,7 +7288,10 @@ let healthData = {};
 const IS_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 function nativeHealth(){ return (IS_NATIVE && window.Capacitor.Plugins && window.Capacitor.Plugins.FeraHealth) || null; }
 const NH_FLAG = 'fera-native-health';
-function nativeHealthOn(){ try { return localStorage.getItem(NH_FLAG) === '1'; } catch(e){ return false; } }
+// On for this phone AND for the account signed in (Dec 21: the switch was per phone only, so a second account
+// signed in on the same iPhone would have been sent this phone's Apple Health)
+function nativeHealthOn(){ let on = false; try { on = localStorage.getItem(NH_FLAG) === '1'; } catch(e){} return on && healthConnected(); }
+function markHealthConnected(){ if(sessionInfo) sessionInfo.health = Object.assign({}, sessionInfo.health, { connected: true }); }
 function setNativeHealthOn(on){ try { if(on) localStorage.setItem(NH_FLAG, '1'); else localStorage.removeItem(NH_FLAG); } catch(e){} }
 let nativeSyncAt = 0, nativeSyncing = null;
 // Reads recent days from Apple Health and sends them to the server, which stores them exactly like
@@ -7644,13 +7648,23 @@ function hkWorkoutSteps(h){
   const n = h.workouts.reduce((s, w) => s + (typeof w.steps === 'number' ? w.steps : (HK_CADENCE[w.name] || 0) * (w.min || 0)), 0);
   return Math.min(n, h.steps || 0);
 }
+// Settled days (Dec 21): two days after a day ends, its burn is written down part by part (burnLock) and
+// stays as it was. Later rule changes, a new weight, a different burn setup, or Apple Health's days going
+// missing no longer rewrite history. It's worked out again only when that day's own inputs change: its food,
+// workouts, edits, or a corrected Apple Health record for it.
+const SETTLE_DAYS = 2;
+function settledDay(iso){ const d = new Date(); d.setDate(d.getDate() - SETTLE_DAYS); return iso <= toISO(d); }
+function strHash(str){ let h = 5381; for(let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+function burnInSig(iso){ const e = entries[iso] || {}; return strHash(JSON.stringify([e.mode || '', e.items || null, e.total == null ? null : e.total, e.workouts || [], e.burnOv || {}, e.activity || ''])); }
+function burnHkSig(iso){ const h = healthData[iso]; if(!h) return ''; const c = Object.assign({}, h); delete c.at; delete c.stepsH; delete c.restored; return strHash(JSON.stringify(c)); }
 function burnParts(iso, bmrOverride){
   // a finished day keeps the resting burn it had (syncDerivedBurns locks it); learning passes its own
   const e0 = entries[iso];
   const locked = bmrOverride == null && iso < todayStr() && e0 && typeof e0.restLock === 'number';
   const bmr = bmrOverride != null ? bmrOverride : locked ? e0.restLock : bmrNow();
   if(bmr == null) return null;
-  const path = burnPath(), def = BURN_PATHS[path];
+  const BL = bmrOverride == null && e0 && e0.burnLock && settledDay(iso) ? e0.burnLock : null;
+  const path = BL && BURN_PATHS[BL.path] ? BL.path : burnPath(), def = BURN_PATHS[path];
   const e = entries[iso] || {};
   const isToday = iso === todayStr(), frac = isToday ? dayFractionNow() : 1;
   const h = def.apple ? healthFor(iso) : null;
@@ -7686,15 +7700,22 @@ function burnParts(iso, bmrOverride){
   });
   raw.digest = dg.kcal;
   const order = ['rest', 'living', 'steps', 'watch', 'active', 'workouts', 'digest'];
-  const parts = order.filter(k => k in raw).map(k => ({ key: k, auto: Math.round(raw[k]), edited: typeof ov[k] === 'number', value: typeof ov[k] === 'number' ? ov[k] : Math.round(raw[k]) }));
+  let parts = order.filter(k => k in raw).map(k => ({ key: k, auto: Math.round(raw[k]), edited: typeof ov[k] === 'number', value: typeof ov[k] === 'number' ? ov[k] : Math.round(raw[k]) }));
+  // a settled day whose own inputs haven't changed shows the burn it was written down with
+  let lockUsed = false, lockGone = false;
+  if(BL && BL.v && BL.in === burnInSig(iso)){
+    const hs = burnHkSig(iso);
+    if(hs === BL.hk){ parts.forEach(q => { if(!q.edited && typeof BL.v[q.key] === 'number') q.value = q.auto = BL.v[q.key]; }); lockUsed = true; }
+    else if(!hs && BL.hk){ parts = Object.keys(BL.v).map(k => ({ key: k, auto: BL.v[k], edited: typeof ov[k] === 'number', value: BL.v[k] })); lockUsed = lockGone = true; }   // Apple Health's record for it is gone: keep its parts
+  }
   const calc = parts.reduce((s, q) => s + q.value, 0);
   // a whole-day number that wins over the calculation: typed by the person, or kept from WHOOP
   const manual = typeof e.burned === 'number' && e.burnSource !== 'calc' && e.burnSource !== 'whoop';
   const kept = manual && e.burnSource === 'kept';
   const L = bmrLearnState();
   return { bmr: Math.round(bmr), bmrBase: Math.round(locked ? bmr - (e0.restAdj || 0) : (bmrBase() || bmr)), bmrAdj: bmrOverride != null ? 0 : locked ? (e0.restAdj || 0) : bmrAdj(), learn: L, locked,
-    path, kind: def.apple && h ? 'apple' : 'estimate', noHealth, parts, calc, workouts: workoutList, legacyActivity: !workoutList.length && e.activity && e.activity !== 'sedentary' ? e.activity : null,
-    frac, isToday, health: h, woSteps, digestion: dg, src: def.apple && h ? 'apple' : 'activity', manual, kept, keptFrom: e.keptFrom || 'WHOOP', total: manual ? e.burned : calc };
+    path, kind: lockGone ? (BL.src === 'apple' ? 'apple' : 'estimate') : def.apple && h ? 'apple' : 'estimate', noHealth: lockGone ? false : noHealth, parts, calc, lockUsed, workouts: workoutList, legacyActivity: !workoutList.length && e.activity && e.activity !== 'sedentary' ? e.activity : null,
+    frac, isToday, health: h, woSteps, digestion: dg, src: lockGone ? (BL.src || 'activity') : def.apple && h ? 'apple' : 'activity', manual, kept, keptFrom: e.keptFrom || 'WHOOP', total: manual ? e.burned : calc };
 }
 function estimatedBurn(iso){ const p = burnParts(iso); return p ? p.calc : null; }
 
@@ -7888,13 +7909,15 @@ function syncDerivedBurns(){
     const e = entries[d];
     // typed totals stay: burnSource 'manual', or a burn saved before sources existed
     if(e && typeof e.burned === 'number' && e.burnSource !== 'calc' && e.burnSource !== 'whoop') return;
-    const v = estimatedBurn(d);
+    const bp = burnParts(d), v = bp ? bp.calc : null;
     if(v == null){ if(e && (e.burnSource === 'calc' || e.burnSource === 'whoop')){ e.burned = null; delete e.burnSource; delete e.burnFinal; } return; }
     if(!entries[d]) entries[d] = blankEntry();
     entries[d].burned = v;
     entries[d].burnSource = 'calc';
     if(restNow != null && typeof entries[d].restLock !== 'number'){ entries[d].restLock = Math.round(restNow); entries[d].restAdj = adjNow; }
     entries[d].burnFinal = d < today;
+    // write a settled day down (or again, after its own inputs changed)
+    if(settledDay(d) && !bp.lockUsed) entries[d].burnLock = { path: bp.path, in: burnInSig(d), hk: burnHkSig(d), src: bp.src, v: Object.fromEntries(bp.parts.map(q => [q.key, q.value])) };
   });
 }
 function burnSourceLabel(e, iso){
@@ -12032,8 +12055,9 @@ async function init(){
     let h = `<div class="pb-q">Use Apple Health for your burn?</div>
       <div class="pb-seg">${seg('yes', `${AH_ICON}Yes`, def.apple)}${seg('no', 'No', !def.apple)}</div>`;
     if(bmConfirmOff){
-      h += `<div class="bm-confirm"><p>Stop using Apple Health? Your burn goes back to estimates from your profile and the workouts you log, and what Apple Health sent is removed from Fera.</p>
-        <div class="bm-confirm-b"><button type="button" class="btn-small wear-danger" data-bm="off">Turn off</button><button type="button" class="btn-small" data-bm="keep">Keep it</button></div></div>`;
+      h += `<div class="bm-confirm"><p>Stop using Apple Health? From today your burn comes from your profile and the workouts you log. Past days keep the burn they had, and Fera keeps what Apple Health sent, unless you remove it too.</p>
+        <div class="bm-confirm-b"><button type="button" class="btn-small wear-danger" data-bm="off">Turn off</button><button type="button" class="btn-small" data-bm="keep">Keep it</button></div>
+        <button type="button" class="bm-del" data-bm="offdel">Turn off and remove what Apple Health sent</button></div>`;
     }
     if(def.apple){
       h += `<div class="pb-q">What records your movement in Apple Health?</div><div class="bm-opts2">
@@ -12067,7 +12091,7 @@ async function init(){
       if(k === 'data'){ openHealthPage(); return; }
       if(k === 'steps'){ bmStepsOpen = !bmStepsOpen; renderBurnModeSection(); return; }
       if(k === 'keep'){ bmConfirmOff = false; renderBurnModeSection(); return; }
-      if(k === 'off'){ bmConfirmOff = false; healthAction('disconnect', bm, true); return; }
+      if(k === 'off' || k === 'offdel'){ bmConfirmOff = false; healthDelete = k === 'offdel'; healthAction('disconnect', bm, true); return; }
       return;
     }
     const ap = ev.target.closest('[data-pb-apple]');
@@ -14049,7 +14073,7 @@ function wireExport(){
 // (menu) only shows what arrived, with a Sync now. On the web, Apple Health comes in through a Shortcut.
 // =====================================================================================
 let healthMsg = null, healthKey = null, healthStepsOpen = false, healthDaysShown = 14;
-let bmConfirmOff = false, bmStepsOpen = false;
+let bmConfirmOff = false, bmStepsOpen = false, healthDelete = false;
 const HEALTH_SETUPS = {
   phone: ['Just my iPhone', 'Steps from Apple Health; you log workouts manually'],
   watch: ['Apple Watch', 'All-day movement and workouts from Apple Health'],
@@ -14207,7 +14231,7 @@ async function healthAction(act, btn, confirmed){
   try{
     if(act === 'nconnect'){
       await nativeHealth().requestAuthorization();
-      setNativeHealthOn(true);
+      setNativeHealthOn(true); markHealthConnected();
       if(!BURN_PATHS[burnPath()].apple){ userProfile.burnPath = userProfile.lastApplePath || 'wearable'; delete userProfile.burnMode; await persistProfile(); }
       const r = await nativeHealthSync(62, true);
       const imported = await nativeImportWeights().catch(() => null);
@@ -14229,11 +14253,12 @@ async function healthAction(act, btn, confirmed){
       healthMsg = { text: 'New key made. The old one stopped working — open the shortcut in the Shortcuts app and paste this one in.' };
     }
     if(act === 'disconnect' && confirmed){
-      await callApi('health.disconnect');
+      const del = healthDelete; healthDelete = false;
+      await callApi('health.disconnect', { deleteData: del });
       if(healthWriteOn() && window.feraHealthWriteSet) await window.feraHealthWriteSet(false).catch(() => {});
       if(IS_NATIVE) setNativeHealthOn(false);
       sessionInfo = await callApi('session');
-      healthKey = null; healthData = {};
+      healthKey = null; if(del) healthData = {};
       if(BURN_PATHS[burnPath()].apple) userProfile.lastApplePath = burnPath();
       userProfile.burnPath = 'manual'; delete userProfile.burnMode; await persistProfile();
       healthMsg = { text: IS_NATIVE
@@ -15836,7 +15861,7 @@ async function obSave(step){
 async function obConnectHealth(){
   const NH = nativeHealth(); if(!NH) return null;
   try { await NH.requestAuthorization(); } catch(e){ return null; }
-  setNativeHealthOn(true); ob.health = true;
+  setNativeHealthOn(true); markHealthConnected(); ob.health = true;
   try { await nativeHealthSync(62, true); } catch(e){}
   const n = await nativeImportWeights().catch(() => null);
   return n;

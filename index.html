@@ -3602,6 +3602,13 @@
 .glp-field .v{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .glp-row2.fit{grid-template-columns:1fr auto;}
 
+/* injection sites in the rotation (Dec 21) */
+.glp-body .z.off{opacity:.38;}
+.glp-lnk{margin-left:auto;padding:0;background:none;border:0;color:var(--accent);font:600 12.5px Inter,sans-serif;cursor:pointer;}
+.glp-lbl:has(.glp-lnk){display:flex;align-items:center;gap:6px;}
+.glp-body.rot .z{cursor:pointer;}
+.glp-xnote.warn{color:#FFB46B;}
+
 #glpGearBtn{position:absolute;right:max(12px,env(safe-area-inset-right,0px));bottom:9px;width:40px;height:40px;padding:0;border-radius:20px;background:var(--surface-2);border:1.5px solid rgba(244,245,250,.14);color:var(--ink);display:grid;place-items:center;cursor:pointer;}
 #glpGearBtn[hidden]{display:none;}
 /* GLP1-CSS-END */
@@ -12849,9 +12856,12 @@ function glpDueFor(){
   return st.next;
 }
 // the injection site used longest ago (never used first)
+// sites taken out of the rotation (Dec 21: setup.noSites); never all of them
+function glpNoSites(){ const n = ((glpSetup() || {}).noSites || []).filter((id) => GLP_SITE_NAME[id]); return n.length >= GLP_SITES.length ? [] : n; }
+function glpRotation(){ const n = glpNoSites(); return GLP_SITES.map((s) => s[0]).filter((id) => !n.includes(id)); }
 function glpNextSite(){
   const last = {}; glpTaken().forEach((d) => { if(d.site) last[d.site] = d.date; });
-  return GLP_SITES.map((s) => s[0]).sort((a, b) => (last[a] || '') < (last[b] || '') ? -1 : (last[a] || '') > (last[b] || '') ? 1 : 0)[0];
+  return glpRotation().sort((a, b) => (last[a] || '') < (last[b] || '') ? -1 : (last[a] || '') > (last[b] || '') ? 1 : 0)[0];
 }
 function glpSiteLast(){ const last = {}; glpTaken().forEach((d) => { if(d.site) last[d.site] = d.date; }); return last; }
 
@@ -13030,15 +13040,21 @@ function glpRibbonSVG(w = 322, h = 54){
 }
 // The body outline: drawn for Fera (landmarks mirrored and smoothed into curves), in a 100 × 240 box.
 const GLP_BODY_D = 'M50.00,2.00C47.60,2.00 44.57,2.58 42.80,4.00C41.03,5.42 40.00,8.33 39.40,10.50C38.80,12.67 39.10,14.92 39.20,17.00C39.30,19.08 39.57,21.10 40.00,23.00C40.43,24.90 41.20,27.07 41.80,28.40C42.40,29.73 43.33,30.07 43.60,31.00C43.87,31.93 43.70,32.83 43.40,34.00C43.10,35.17 42.87,36.93 41.80,38.00C40.73,39.07 38.97,39.63 37.00,40.40C35.03,41.17 32.27,41.90 30.00,42.60C27.73,43.30 25.17,43.77 23.40,44.60C21.63,45.43 20.37,46.20 19.40,47.60C18.43,49.00 17.93,50.93 17.60,53.00C17.27,55.07 17.53,57.17 17.40,60.00C17.27,62.83 17.13,66.33 16.80,70.00C16.47,73.67 15.93,78.00 15.40,82.00C14.87,86.00 14.23,90.17 13.60,94.00C12.97,97.83 12.20,101.83 11.60,105.00C11.00,108.17 10.57,110.83 10.00,113.00C9.43,115.17 8.70,116.17 8.20,118.00C7.70,119.83 7.23,122.00 7.00,124.00C6.77,126.00 6.63,128.17 6.80,130.00C6.97,131.83 7.40,133.70 8.00,135.00C8.60,136.30 9.50,137.40 10.40,137.80C11.30,138.20 12.60,138.10 13.40,137.40C14.20,136.70 14.80,135.17 15.20,133.60C15.60,132.03 15.53,129.50 15.80,128.00C16.07,126.50 16.33,125.53 16.80,124.60C17.27,123.67 18.23,123.23 18.60,122.40C18.97,121.57 19.10,120.67 19.00,119.60C18.90,118.53 18.07,117.93 18.00,116.00C17.93,114.07 18.13,111.33 18.60,108.00C19.07,104.67 20.07,100.00 20.80,96.00C21.53,92.00 22.23,88.00 23.00,84.00C23.77,80.00 24.63,75.42 25.40,72.00C26.17,68.58 27.03,65.67 27.60,63.50C28.17,61.33 28.80,59.00 28.80,59.00C28.80,59.00 28.90,62.83 29.00,66.00C29.10,69.17 29.10,73.67 29.40,78.00C29.70,82.33 30.53,87.67 30.80,92.00C31.07,96.33 31.33,100.33 31.00,104.00C30.67,107.67 29.40,110.67 28.80,114.00C28.20,117.33 27.60,120.00 27.40,124.00C27.20,128.00 27.27,132.67 27.60,138.00C27.93,143.33 28.63,150.33 29.40,156.00C30.17,161.67 31.80,167.67 32.20,172.00C32.60,176.33 31.90,178.33 31.80,182.00C31.70,185.67 31.33,189.67 31.60,194.00C31.87,198.33 32.63,203.67 33.40,208.00C34.17,212.33 35.83,217.00 36.20,220.00C36.57,223.00 36.13,224.17 35.60,226.00C35.07,227.83 33.50,229.43 33.00,231.00C32.50,232.57 31.93,234.30 32.60,235.40C33.27,236.50 35.20,237.30 37.00,237.60C38.80,237.90 41.97,237.87 43.40,237.20C44.83,236.53 45.60,233.60 45.60,233.60C45.60,233.60 45.70,226.27 45.80,222.00C45.90,217.73 46.10,212.67 46.20,208.00C46.30,203.33 46.30,198.67 46.40,194.00C46.50,189.33 46.70,184.00 46.80,180.00C46.90,176.00 46.93,174.33 47.00,170.00C47.07,165.67 46.93,160.00 47.20,154.00C47.47,148.00 48.13,138.50 48.60,134.00C49.07,129.50 50.00,127.00 50.00,127.00C50.00,127.00 50.93,129.50 51.40,134.00C51.87,138.50 52.53,148.00 52.80,154.00C53.07,160.00 52.93,165.67 53.00,170.00C53.07,174.33 53.10,176.00 53.20,180.00C53.30,184.00 53.50,189.33 53.60,194.00C53.70,198.67 53.70,203.33 53.80,208.00C53.90,212.67 54.10,217.73 54.20,222.00C54.30,226.27 54.40,233.60 54.40,233.60C54.40,233.60 55.17,236.53 56.60,237.20C58.03,237.87 61.20,237.90 63.00,237.60C64.80,237.30 66.73,236.50 67.40,235.40C68.07,234.30 67.50,232.57 67.00,231.00C66.50,229.43 64.93,227.83 64.40,226.00C63.87,224.17 63.43,223.00 63.80,220.00C64.17,217.00 65.83,212.33 66.60,208.00C67.37,203.67 68.13,198.33 68.40,194.00C68.67,189.67 68.30,185.67 68.20,182.00C68.10,178.33 67.40,176.33 67.80,172.00C68.20,167.67 69.83,161.67 70.60,156.00C71.37,150.33 72.07,143.33 72.40,138.00C72.73,132.67 72.80,128.00 72.60,124.00C72.40,120.00 71.80,117.33 71.20,114.00C70.60,110.67 69.33,107.67 69.00,104.00C68.67,100.33 68.93,96.33 69.20,92.00C69.47,87.67 70.30,82.33 70.60,78.00C70.90,73.67 70.90,69.17 71.00,66.00C71.10,62.83 71.20,59.00 71.20,59.00C71.20,59.00 71.83,61.33 72.40,63.50C72.97,65.67 73.83,68.58 74.60,72.00C75.37,75.42 76.23,80.00 77.00,84.00C77.77,88.00 78.47,92.00 79.20,96.00C79.93,100.00 80.93,104.67 81.40,108.00C81.87,111.33 82.07,114.07 82.00,116.00C81.93,117.93 81.10,118.53 81.00,119.60C80.90,120.67 81.03,121.57 81.40,122.40C81.77,123.23 82.73,123.67 83.20,124.60C83.67,125.53 83.93,126.50 84.20,128.00C84.47,129.50 84.40,132.03 84.80,133.60C85.20,135.17 85.80,136.70 86.60,137.40C87.40,138.10 88.70,138.20 89.60,137.80C90.50,137.40 91.40,136.30 92.00,135.00C92.60,133.70 93.03,131.83 93.20,130.00C93.37,128.17 93.23,126.00 93.00,124.00C92.77,122.00 92.30,119.83 91.80,118.00C91.30,116.17 90.57,115.17 90.00,113.00C89.43,110.83 89.00,108.17 88.40,105.00C87.80,101.83 87.03,97.83 86.40,94.00C85.77,90.17 85.13,86.00 84.60,82.00C84.07,78.00 83.53,73.67 83.20,70.00C82.87,66.33 82.73,62.83 82.60,60.00C82.47,57.17 82.73,55.07 82.40,53.00C82.07,50.93 81.57,49.00 80.60,47.60C79.63,46.20 78.37,45.43 76.60,44.60C74.83,43.77 72.27,43.30 70.00,42.60C67.73,41.90 64.97,41.17 63.00,40.40C61.03,39.63 59.27,39.07 58.20,38.00C57.13,36.93 56.90,35.17 56.60,34.00C56.30,32.83 56.13,31.93 56.40,31.00C56.67,30.07 57.60,29.73 58.20,28.40C58.80,27.07 59.57,24.90 60.00,23.00C60.43,21.10 60.70,19.08 60.80,17.00C60.90,14.92 61.20,12.67 60.60,10.50C60.00,8.33 58.97,5.42 57.20,4.00C55.43,2.58 52.40,2.00 50.00,2.00Z';
-function glpBodySVG(sel){
-  const last = glpSiteLast(), lastSite = (glpTaken().filter((d) => d.site).pop() || {}).site;
-  let s = `<svg class="glp-body" viewBox="0 0 200 312" width="100%" style="display:block" role="group" aria-label="Injection sites">
+function glpBodySVG(sel, opts){
+  const last = glpSiteLast(), lastSite = (glpTaken().filter((d) => d.site).pop() || {}).site, rot = !!(opts && opts.rot), no = glpNoSites();
+  let s = `<svg class="glp-body${rot ? ' rot' : ''}" viewBox="0 0 200 312" width="100%" style="display:block" role="group" aria-label="Injection sites">
   <defs><radialGradient id="glpbg" cx=".5" cy=".38" r=".72"><stop offset="0" stop-color="#2B3754"/><stop offset="1" stop-color="#1A2030"/></radialGradient></defs>
   <path transform="translate(37.3 3.5) scale(1.254)" d="${GLP_BODY_D}" fill="url(#glpbg)" stroke="rgba(244,245,250,.2)" stroke-width="1.1" vector-effect="non-scaling-stroke"/>
   <circle cx="100" cy="128" r="1.6" fill="rgba(244,245,250,.3)"/>`;
   GLP_SITES.forEach(([id, name, cx, cy]) => {
-    const on = id === sel, isLast = id === lastSite;
-    s += `<g class="z" data-glp-site="${id}" role="button" tabindex="0" aria-label="${name}${last[id] ? ', last used ' + glpDay(last[id]) : ''}${on ? ', selected' : ''}"><circle cx="${cx}" cy="${cy}" r="22" fill="transparent"/>`;
+    const on = id === sel, isLast = id === lastSite, out = no.includes(id);
+    if(rot){   // the rotation editor: in = a blue dot, out = a faint ring with a cross
+      s += `<g class="z" data-glp-site="${id}" role="switch" tabindex="0" aria-checked="${!out}" aria-label="${name}, ${out ? 'not in your rotation' : 'in your rotation'}"><circle cx="${cx}" cy="${cy}" r="22" fill="transparent"/>`;
+      s += out ? `<circle cx="${cx}" cy="${cy}" r="11" fill="none" stroke="rgba(244,245,250,.22)" stroke-width="1.4" stroke-dasharray="3 2.4"/><path d="M${cx - 4} ${cy - 4}l8 8M${cx + 4} ${cy - 4}l-8 8" stroke="rgba(244,245,250,.4)" stroke-width="1.6" stroke-linecap="round"/>`
+        : `<circle cx="${cx}" cy="${cy}" r="13" fill="rgba(76,141,255,.22)" stroke="#4C8DFF" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="4.5" fill="#A9C8FF"/>`;
+      s += '</g>'; return;
+    }
+    s += `<g class="z${out && !on ? ' off' : ''}" data-glp-site="${id}" role="button" tabindex="0" aria-label="${name}${out ? ', not in your rotation' : ''}${last[id] ? ', last used ' + glpDay(last[id]) : ''}${on ? ', selected' : ''}"><circle cx="${cx}" cy="${cy}" r="22" fill="transparent"/>`;
     if(on) s += `<circle cx="${cx}" cy="${cy}" r="17" fill="rgba(76,141,255,.18)"/><circle cx="${cx}" cy="${cy}" r="13" fill="#4C8DFF" stroke="#DCE8FF" stroke-width="2"/><g transform="translate(${cx - 7},${cy - 7})" color="#fff">${gi('check', 14)}</g>`;
     else if(isLast) s += `<circle cx="${cx}" cy="${cy}" r="11" fill="rgba(255,180,107,.16)" stroke="#FFB46B" stroke-width="1.6" stroke-dasharray="3 2.4"/>`;
     else s += `<circle cx="${cx}" cy="${cy}" r="10" fill="rgba(244,245,250,.06)" stroke="rgba(244,245,250,.3)" stroke-width="1.4"/>`;
@@ -13206,8 +13222,8 @@ function renderGlpDose(){
   const dueTxt = due === today ? 'due today' : due < today ? `due ${glpWdName(due)}, ${glpDay(due)}` : `due ${glpWdName(due)} — logging early`;
   const mgChips = S.showMg ? `<div class="glp-chips" style="margin-top:10px">${(med && med.mg.length ? med.mg : [...new Set(glpSteps().map((x) => x.mg))]).map((v) => `<button type="button" class="glp-chip ${v === S.mg ? 'on' : ''}" data-glp="dmg:${v}">${glpMg(v)} mg</button>`).join('')}<span class="glp-field" style="height:38px;width:110px;padding:0 10px"><input class="vis" type="number" inputmode="decimal" step="0.05" min="0" placeholder="Other" data-glp-input="dmg" style="font-size:13px"><span>mg</span></span></div>` : '';
   const recent = glpTaken().filter((d) => d.site).slice(-4).reverse();
-  const sites = shot ? `<div class="glp-lbl">Injection site${glpQ('<p>Rotating sites helps avoid soreness and lumps. Fera suggests the spot you used longest ago.</p><p>“Arm” means the back of the upper arm.</p>', 'injection sites')}</div>
-    <div class="glp-bodyw"><div>${glpBodySVG(S.site)}</div><div><div class="glp-sitecard"><b>${S.site ? GLP_SITE_NAME[S.site] : 'Tap a spot'}</b><small>${S.site ? (S.site === glpNextSite() ? 'Suggested · ' : '') + (last[S.site] ? `last used here ${glpDay(last[S.site])}, ${Math.max(1, Math.round(glpDiff(last[S.site], today) / 7))} wk ago` : 'not used yet') : 'Optional'}</small></div>
+  const sites = shot ? `<div class="glp-lbl">Injection site${glpQ('<p>Rotating sites helps avoid soreness and lumps. Fera suggests the spot you used longest ago, among the sites in your rotation.</p><p>“Arm” means the back of the upper arm.</p>', 'injection sites')}<button type="button" class="glp-lnk" data-glpx="sites">Edit sites</button></div>
+    <div class="glp-bodyw"><div>${glpBodySVG(S.site)}</div><div><div class="glp-sitecard"><b>${S.site ? GLP_SITE_NAME[S.site] : 'Tap a spot'}</b><small>${S.site && glpNoSites().includes(S.site) ? 'Not in your rotation · ' : ''}${S.site ? (S.site === glpNextSite() ? 'Suggested · ' : '') + (last[S.site] ? `last used here ${glpDay(last[S.site])}, ${Math.max(1, Math.round(glpDiff(last[S.site], today) / 7))} wk ago` : 'not used yet') : 'Optional'}</small></div>
     ${recent.length ? `<div class="glp-recent">${recent.map((d, i) => `<div><span class="${i === 0 ? 'lk' : ''}">${i === 0 ? '<i></i>' : ''}${GLP_SITE_NAME[d.site]}</span><b>${glpDay(d.date)}</b></div>`).join('')}</div>` : ''}</div></div>` : '';
   const quick = [['good', 'All good'], ['nausea', 'Nausea'], ['appetite', 'Low appetite'], ['fatigue', 'Tired']];
   glpSheet('glpDoseSheet', `<div class="glp-sh"><span class="glp-ic">${glpDoseIcon(18)}</span><div style="flex:1;min-width:0"><div class="sheet-title">${S.edit ? 'Edit dose' : 'Log dose'}</div><div class="sheet-sub" style="margin:2px 0 0">${glpEsc(glpName())} · dose ${n} · ${dueTxt}</div></div></div>
@@ -13354,6 +13370,7 @@ function glpSetupFinish(){
   const prev = glpSetup() || {};
   const setup = { done: true, on: true, med: D.med, name: D.med === 'other' ? D.name.trim() : med.name, gen: D.med === 'other' ? '' : med.gen, form: D.med === 'other' ? D.form : med.form, every: D.med === 'other' ? D.every : med.every,
     day: D.every === 1 ? null : (D.day ?? glpWd(D.steps[0].from)), time: D.time || '20:00', first: D.steps[0].from, remind: D.remind, since: prev.since || todayStr() };
+  if(Array.isArray(prev.noSites) && prev.noSites.length) setup.noSites = prev.noSites;   // the rotation stays
   // the weight at the first dose, when it was entered (or differs from the weigh-in Fera has from then)
   { const v = parseFloat(String(D.startWt ?? '').replace(',', '.')), w = glpWeighInAt(setup.first);
     if(v > 0 && !(w && Math.abs(w.v - v) < 0.05 && w.date === setup.first)) setup.startWt = { v: Math.round(v * 10) / 10, unit: weightUnit(), date: setup.first };
@@ -13732,7 +13749,7 @@ document.addEventListener('click', (ev) => {
   if(a === 'sfinish'){ glpSetupFinish(); return; }
 }, true);
 document.addEventListener('keydown', (ev) => { if((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches && ev.target.matches('.glp-hc[data-glp], .glp-body .z')){ ev.preventDefault(); ev.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
-document.addEventListener('click', (ev) => { const z = ev.target.closest('.glp-body [data-glp-site]'); if(!z || !glpDoseS) return; glpDoseS.site = glpDoseS.site === z.dataset.glpSite ? null : z.dataset.glpSite; haptic(); renderGlpDose(); });
+document.addEventListener('click', (ev) => { const z = ev.target.closest('.glp-body [data-glp-site]'); if(!z || !glpDoseS || z.closest('.rot')) return; glpDoseS.site = glpDoseS.site === z.dataset.glpSite ? null : z.dataset.glpSite; haptic(); renderGlpDose(); });
 document.addEventListener('change', (ev) => {
   const k = ev.target.dataset && ev.target.dataset.glpInput; if(!k) return;
   const v = ev.target.value, S = glpView.setup, D = glpDoseS;
@@ -14065,6 +14082,7 @@ function openGlpMenu(){
     rows += row('resume', '', 'play', st.kind === 'paused' ? 'Resume' : "I've started again", 'Pick the dose and the day of your first dose back');
     if(st.kind === 'paused') rows += row('stop', 'red', 'stopc', "I've stopped", 'Turn this break into a stop');
   }
+  if(glpIsShot()){ const n = glpRotation().length; rows += row('sites', '', 'flag', 'Injection sites', `${n} of ${GLP_SITES.length} in your rotation`); }
   rows += row('settings', '', 'gear', 'GLP-1 settings', 'Medication, doses, dose day and reminders');
   glpSheet('glpMenuSheet', `<div class="sheet-title">GLP-1</div><div class="sheet-sub" style="margin:2px 0 6px">${glpEsc(glpName())}${glpCurMg() != null ? ' · ' + glpMg(st.lastMg ?? glpCurMg()) + ' mg' : ''}${off ? '' : ' · ' + sched}</div>${rows}
     ${glpNote('Fera records what you decide with your clinician. It never suggests a dose.')}`);
@@ -14186,6 +14204,27 @@ function renderGlpStep(){
 }
 function glpStepSave(){ const S = glpX; haptic(); glpCloseSheet('glpStepSheet'); glpPut('step:' + S.from, { mg: S.mg, from: S.from }); }
 
+// ---------- injection sites in the rotation ----------
+// Tap a spot to take it out of the rotation, or put it back. Saved as you tap; at least one stays in.
+const glpSiteNice = (id) => GLP_SITE_NAME[id].toLowerCase().replace(/(\w+), (\w+)/, '$2 $1');   // "right thigh"
+function openGlpSites(warn){
+  const rot = glpRotation(), nx = glpNextSite(), all = GLP_SITES.length, out = all - rot.length;
+  glpSheet('glpSitesSheet', `<div class="sheet-title">Your injection sites</div><div class="sheet-sub" style="margin:2px 0 4px">Tap a spot to take it out of the rotation, or to put it back.</div>
+    <div class="glp-bodyw rotw"><div>${glpBodySVG(null, { rot: true })}</div><div><div class="glp-sitecard"><b>${rot.length} of ${all}</b><small>in your rotation</small></div>
+    <div class="glp-sitecard" style="margin-top:8px"><b>${glpSiteNice(nx).replace(/^./, (c) => c.toUpperCase())}</b><small>next suggested</small></div>
+    ${warn ? `<p class="glp-xnote warn" style="margin-top:10px">At least one site stays in your rotation.</p>` : out ? `<p class="glp-xnote" style="margin-top:10px">Left out: ${glpNoSites().map(glpSiteNice).join(', ')}. You can still log a dose there.</p>` : ''}</div></div>
+    <div class="glp-row2" style="margin-top:14px;grid-template-columns:1fr"><button type="button" class="glp-btn pri" data-glpx="close">Done</button></div>`);
+}
+function glpToggleSite(id){
+  const s = Object.assign({}, glpSetup() || {}), no = new Set(glpNoSites());
+  if(no.has(id)) no.delete(id);
+  else { if(GLP_SITES.length - no.size <= 1){ openGlpSites(true); return; } no.add(id); }
+  s.noSites = [...no]; if(!s.noSites.length) delete s.noSites;
+  glpPut('setup', s); openGlpSites();
+  if(glpDoseS && document.getElementById('glpDoseSheet') && document.getElementById('glpDoseSheet').style.display === 'flex') try { renderGlpDose(); } catch(e){}
+}
+document.addEventListener('click', (ev) => { const z = ev.target.closest('.glp-body.rot [data-glp-site]'); if(!z) return; ev.stopPropagation(); haptic(); glpToggleSite(z.dataset.glpSite); }, true);
+
 // ---------- undo a break (from History) ----------
 function openGlpOffDel(key){
   const o = glpData[key]; if(!o) return;
@@ -14268,10 +14307,11 @@ document.addEventListener('click', (ev) => {
   if(a === 'stop'){ haptic(); closeMenu(); openGlpStop(); return; }
   if(a === 'resume'){ haptic(); closeMenu(); if(!glpPageOpen()) openGlpPage('week'); openGlpResume(); return; }
   if(a === 'step'){ haptic(); closeMenu(); openGlpStep(); return; }
+  if(a === 'sites'){ haptic(); closeMenu(); openGlpSites(); return; }
   if(a === 'rsn' && S){ haptic(); S.reason = S.reason === x ? null : x; re(); return; }
   if(a === 'rmg' && S){ haptic(); S.mg = +x; re(); return; }
   if(a === 'smg' && S){ haptic(); S.mg = +x; re(); return; }
-  if(a === 'close'){ ['glpSkipSheet', 'glpPauseSheet', 'glpStopSheet', 'glpResumeSheet', 'glpStepSheet', 'glpOffDelSheet'].forEach((id) => { if(document.getElementById(id)) glpCloseSheet(id); }); return; }
+  if(a === 'close'){ ['glpSkipSheet', 'glpPauseSheet', 'glpStopSheet', 'glpResumeSheet', 'glpStepSheet', 'glpOffDelSheet', 'glpSitesSheet'].forEach((id) => { if(document.getElementById(id)) glpCloseSheet(id); }); return; }
   if(a === 'skipgo'){ glpSkipSave(); return; }
   if(a === 'pausego'){ glpPauseSave(); return; }
   if(a === 'stopgo'){ glpStopSave(); return; }
@@ -17571,13 +17611,24 @@ window.addEventListener('scroll', () => {
     timer = setTimeout(async () => {
       const p = P(); if(!p || typeof p.saveWidgetData !== 'function' || !appStarted) return;
       const today = widgetSnapshot();
-      const config = { apiKey: firebaseConfig.apiKey, estimateUrl: AI_ESTIMATE_URL, aiAllowed: aiConsented() };
+      const config = { apiKey: firebaseConfig.apiKey, estimateUrl: AI_ESTIMATE_URL, aiAllowed: aiConsented(), wo: workoutNoteConfig() };
       const key = JSON.stringify([today, config].map((x) => Object.assign({}, x, { updatedAt: 0 }, x.live ? { live: Object.assign({}, x.live, { at: 0 }), burned: 0, balance: 0 } : {})));
       if(key === last) return;
       last = key;
       try { await p.saveWidgetData({ today, config }); } catch(e){}
     }, 800);
   };
+  // Dec 21: "Workout spotted". The iPhone app watches Apple Health for new workouts in the background and
+  // posts the note itself (AppDelegate.swift, FeraWorkoutNote). It needs to know whether to, and which of
+  // Fera's reminders are planned or went out today, so the day's two include it (it cancels a later one).
+  function workoutNoteConfig(){
+    const P = notifyPrefs(), t = todayStr();
+    let on = false; try { on = P.on && nativeHealthOn(); } catch(e){}
+    const x = (() => { try { const v = JSON.parse(localStorage.getItem('fera-notify-sent') || '{}'); return v.d === t ? v : {}; } catch(e){ return {}; } })();
+    const day = [...new Set([...(x.fired || []), ...(x.sched || [])])].filter((at) => toISO(new Date(at)) === t);
+    return { on, day: t, max: NOTIFY_MAX_A_DAY, reminders: day.sort((a, b) => a - b) };
+  }
+  window.__workoutNoteConfig = workoutNoteConfig;   // for checks
   // the sign-in "Log food in Fera" uses (kept in the iPhone's Keychain)
   window.feraSaveSignIn = async function(user){
     const p = P(); if(!p || typeof p.saveSignIn !== 'function') return;
@@ -17623,6 +17674,7 @@ window.addEventListener('scroll', () => {
     else if(/^fera:\/\/learning/.test(u)){ if(typeof openLearnPage === 'function') openLearnPage(); }
     else if(/^fera:\/\/premium/.test(u)){ if(typeof openPremium === 'function') openPremium(); }
     else if(/^fera:\/\/chat/.test(u)){ const f = document.getElementById('aiFab'); if(f) f.click(); }
+    else if(/^fera:\/\/burn/.test(u)){ if(window.setView) window.setView('burn'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
     else { if(window.setView) window.setView('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
   }
   window.feraOpenLink = openLink;
@@ -17938,7 +17990,9 @@ function learnedMealTimes(){
 }
 function mealLogged(iso, m){ const e = entries[iso]; return !!(e && e.mode === 'items' && (e.items || []).some(x => x.meal === m)); }
 // Pure: what to schedule for today and tomorrow, newest data first. -> [{ kind, at: Date, title, body, link }]
-function planNotifications(now){
+// usedToday: notifications that already went out today (reminders that fired, workouts spotted), so the
+// day's two include them.
+function planNotifications(now, usedToday){
   now = now || new Date();
   const P = notifyPrefs();
   if(!P.on) return [];
@@ -17997,7 +18051,7 @@ function planNotifications(now){
     add('trial', at, 'Your free trial ends in 2 days', 'Nothing to do if you’re keeping Premium. To cancel, go to Settings → your name → Subscriptions.', 'fera://premium', 0);
   }
   // quiet hours and the daily cap (by priority, lower first)
-  const out = [], perDay = {};
+  const out = [], perDay = { [today]: usedToday || 0 };
   list.filter(n => { const m = n.at.getHours() * 60 + n.at.getMinutes(); return m >= 7 * 60 && m < 22 * 60; })
     .sort((a, b) => a.prio - b.prio || a.at - b.at)
     .forEach(n => {
@@ -18033,7 +18087,11 @@ function weekendPattern(){
     const P = notifyPrefs();
     let perm = null; try { perm = await N.checkPermissions(); } catch(e){}
     const granted = perm && perm.display === 'granted';
-    const plan = granted && P.on ? planNotifications() : [];
+    // the "Workout spotted" notes the iPhone app posted today count toward the two
+    try { const H = window.Capacitor.Plugins.FeraHealth, r = H && typeof H.workoutNotes === 'function' ? await H.workoutNotes() : null;
+      if(r && r.woDay) localStorage.setItem('fera-wo-notes', JSON.stringify({ d: r.woDay, n: r.woN || 0 })); } catch(e){}
+    const plan = granted && P.on ? planNotifications(new Date(), notifyUsedToday()) : [];
+    window.__feraNotifyPlan = plan.filter(n => n.kind !== 'trial').map(n => +n.at);   // for the workout note (iPhone)
     const key = JSON.stringify(plan.map(n => [n.kind, +n.at, n.title, n.body]));
     if(key === lastKey) return;
     lastKey = key;
@@ -18042,8 +18100,25 @@ function weekendPattern(){
       const ours = ((pending && pending.notifications) || []).filter(n => n.id >= NOTIFY_ID_BASE && n.id < NOTIFY_ID_BASE + 100).map(n => ({ id: n.id }));
       if(ours.length) await N.cancel({ notifications: ours });
       if(plan.length) await N.schedule({ notifications: plan.map((n, i) => ({ id: NOTIFY_ID_BASE + i, title: n.title, body: n.body, schedule: { at: n.at, allowWhileIdle: true }, extra: { link: n.link, kind: n.kind } })) });
+      notifyRemember(plan);
     } catch(e){ lastKey = ''; }
+    if(window.feraWidgetSync) window.feraWidgetSync();
   }
+  // Dec 21: what went out today. The reminders scheduled last time whose time has passed have fired;
+  // the iPhone app reports the workout notes it posted (see feraWidgetSync).
+  function notifyRead(){ try { const x = JSON.parse(localStorage.getItem('fera-notify-sent') || '{}'); return x.d === todayStr() ? x : { d: todayStr(), fired: [], sched: [] }; } catch(e){ return { d: todayStr(), fired: [], sched: [] }; } }
+  function notifyUsedToday(){
+    const x = notifyRead(), now = Date.now(), t = todayStr();
+    const fired = new Set(x.fired || []); (x.sched || []).forEach((at) => { if(at <= now && toISO(new Date(at)) === t) fired.add(at); });
+    let wo = 0; try { const w = JSON.parse(localStorage.getItem('fera-wo-notes') || '{}'); if(w.d === t) wo = w.n || 0; } catch(e){}
+    x.fired = [...fired]; try { localStorage.setItem('fera-notify-sent', JSON.stringify(x)); } catch(e){}
+    return x.fired.length + wo;
+  }
+  function notifyRemember(plan){
+    const x = notifyRead(); x.sched = plan.filter(n => n.kind !== 'trial').map(n => +n.at);
+    try { localStorage.setItem('fera-notify-sent', JSON.stringify(x)); } catch(e){}
+  }
+  window.__notifyUsedToday = notifyUsedToday;   // for checks
   window.feraNotifySync = function(){ if(!N) return; clearTimeout(timer); timer = setTimeout(reschedule, 1500); };
   window.feraNotifyEnable = async function(){
     if(!N) return false;
@@ -18089,7 +18164,7 @@ function renderIphoneCard(){
   if(!native) return;
   const P = notifyPrefs();
   const sw = (key, val, title, sub, extra) => `<button type="button" class="pb-tg${val ? ' on' : ''}${extra || ''}" data-ip="${key}" role="switch" aria-checked="${val}"><span class="pb-tg-t"><b>${title}</b><small>${sub}</small></span><span class="pb-sw"><i></i></span></button>`;
-  let h = sw('on', P.on, 'Notifications', P.on ? 'At most two a day, never at night.' : 'Off. Turn on to get reminders and recaps.');
+  let h = sw('on', P.on, 'Notifications', P.on ? 'At most two a day, never at night.' : 'Off. Turn on for reminders, recaps and workouts spotted.');
   const show = !(userProfile && userProfile.widgetHide);
   h += sw('widgets', show, 'Numbers in widgets and Siri', show ? 'Calories and protein show on your Home and Lock Screen widgets, and Siri can tell you what’s left.' : 'Hidden. Widgets show only the Fera logo, and Siri won’t read your numbers.');
   document.getElementById('iphoneBody').innerHTML = h;

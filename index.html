@@ -12518,6 +12518,7 @@ async function startSession(user){
     if(window.feraTakeInbox) setTimeout(() => window.feraTakeInbox(), 1200);
     if(window.feraWidgetSync) window.feraWidgetSync();
     await init();
+    if(window.__feraReady) window.__feraReady();
     afterAppStart();
     setTimeout(() => { maybeStartOnboarding(); maybeShowLearnedMoment(); }, 400);
   }
@@ -12608,7 +12609,7 @@ async function appleRevokeForDelete(){
 }
 
 function bootAuth(){
-  if(typeof firebase === 'undefined' || !fbDb || !firebase.auth){ init(); return; } // no backend: local-only
+  if(typeof firebase === 'undefined' || !fbDb || !firebase.auth){ init().then(() => { if(window.__feraReady) window.__feraReady(); }); return; } // no backend: local-only
   document.getElementById('authAppleWrap').hidden = !appleSignInOn();
   document.getElementById('authAppleBtn').addEventListener('click', () => { haptic(); signInWithApple(); });
   document.getElementById('authTabs').addEventListener('click', (ev)=>{
@@ -17947,6 +17948,17 @@ window.addEventListener('scroll', () => {
   document.body.dataset.view = 'home';
   try { history.replaceState({ view: 'home' }, '', location.pathname + location.search); } catch(e){}
   if(VIEWS.includes(start) && start !== 'home') setTimeout(() => setView(start), 600);
+  // Dec 22: the app can come back on a section (iOS reloads the page on its #hash, a notification is tapped,
+  // a tab is tapped while it's still signing in) before init() has wired the cards, so opening them did
+  // nothing and the page stayed empty until another tab was picked. Once the app is ready, open the
+  // section again, and redraw the pages waiting either side.
+  let appReady = false;
+  window.__feraReady = () => {
+    if(appReady) return; appReady = true;
+    try { Object.keys(window.__pager.slots).forEach((v) => window.__pager.unpark(v)); } catch(e){}
+    if(current !== 'home') setView(current, { keepScroll: true, fromHistory: true });
+    else if(window.__pager) window.__pager.after();
+  };
 })();
 
 // =====================================================================================

@@ -1273,6 +1273,7 @@
   .bm-msg{margin:10px 0 0;}
   .bm-linked{display:flex;align-items:center;gap:8px;margin-top:14px;padding:10px 12px;border-radius:12px;background:rgba(74,222,128,0.12);color:var(--deficit);font-size:13px;font-weight:600;}
   .bm-linked .li{width:16px;height:16px;flex-shrink:0;}
+  .bm-linked.off{background:rgba(244,245,250,0.06);color:var(--muted);font-weight:500;line-height:1.4;}
   .bm-data{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:10px;padding:2px 0;background:none;border:0;box-shadow:none;color:var(--accent);font-size:13.5px;font-weight:600;text-align:left;cursor:pointer;}
   .bm-data i{font-style:normal;color:var(--muted);}
   .bm-steps{margin-top:12px;}
@@ -7299,11 +7300,12 @@ function targetsMethodologyHTML(t){
 }
 
 // ---------- Apple Health: active energy ----------
-// An iOS Shortcut reads Active Energy from Apple Health and posts it to the server, which writes
-// users/{uid}/data/health: { 'YYYY-MM-DD': { active, at } }. Any watch or ring that writes to
-// Apple Health (Apple Watch, WHOOP, Oura, Garmin…) ends up here. The app only reads it.
+// The iPhone app reads Apple Health and sends it to the server, which writes users/{uid}/data/health:
+// { 'YYYY-MM-DD': { active, steps, workouts, tz, … } }. Any watch or ring that writes to Apple Health (Apple
+// Watch, WHOOP, Oura, Garmin…) ends up here. In a browser the web app only shows what the iPhone last sent.
+// (Dec 23: the old iOS Shortcut is retired.)
 let healthData = {};
-// ---------- Fera for iPhone: Apple Health read natively (the web app uses the Shortcut instead) ----------
+// ---------- Fera for iPhone: Apple Health read natively ----------
 const IS_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 function nativeHealth(){ return (IS_NATIVE && window.Capacitor.Plugins && window.Capacitor.Plugins.FeraHealth) || null; }
 const NH_FLAG = 'fera-native-health';
@@ -7313,8 +7315,7 @@ function nativeHealthOn(){ let on = false; try { on = localStorage.getItem(NH_FL
 function markHealthConnected(){ if(sessionInfo) sessionInfo.health = Object.assign({}, sessionInfo.health, { connected: true }); }
 function setNativeHealthOn(on){ try { if(on) localStorage.setItem(NH_FLAG, '1'); else localStorage.removeItem(NH_FLAG); } catch(e){} }
 let nativeSyncAt = 0, nativeSyncing = null;
-// Reads recent days from Apple Health and sends them to the server, which stores them exactly like
-// the Shortcut does. Runs on launch and when the app comes back to the foreground (at most every 10 min).
+// Reads recent days from Apple Health and sends them to the server. Runs on launch and when the app comes back to the foreground (at most every 10 min).
 function nativeHealthSync(days, force){
   const NH = nativeHealth();
   if(!NH || !nativeHealthOn()) return Promise.resolve(null);
@@ -12094,18 +12095,16 @@ async function init(){
       if(!linked){
         h += native
           ? `<button class="btn-primary bm-cta" data-ah="nconnect" type="button">Connect Apple Health</button><p class="bm-note">Apple asks once. Fera then reads your last 2 months.</p>`
-          : `<button class="btn-primary bm-cta" data-bm="steps" type="button">Set up the Shortcut</button><p class="bm-note">On the web, Apple Health comes in through a Shortcut on your iPhone.</p>${bmStepsOpen ? shortcutStepsHTML(false) : ''}`;
+          : `<div class="bm-linked off">${LI('phone')}<span>Apple Health connects in Fera on your iPhone. What it syncs shows up here too.</span></div>`;
       } else {
-        h += `<div class="bm-linked">${LI('check')}<span>Connected · synced ${relTimeShort(healthLastAt()) || 'just now'}</span></div>
+        h += `<div class="bm-linked">${LI('check')}<span>${native ? 'Connected · synced' : 'Synced from your iPhone ·'} ${relTimeShort(healthLastAt()) || 'just now'}</span></div>
           <button type="button" class="bm-data" data-bm="data"><span>See what Apple Health sent</span><i>›</i></button>`;
-        if(!native) h += `<button type="button" class="bm-data" data-bm="steps"><span>Shortcut steps and key</span><i>${bmStepsOpen ? '▴' : '▾'}</i></button>${bmStepsOpen ? shortcutStepsHTML(true) + '<div class="ah-actions"><button class="btn-small" data-ah="rotate" type="button">New key</button></div>' : ''}`;
       }
     } else {
       if(healthMsg) h += `<p class="status ${healthMsg.error ? 'error' : 'success'} bm-msg">${escapeHtml(healthMsg.text)}</p>`;
       h += `<p class="bm-explain small">Fera estimates your movement from your profile; you log workouts on the Burn page.</p>`;
     }
     body.innerHTML = h;
-    if(!native && bmStepsOpen && !healthKey) callApi('health.key').then((r) => { healthKey = r.key; renderBurnModeSection(); }).catch(() => {});
   }
   document.getElementById('burnModeBody').addEventListener('click', async (ev)=>{
     const ah = ev.target.closest('[data-ah]');
@@ -12115,7 +12114,6 @@ async function init(){
       haptic();
       const k = bm.dataset.bm;
       if(k === 'data'){ openHealthPage(); return; }
-      if(k === 'steps'){ bmStepsOpen = !bmStepsOpen; renderBurnModeSection(); return; }
       if(k === 'keep'){ bmConfirmOff = false; renderBurnModeSection(); return; }
       if(k === 'off' || k === 'offdel'){ bmConfirmOff = false; healthDelete = k === 'offdel'; healthAction('disconnect', bm, true); return; }
       return;
@@ -12140,7 +12138,7 @@ async function init(){
       const k = tgb.dataset.pbToggle;
       if(k === 'weight'){
         userProfile.weightFromHealth = !userProfile.weightFromHealth;
-        healthMsg = { text: userProfile.weightFromHealth ? (nativeHealth() ? 'Weigh-ins from Apple Health will show up in Weight.' : 'Weigh-ins from Apple Health will show up in Weight. Add the weight step to your Shortcut (Shortcut steps, below).') : 'Apple Health weigh-ins are hidden. Your own entries stay.' };
+        healthMsg = { text: userProfile.weightFromHealth ? (nativeHealth() ? 'Weigh-ins from Apple Health will show up in Weight.' : 'Weigh-ins from Apple Health will show up in Weight after your iPhone syncs.') : 'Apple Health weigh-ins are hidden. Your own entries stay.' };
         if(userProfile.weightFromHealth && healthLinked() && nativeHealth()) nativeImportWeights().catch(() => null);
       }
       if(k === 'meals'){ healthAction('write', tgb); return; }
@@ -12156,7 +12154,7 @@ async function init(){
     setMenuOpen(false); haptic();
     fillProfileForm();
     renderTrackRow();
-    healthMsg = null; bmConfirmOff = false; bmStepsOpen = false;
+    healthMsg = null; bmConfirmOff = false;
     renderBurnModeSection();
     renderYourDataAi(); renderYourDataDelete();
     profileOverlay.style.display = 'flex';
@@ -12410,7 +12408,7 @@ async function init(){
 // Accounts: sign in / create account / forgot password, then a server "session" handshake
 // that creates the account record on first sign-in and says whether it's approved.
 // =====================================================================================
-let sessionInfo = null;      // { status, role, isOwner, health:{connected,lastSyncAt,shortcutUrl} }
+let sessionInfo = null;      // { status, role, isOwner, health:{connected,lastSyncAt} }
 let appStarted = false;
 let pendingSignupName = '';
 let authMode = 'signin';
@@ -14465,16 +14463,16 @@ function wireExport(){
 
 // =====================================================================================
 // Apple Health: set up in Profile → Apple Health (renderBurnModeSection); the Apple Health data page
-// (menu) only shows what arrived, with a Sync now. On the web, Apple Health comes in through a Shortcut.
+// (menu) only shows what arrived, with a Sync now. In a browser it shows what the iPhone last sent.
 // =====================================================================================
-let healthMsg = null, healthKey = null, healthStepsOpen = false, healthDaysShown = 14;
-let bmConfirmOff = false, bmStepsOpen = false, healthDelete = false;
+let healthMsg = null, healthDaysShown = 14;
+let bmConfirmOff = false, healthDelete = false;
 const HEALTH_SETUPS = {
   phone: ['Just my iPhone', 'Steps from Apple Health; you log workouts manually'],
   watch: ['Apple Watch', 'All-day movement and workouts from Apple Health'],
   wearable: ['A wearable device: WHOOP, Oura, Garmin…', 'Steps from Apple Health; active energy from your wearable device']
 };
-// Is Apple Health feeding Fera? In the iPhone app: read on this phone. On the web: the Shortcut has synced.
+// Is Apple Health feeding Fera? In the iPhone app: read on this phone. In a browser: the iPhone has synced.
 function healthLinked(){
   if(nativeHealth()) return nativeHealthOn();
   return !!(healthConnected() || Object.keys(healthData).length);
@@ -14494,26 +14492,6 @@ function openHealthPage(){
   document.getElementById('healthOverlay').style.display = 'flex';
   renderHealthPage();
   callApi('session').then((x) => { sessionInfo = x; renderHealthPage(); }).catch(() => {});
-}
-// The web app's Shortcut steps (shown in Profile → Apple Health)
-function shortcutStepsHTML(done){
-  const h = (sessionInfo && sessionInfo.health) || {};
-  const url = h.shortcutUrl;
-  const isAdmin = sessionInfo && sessionInfo.isOwner;
-  const path = burnPath();
-  const reads = ['steps', path !== 'phone' ? 'active energy' : null, userProfile.weightFromHealth ? 'weight' : null].filter(Boolean);
-  const readsTxt = reads.length > 1 ? reads.slice(0, -1).join(', ') + ' and ' + reads[reads.length - 1] : reads[0];
-  const step = (n, title, inner, ok) => `<li class="ah-step${ok ? ' done' : ''}"><span class="ah-num">${ok ? '✓' : n}</span><div><b>${title}</b>${inner}</div></li>`;
-  return `<ol class="ah-steps bm-steps">
-    ${step(1, 'Copy your key', `<p>It links the shortcut to your account. Keep it private.</p>
-      <div class="ah-key"><code>${healthKey ? escapeHtml(healthKey) : 'Loading…'}</code><button class="btn-small" data-ah="copy" type="button" ${healthKey ? '' : 'disabled'}>Copy</button></div>`)}
-    ${step(2, 'Add the Health shortcut', url
-      ? `<p>Tap below, then <b>Add Shortcut</b>. Paste your key when it asks.</p><a class="btn-primary ah-add" href="${escapeHtml(url)}" target="_blank" rel="noopener">Add “Monster Health” shortcut</a>`
-      : `<p>${isAdmin ? 'Add the shortcut’s iCloud link in the admin console first (Settings → Apple Health).' : 'Not available yet — the app owner is still setting it up.'}</p>`)}
-    ${step(3, 'Run it once', `<p>Open Shortcuts and tap <b>Monster Health</b>. Allow it to read your ${readsTxt} and to send to Fera.</p>${done ? '' : '<p class="ah-wait"><i></i>Waiting for your first sync…</p>'}`, done)}
-    ${step(4, 'Make it automatic', `<p>Apple Health can only be read while your iPhone is unlocked, so run the shortcut when you open apps you use every day. In Shortcuts: <b>Automation</b> → <b>+</b> → <b>App</b> → pick a few apps (WhatsApp, Gmail…) → <b>Is Opened</b> → <b>Run Immediately</b> → add <b>Run Shortcut</b> → <b>Monster Health</b>.</p>
-      <p>Each run sends today and the two days before, so a missed day fixes itself.</p>`)}
-  </ol>`;
 }
 // The columns the Apple Health table shows, by setup: only what feeds this person's burn (and weight).
 function healthColumns(){
@@ -14616,12 +14594,6 @@ async function healthAction(act, btn, confirmed){
   haptic();
   if(act === 'more'){ healthDaysShown += 28; renderHealthPage(); return; }
   if(act === 'profile'){ openHealthSetup(); return; }
-  if(act === 'copy'){
-    try{ await navigator.clipboard.writeText(healthKey); btn.textContent = 'Copied'; }
-    catch(e){ const c = btn.parentElement.querySelector('code'); const r = document.createRange(); r.selectNodeContents(c); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); btn.textContent = 'Selected'; }
-    setTimeout(() => { if(btn.isConnected) btn.textContent = 'Copy'; }, 1600);
-    return;
-  }
   btn.disabled = true;
   try{
     if(act === 'nconnect'){
@@ -14643,22 +14615,18 @@ async function healthAction(act, btn, confirmed){
       const r = await nativeHealthSync(7, true);
       healthMsg = { text: r ? r.message : 'Synced.' };
     }
-    if(act === 'rotate'){
-      const r = await callApi('health.key', { rotate: true }); healthKey = r.key; bmStepsOpen = true;
-      healthMsg = { text: 'New key made. The old one stopped working — open the shortcut in the Shortcuts app and paste this one in.' };
-    }
     if(act === 'disconnect' && confirmed){
       const del = healthDelete; healthDelete = false;
       await callApi('health.disconnect', { deleteData: del });
       if(healthWriteOn() && window.feraHealthWriteSet) await window.feraHealthWriteSet(false).catch(() => {});
       if(IS_NATIVE) setNativeHealthOn(false);
       sessionInfo = await callApi('session');
-      healthKey = null; if(del) healthData = {};
+      if(del) healthData = {};
       if(BURN_PATHS[burnPath()].apple) userProfile.lastApplePath = burnPath();
       userProfile.burnPath = 'manual'; delete userProfile.burnMode; await persistProfile();
       healthMsg = { text: IS_NATIVE
         ? 'Apple Health is off. To remove Fera’s access completely: Settings → Health → Data Access & Devices → Fera.'
-        : 'Apple Health is off. You can delete the shortcut from the Shortcuts app.' };
+        : 'Apple Health is off. Turn it back on in Fera on your iPhone.' };
     }
   }catch(e){
     healthMsg = { text: friendlyError(e, 'That didn’t work. Please try again.'), error: true };
@@ -16164,7 +16132,7 @@ function obRender(){
         ${row('path', 'watch', LI('watch'), HEALTH_SETUPS.watch[0], HEALTH_SETUPS.watch[1])}
         ${row('path', 'wearable', LI('ring'), HEALTH_SETUPS.wearable[0], HEALTH_SETUPS.wearable[1])}
         ${row('path', 'manual', LI('pencil'), 'Nothing', 'Fera estimates movement; you log workouts')}</div>
-      <p class="ob-note left">${apple ? (IS_NATIVE && nativeHealth() ? (ob.health ? 'Apple Health is connected.' : 'Next, Apple Health asks to share steps, active energy, workouts and weight. Health data is never sold or used for ads.') : 'On the web, Apple Health comes in through a Shortcut. You can set it up after this in Profile → Apple Health.') : ''}</p>
+      <p class="ob-note left">${apple ? (IS_NATIVE && nativeHealth() ? (ob.health ? 'Apple Health is connected.' : 'Next, Apple Health asks to share steps, active energy, workouts and weight. Health data is never sold or used for ads.') : 'Apple Health connects in Fera on your iPhone. What it syncs shows up here too.') : ''}</p>
       </div>${foot(label)}`;
   } else if(s === 'glp'){
     const pen = typeof glpDoseIcon === 'function' ? glpDoseIcon(22) : obIco('mm');

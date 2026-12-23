@@ -7343,7 +7343,8 @@ function nativeHealthSync(days, force){
 async function nativeImportWeights(){
   const NH = nativeHealth();
   if(!NH || typeof NH.readWeights !== 'function' || userProfile.healthWeightsImported) return null;
-  const r = await NH.readWeights({ days: 365 });
+  const zones = {}; Object.keys(healthData).forEach((d) => { const z = healthData[d] && healthData[d].tz; if(typeof z === 'string' && z) zones[d] = z; });   // Dec 23: each weigh-in on its own day
+  const r = await NH.readWeights({ days: 365, zones });
   const list = (r && Array.isArray(r.weights)) ? r.weights : [];
   const have = new Set(Object.keys(weightReadings).map(k => k.slice(0, 10)));
   Object.keys(healthData).forEach(d => { if(healthData[d] && healthData[d].weight && weightFromHealth()) have.add(d); });

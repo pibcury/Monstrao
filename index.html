@@ -6018,6 +6018,7 @@ function renderBurnCard(){
       html += `<div class="bcx-part" data-part="${q.key}"><div class="bc-row"><span class="bcx-ico" style="background:${info.color}22;color:${info.color}">${BURN_ICONS[q.key] || ''}</span>
         <div class="bc-main"><b class="bc-name"><span class="bc-nl">${q.merged ? 'Active energy' : q.key === 'living' && p.noHealth ? 'Everyday movement' : q.key === 'workouts' && watchMissed() ? 'Added workouts' : info.label}${def.apple && ['steps', 'active', 'watch'].includes(q.key) ? `<span class="bc-hk" role="img" aria-label="from Apple Health">${AH_ICON}</span>` : ''}${qTip(burnPartTip(p, q, path), info.label)}</span>${tag}</b>${(() => { const sub = burnPartSub(p, q); return sub ? `<small>${sub}</small>` : ''; })()}
           ${q.key === 'rest' && learnStatus().state !== 'learned' ? `<small class="bc-learn">${bmrStatusText().line}</small>` : ''}
+          ${q.key === 'rest' && p.dayHours ? `<small class="bc-learn">A ${String(p.dayHours).replace('.5', '½').replace('.25', '¼').replace('.75', '¾')}-hour day (time zone change)</small>` : ''}
           ${q.edited ? `<button class="bc-link" data-bc="reset" data-k="${q.key}" type="button">Reset to ${fmtN(q.auto)}</button>` : ''}</div>
         <div class="bcx-n"><div class="bc-num" aria-label="${fmtN(q.value)} kcal">${fmtN(q.value)}</div><small class="bcx-pct" aria-label="${share}% of the day's burn"><i style="background:${info.color}"></i>${share}%</small></div></div>`;
       if(q.key === 'workouts') html += `<div class="bc-extra">${workoutRowsHTML(p)}</div>`;
@@ -7321,7 +7322,10 @@ function nativeHealthSync(days, force){
   if(!force && Date.now() - nativeSyncAt < 10 * 60000) return Promise.resolve(null);
   nativeSyncing = (async () => {
     try {
-      const r = await NH.readDays({ days });
+      // Dec 23: each day keeps the time zone it was lived in (stored with the day the first time it's sent),
+      // so flying doesn't move a day's hours, workouts or active energy onto its neighbours
+      const zones = {}; Object.keys(healthData).forEach((d) => { const z = healthData[d] && healthData[d].tz; if(typeof z === 'string' && z) zones[d] = z; });
+      const r = await NH.readDays({ days, zones });
       nativeSyncAt = Date.now();
       if(!r || !r.days || !r.days.length) return { days: 0, message: 'Apple Health had nothing for these days yet.' };
       const out = await callApi('health.push', { days: r.days });
@@ -7674,7 +7678,10 @@ const SETTLE_DAYS = 2;
 function settledDay(iso){ const d = new Date(); d.setDate(d.getDate() - SETTLE_DAYS); return iso <= toISO(d); }
 function strHash(str){ let h = 5381; for(let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
 function burnInSig(iso){ const e = entries[iso] || {}; return strHash(JSON.stringify([e.mode || '', e.items || null, e.total == null ? null : e.total, e.workouts || [], e.burnOv || {}, e.activity || ''])); }
-function burnHkSig(iso){ const h = healthData[iso]; if(!h) return ''; const c = Object.assign({}, h); delete c.at; delete c.stepsH; delete c.restored; return strHash(JSON.stringify(c)); }
+function burnHkSig(iso){ const h = healthData[iso]; if(!h) return ''; const c = Object.assign({}, h); delete c.at; delete c.stepsH; delete c.restored; delete c.tz; return strHash(JSON.stringify(c)); }
+// Dec 23: a travel day isn't 24 hours (New York to São Paulo: 22; the way back: 26). The iPhone app sends the
+// day's length; the day's resting burn (and everyday movement) is in proportion.
+function dayHours(iso){ const h = healthData[iso], n = h && h.hours; return typeof n === 'number' && n >= 18 && n <= 30 && n !== 24 ? n : null; }
 function burnParts(iso, bmrOverride){
   // a finished day keeps the resting burn it had (syncDerivedBurns locks it); learning passes its own
   const e0 = entries[iso];
@@ -7684,7 +7691,7 @@ function burnParts(iso, bmrOverride){
   const BL = bmrOverride == null && e0 && e0.burnLock && settledDay(iso) ? e0.burnLock : null;
   const path = BL && BURN_PATHS[BL.path] ? BL.path : burnPath(), def = BURN_PATHS[path];
   const e = entries[iso] || {};
-  const isToday = iso === todayStr(), frac = isToday ? dayFractionNow() : 1;
+  const isToday = iso === todayStr(), dh = isToday ? null : dayHours(iso), frac = isToday ? dayFractionNow() : dh ? dh / 24 : 1;
   const h = def.apple ? healthFor(iso) : null;
   const ov = e.burnOv || {};
   const dg = digestionFor(iso);
@@ -7733,7 +7740,7 @@ function burnParts(iso, bmrOverride){
   const L = bmrLearnState();
   return { bmr: Math.round(bmr), bmrBase: Math.round(locked ? bmr - (e0.restAdj || 0) : (bmrBase() || bmr)), bmrAdj: bmrOverride != null ? 0 : locked ? (e0.restAdj || 0) : bmrAdj(), learn: L, locked,
     path, kind: lockGone ? (BL.src === 'apple' ? 'apple' : 'estimate') : def.apple && h ? 'apple' : 'estimate', noHealth: lockGone ? false : noHealth, parts, calc, lockUsed, workouts: workoutList, legacyActivity: !workoutList.length && e.activity && e.activity !== 'sedentary' ? e.activity : null,
-    frac, isToday, health: h, woSteps, digestion: dg, src: lockGone ? (BL.src || 'activity') : def.apple && h ? 'apple' : 'activity', manual, kept, keptFrom: e.keptFrom || 'WHOOP', total: manual ? e.burned : calc };
+    frac, dayHours: dh, isToday, health: h, woSteps, digestion: dg, src: lockGone ? (BL.src || 'activity') : def.apple && h ? 'apple' : 'activity', manual, kept, keptFrom: e.keptFrom || 'WHOOP', total: manual ? e.burned : calc };
 }
 function estimatedBurn(iso){ const p = burnParts(iso); return p ? p.calc : null; }
 

@@ -1005,6 +1005,9 @@
   .auth-or::before,.auth-or::after{content:"";flex:1;height:1px;background:var(--rule);}
   #authSubmitBtn{margin-top:4px;}
   .auth-link{display:block;margin:12px auto 0;background:none;border:none;color:var(--accent);font-size:13.5px;font-weight:600;padding:6px;}
+  .auth-web-new{margin:14px 0 0;padding-top:14px;border-top:1px solid var(--rule);text-align:center;color:var(--muted);font-size:13.5px;}
+  .auth-web-new a{color:var(--accent);font-weight:600;text-decoration:none;}
+  .auth-web-phone{margin:14px auto 0;max-width:320px;text-align:center;color:var(--muted);font-size:13px;}
   .auth-gate-title{font-family:'Sora',sans-serif;font-weight:600;font-size:19px;letter-spacing:-0.02em;margin-bottom:8px;}
   .auth-gate-text{color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 18px;}
   .auth-loading{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px;padding:18px 4px;}
@@ -4587,7 +4590,9 @@
         <button class="auth-link" id="authForgotBtn" type="button">Forgot password?</button>
         <p class="status" id="authStatus"></p>
       </form>
+      <p class="auth-web-new" id="authWebNew" hidden>New to Fera? <a href="https://getfera.app/#beta" target="_blank" rel="noopener">Get the iPhone app</a></p>
     </div>
+    <p class="auth-web-phone" id="authWebPhone" hidden>On your iPhone? Fera works best in the app.</p>
 
     <div class="auth-card auth-gate" id="authGateCard" style="display:none;">
       <div class="auth-gate-title" id="authGateTitle"></div>
@@ -4597,7 +4602,7 @@
     </div>
 
     <div class="auth-loading" id="authLoading" style="display:none;"></div>
-    <p class="auth-legal">By creating an account you agree to the <a href="https://getfera.app/terms/" target="_blank" rel="noopener">Terms of Use</a> and <a href="https://getfera.app/privacy/" target="_blank" rel="noopener">Privacy Policy</a>. Fera is a wellness tool, not medical advice.</p>
+    <p class="auth-legal"><span id="authLegalLead">By creating an account you agree</span> to the <a href="https://getfera.app/terms/" target="_blank" rel="noopener">Terms of Use</a> and <a href="https://getfera.app/privacy/" target="_blank" rel="noopener">Privacy Policy</a>. Fera is a wellness tool, not medical advice.</p>
   </div>
 </div>
 <script>
@@ -12617,6 +12622,14 @@ async function appleRevokeForDelete(){
 function bootAuth(){
   if(typeof firebase === 'undefined' || !fbDb || !firebase.auth){ init().then(() => { if(window.__feraReady) window.__feraReady(); }); return; } // no backend: local-only
   document.getElementById('authAppleWrap').hidden = !appleSignInOn();
+  // Dec 23: in a browser, sign in only. New accounts start in the iPhone app, where Apple Health connects
+  // and Premium is bought; the web shows what the iPhone synced. (?signup still shows the tab, for testing.)
+  if(!IS_NATIVE && !/[?&]signup\b/.test(location.search)){
+    const tabs = document.getElementById('authTabs'); tabs.hidden = true; tabs.style.display = 'none'; setAuthMode('signin');
+    document.getElementById('authLegalLead').textContent = 'By using Fera you agree';
+    document.getElementById('authWebNew').hidden = false;
+    if(/iPhone|iPod/.test(navigator.userAgent)) document.getElementById('authWebPhone').hidden = false;
+  }
   document.getElementById('authAppleBtn').addEventListener('click', () => { haptic(); signInWithApple(); });
   document.getElementById('authTabs').addEventListener('click', (ev)=>{
     const b = ev.target.closest('.auth-tab'); if(!b) return;
@@ -17930,7 +17943,7 @@ window.addEventListener('scroll', () => {
   // section again, and redraw the pages waiting either side.
   let appReady = false;
   window.__feraReady = () => {
-    if(appReady) return; appReady = true;
+    if(appReady) return; appReady = true; window.__feraIsReady = true;
     try { Object.keys(window.__pager.slots).forEach((v) => window.__pager.unpark(v)); } catch(e){}
     if(current !== 'home') setView(current, { keepScroll: true, fromHistory: true });
     else if(window.__pager) window.__pager.after();

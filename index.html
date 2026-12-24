@@ -1944,6 +1944,15 @@
   .goals-autosave .saved{color:#4ADE80;font-weight:600;}
   /* the two AI buttons: always side by side on one line, each taking half; a long label (a month's name) shrinks to fit */
   .trend-asks{display:flex;flex-wrap:nowrap;justify-content:center;gap:6px;margin:-4px auto 14px;}
+  /* ==== coach report css ==== */
+
+  /* Dec 24: report for a nutrition coach (Trends) */
+  .coach-entry{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0 2px;padding:11px 12px;border-radius:14px;border:1px solid var(--rule);background:rgba(244,245,250,.04);color:var(--ink);text-align:left;cursor:pointer;font:inherit;}
+  .coach-entry .ci{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:rgba(76,141,255,.14);color:#8FB4FF;flex-shrink:0;}
+  .coach-entry .ct{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;}.coach-entry .ct b{font-size:14.5px;font-weight:600;}.coach-entry .ct small{font-size:12.5px;color:var(--muted);}
+  .coach-entry .cc{color:var(--muted);font-size:20px;line-height:1;}
+  .coach-pro{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#F7C873;background:rgba(247,200,115,.12);border:1px solid rgba(247,200,115,.3);padding:3px 7px;border-radius:999px;}
+  /* ==== /coach report css ==== */
   .trend-asks .trend-ask{flex:0 1 auto;font-size:12.5px;padding:7px 8px;gap:4px;min-width:0;}
   .trend-asks .trend-ask span{min-width:0;overflow:hidden;white-space:nowrap;}
   .trend-ask{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;padding:7px 12px;border-radius:999px;white-space:nowrap;
@@ -7310,6 +7319,262 @@ function targetsMethodologyHTML(t){
 // Watch, WHOOP, Oura, Garmin…) ends up here. In a browser the web app only shows what the iPhone last sent.
 // (Dec 23: the old iOS Shortcut is retired.)
 let healthData = {};
+// ==== coach report (work/coach/coach.js) ====
+// ---------- report for a nutrition coach (Premium) ----------
+// Dec 24: a PDF the person makes for their nutritionist or coach, from their own log: averages against their
+// targets, weekdays vs weekends, weight against what they ate and burned, meals, top foods, activity, and
+// (optionally) the food diary. Built on the device like the doctor report: no AI, nothing sent anywhere; the
+// share sheet (iPhone) or Save as PDF (browser) decides where it goes. Opened from Trends.
+// Preview (Dec 24): the Trends button shows only with ?coach (remembered in this browser) until it's approved.
+function coachPreviewOn(){
+  try { if(/[?&]coach\b/.test(location.search)) localStorage.setItem('fera-coach-preview', '1'); return localStorage.getItem('fera-coach-preview') === '1'; } catch(e){ return false; }
+}
+function coachIsPremium(){ try { const p = pwPlan(); return !!p && p.id !== 'free'; } catch(e){ return false; } }
+const coachEsc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const coachAdd = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return toISO(d); };
+const coachDiff = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5);
+const coachDay = (iso, o) => new Date(iso + 'T12:00:00').toLocaleDateString(undefined, Object.assign({ month: 'short', day: 'numeric' }, o || {}));
+function coachRange(kind, since){
+  const to = coachAdd(todayStr(), -1);   // whole days: today is still going
+  const back = { '2w': 13, '4w': 27, '3m': 90 }[kind];
+  if(kind === 'since' && /^\d{4}-\d{2}-\d{2}$/.test(since || '') && since <= to) return { from: since, to, label: `Since ${coachDay(since, { year: 'numeric' })}` };
+  return { from: coachAdd(to, -(back == null ? 13 : back)), to, label: { '2w': 'Last 2 weeks', '4w': 'Last 4 weeks', '3m': 'Last 3 months' }[kind] || 'Last 2 weeks' };
+}
+function coachFoodKey(desc){
+  return String(desc || '').toLowerCase().replace(/\(.*?\)/g, ' ')
+    .replace(/^\s*(about\s+)?[\d.,/½¼¾]+\s*(x|×|g|gr|grams?|kg|oz|ml|l|cups?|tbsp|tsp|slices?|pieces?|pcs|scoops?|servings?|medium|large|small|handful)?\b\.?\s*(of\s+)?/i, '')
+    .replace(/[^a-z0-9à-ÿ ]+/gi, ' ').replace(/\s+/g, ' ').trim();
+}
+function coachReportData(R){
+  const days = []; for(let d = R.from; d <= R.to; d = coachAdd(d, 1)) days.push(d);
+  const t = computeTargets(), u = weightUnit(), W = wtDays();
+  const rows = days.map((d) => {
+    const e = entries[d], cal = consumedTotal(e);
+    const m = {}; MACROS.forEach((k) => { m[k] = consumedMacro(e, k); });
+    let burn = null; try { const p = burnParts(d); burn = p ? p.calc : null; } catch(x){}
+    const h = healthData[d], wd = new Date(d + 'T12:00:00').getDay();
+    let wo = []; try { wo = allWorkoutsOn(d) || []; } catch(x){}
+    return { d, e, cal, m, burn, steps: h && typeof h.steps === 'number' ? h.steps : null, wo, weekend: wd === 0 || wd === 6, w: W[d] ? W[d].v : null };
+  });
+  const logged = rows.filter((r) => r.cal != null && r.cal > 0);
+  const avg = (list, f) => { const v = list.map(f).filter((x) => typeof x === 'number' && !isNaN(x)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  const set = (list) => ({ n: list.length, cal: avg(list, (r) => r.cal), protein: avg(list, (r) => r.m.protein), carbs: avg(list, (r) => r.m.carbs), fat: avg(list, (r) => r.m.fat) });
+  const all = set(logged), wk = set(logged.filter((r) => !r.weekend)), we = set(logged.filter((r) => r.weekend));
+  const T = t ? { cal: t.calorieTarget, protein: t.proteinTarget, carbs: t.carbsTarget, fat: t.fatTarget } : {};
+  const near = T.cal ? logged.filter((r) => Math.abs(r.cal - T.cal) <= T.cal * 0.1).length : null;
+  const over = T.cal ? logged.filter((r) => r.cal > T.cal * 1.1).length : null;
+  // weight: first and last weigh-in in the period, smoothed by the 3 nearest weigh-ins at each end
+  const wk_ = Object.keys(W).filter((d) => d >= R.from && d <= R.to).sort();
+  const sm = (list) => list.length ? list.reduce((a, d) => a + W[d].v, 0) / list.length : null;
+  const w0 = wk_.length >= 2 ? sm(wk_.slice(0, Math.min(3, Math.ceil(wk_.length / 3)))) : null, w1 = wk_.length >= 2 ? sm(wk_.slice(-Math.min(3, Math.ceil(wk_.length / 3)))) : null;
+  const wSpanDays = wk_.length >= 2 ? Math.max(1, coachDiff(wk_[0], wk_[wk_.length - 1])) : null;
+  const wChange = w0 != null && w1 != null ? w1 - w0 : null, wPerWeek = wChange != null && wSpanDays >= 7 ? wChange / wSpanDays * 7 : null;
+  // energy balance on days with both food and burn
+  const both = logged.filter((r) => typeof r.burn === 'number' && r.burn > 0);
+  const bal = both.length ? both.reduce((a, r) => a + (r.cal - r.burn), 0) : null, burnSum = both.length ? both.reduce((a, r) => a + r.burn, 0) : null;
+  const perUnit = u === 'kg' ? 7700 : 3500;
+  const expected = both.length >= 7 && bal != null ? bal / perUnit * (logged.length / both.length) : null;
+  // meals
+  const mealAgg = {}; let mealDays = 0;
+  logged.forEach((r) => { const dm = dayMeals(r.e); if(!dm) return; mealDays++;
+    MEAL_GROUPS.forEach((g) => { const x = dm.by[g.k]; if(!x) return; const a = mealAgg[g.k] = mealAgg[g.k] || { cal: 0, p: 0, days: 0, mins: [] }; a.cal += x.cal; a.p += x.p; a.days++; });
+    (r.e.items || []).forEach((it) => { if(typeof it.ts !== 'number') return; const tt = new Date(it.ts); if(toISO(tt) !== r.d) return; const k = itemMealKey(it); const g = k && MEAL_GROUPS.find((x) => x.keys.includes(k)); if(g && mealAgg[g.k]) mealAgg[g.k].mins.push(tt.getHours() * 60 + tt.getMinutes()); });
+  });
+  const totalCalMeals = Object.values(mealAgg).reduce((a, x) => a + x.cal, 0);
+  const median = (v) => { if(!v.length) return null; const s = v.slice().sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
+  const meals = MEAL_GROUPS.map((g) => { const a = mealAgg[g.k]; if(!a) return null; return { k: g.k, label: g.label, cal: a.cal / mealDays, p: a.p / mealDays, share: totalCalMeals ? a.cal / totalCalMeals : null, days: a.days, time: median(a.mins) }; }).filter(Boolean);
+  // foods
+  const foods = {};
+  logged.forEach((r) => (r.e && r.e.mode === 'items' ? r.e.items || [] : []).forEach((it) => {
+    const k = coachFoodKey(it.desc); if(!k || typeof it.cal !== 'number') return;
+    const f = foods[k] = foods[k] || { n: 0, cal: 0, p: 0, names: {} }; f.n++; f.cal += it.cal; f.p += it.protein || 0; f.names[it.desc] = (f.names[it.desc] || 0) + 1;
+  }));
+  const foodList = Object.values(foods).map((f) => ({ name: Object.entries(f.names).sort((a, b) => b[1] - a[1])[0][0], n: f.n, cal: f.cal, p: f.p, avgCal: f.cal / f.n }));
+  const sumCal = logged.reduce((a, r) => a + r.cal, 0), sumP = logged.reduce((a, r) => a + (r.m.protein || 0), 0);
+  const topFreq = foodList.filter((f) => f.n >= 2).sort((a, b) => b.n - a.n || b.cal - a.cal).slice(0, 10);
+  const topCal = foodList.slice().sort((a, b) => b.cal - a.cal).slice(0, 8).map((f) => Object.assign({ share: sumCal ? f.cal / sumCal : 0 }, f));
+  const topP = foodList.filter((f) => f.p > 0).sort((a, b) => b.p - a.p).slice(0, 8).map((f) => Object.assign({ share: sumP ? f.p / sumP : 0 }, f));
+  // activity
+  const wos = []; rows.forEach((r) => r.wo.forEach((w) => wos.push(w)));
+  const woBy = {}; wos.forEach((w) => { const a = woBy[w.name] = woBy[w.name] || { n: 0, min: 0, kcal: 0 }; a.n++; a.min += w.min || 0; a.kcal += w.kcal || 0; });
+  const act = { steps: avg(rows, (r) => r.steps), burn: avg(rows, (r) => r.burn), workouts: wos.length, perWeek: wos.length / days.length * 7, by: Object.entries(woBy).sort((a, b) => b[1].n - a[1].n).slice(0, 6) };
+  const kgNow = (() => { const lb = currentWeightLb(); return lb ? lb * 0.453592 : null; })();
+  let glp = null; try { if(typeof glpSetup === 'function' && glpSetup()){ const m = glpMed(), st = glpStatus(); glp = { name: m ? m.name : 'a GLP-1', mg: glpMgOn(R.to), off: st && (st.kind === 'paused' || st.kind === 'stopped') ? st.kind : null }; } } catch(x){}
+  return { R, days, rows, logged, all, wk, we, T, t, near, over, u, burnSum, w0, w1, wChange, wPerWeek, wSpanDays, wIns: wk_.length, both: both.length, bal, expected, meals, mealDays, topFreq, topCal, topP, act, kgNow, glp, sumCal };
+}
+function coachChartsSVG(D){
+  const W = 520, H = 150, pad = { l: 34, r: 44, t: 10, b: 20 }, n = D.days.length, bw = (W - pad.l - pad.r) / n;
+  const maxC = Math.max(D.T.cal || 0, ...D.rows.map((r) => r.cal || 0)) * 1.1 || 1, y = (v) => pad.t + (H - pad.t - pad.b) * (1 - v / maxC);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Inter,Arial,sans-serif" font-size="8">`;
+  [0, 0.5, 1].forEach((f) => { const v = Math.round(maxC * f / 100) * 100; s += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(v)}" y2="${y(v)}" stroke="#EEF0F3"/><text x="${pad.l - 4}" y="${y(v) + 3}" text-anchor="end" fill="#9CA3AF">${fmtN(v)}</text>`; });
+  D.rows.forEach((r, i) => { if(r.cal == null) return; const x = pad.l + i * bw + bw * 0.15, over = D.T.cal && r.cal > D.T.cal * 1.1;
+    s += `<rect x="${x.toFixed(1)}" y="${y(r.cal).toFixed(1)}" width="${(bw * 0.7).toFixed(1)}" height="${(H - pad.b - y(r.cal)).toFixed(1)}" rx="1.5" fill="${over ? '#F59E0B' : r.weekend ? '#93B4F5' : '#2F6FE4'}"/>`; });
+  if(D.T.cal) s += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(D.T.cal)}" y2="${y(D.T.cal)}" stroke="#111827" stroke-dasharray="4 3" stroke-width="1"/><text x="${W - pad.r + 4}" y="${y(D.T.cal) - 2}" fill="#111827">target</text><text x="${W - pad.r + 4}" y="${y(D.T.cal) + 8}" fill="#111827" font-weight="700">${fmtN(D.T.cal)}</text>`;
+  const step = Math.max(1, Math.round(n / 7));
+  D.rows.forEach((r, i) => { if(i % step) return; s += `<text x="${(pad.l + i * bw + bw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="#6B7280">${coachDay(r.d)}</text>`; });
+  s += '</svg>';
+  // weight
+  const pts = D.rows.filter((r) => r.w != null);
+  let w = '';
+  if(pts.length >= 2){
+    const vs = pts.map((r) => r.w), lo = Math.min(...vs), hi = Math.max(...vs), span = Math.max(1, hi - lo), yy = (v) => pad.t + (H - pad.t - pad.b) * (1 - (v - lo + span * 0.15) / (span * 1.3));
+    const xx = (d) => pad.l + (coachDiff(D.R.from, d) + 0.5) * bw;
+    w = `<svg viewBox="0 0 ${W} ${H}" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Inter,Arial,sans-serif" font-size="8">`;
+    [lo, (lo + hi) / 2, hi].forEach((v) => { w += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${yy(v)}" y2="${yy(v)}" stroke="#EEF0F3"/><text x="${pad.l - 4}" y="${yy(v) + 3}" text-anchor="end" fill="#9CA3AF">${v.toFixed(1)}</text>`; });
+    // 7-day average line
+    const avgPts = pts.map((r) => { const near = pts.filter((q) => Math.abs(coachDiff(q.d, r.d)) <= 3); return [xx(r.d), yy(near.reduce((a, q) => a + q.w, 0) / near.length)]; });
+    w += `<polyline points="${avgPts.map((p) => p.map((x) => x.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="#2F6FE4" stroke-width="2" stroke-linejoin="round"/>`;
+    pts.forEach((r) => { w += `<circle cx="${xx(r.d).toFixed(1)}" cy="${yy(r.w).toFixed(1)}" r="2.2" fill="#fff" stroke="#6B7280" stroke-width="1"/>`; });
+    D.rows.forEach((r, i) => { if(i % step) return; w += `<text x="${(pad.l + i * bw + bw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="#6B7280">${coachDay(r.d)}</text>`; });
+    w += '</svg>';
+  }
+  return { cal: s, weight: w };
+}
+function coachReportHTML(opts){
+  opts = opts || {};
+  const R = coachRange(opts.range || '2w', opts.since), D = coachReportData(R), u = D.u;
+  const on = Object.assign({ avg: true, weight: true, meals: true, foods: true, act: true, diary: R.to && coachDiff(R.from, R.to) <= 14 }, opts.sections || {});
+  const p = userProfile || {}, age = ageFromDob(p.dob), hIn = +p.heightIn || null;
+  const ht = hIn ? (p.heightUnit === 'cm' ? Math.round(hIn * 2.54) + ' cm' : `${Math.floor(hIn / 12)}′${Math.round(hIn % 12)}″`) : '—';
+  const n0 = (v) => v == null ? '—' : fmtN(Math.round(v)), f1 = (v) => v == null ? '—' : (Math.round(v * 10) / 10).toFixed(1);
+  const sg = (v) => v == null ? '—' : (v > 0.05 ? '+' : v < -0.05 ? '−' : '') + f1(Math.abs(v)), pct = (v) => v == null ? '—' : Math.round(v * 100) + '%';
+  const dd = (iso) => coachDay(iso, { year: 'numeric' });
+  const goal = ({ lose: 'Lose fat', maintain: 'Hold weight', gain: 'Gain weight' })[userGoals.weightGoal] || '—';
+  const goal2 = userGoals.muscleGoal === 'gain' ? ' · build muscle' : '';
+  const kpi = (k, v, s) => `<div class="kpi"><small>${k}</small><b>${v}</b>${s ? `<span>${s}</span>` : ''}</div>`;
+  const row = (cells, th, cls) => `<tr${cls ? ` class="${cls}"` : ''}>${cells.map((c, i) => th ? `<th${i ? ' class="n"' : ''}>${c}</th>` : `<td${i ? ' class="n"' : ''}>${c}</td>`).join('')}</tr>`;
+  const css = `@page{size:${opts.paper === 'a4' ? 'A4' : 'letter'};margin:14mm 14mm 16mm}*{box-sizing:border-box}html,body{background:#fff}body{margin:0;font:10.5pt/1.45 Inter,-apple-system,"Helvetica Neue",Arial,sans-serif;color:#111827;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  h1{font:700 20pt/1.15 Inter,-apple-system,sans-serif;letter-spacing:-.02em;margin:0}h2{font:700 12.5pt Inter,-apple-system,sans-serif;margin:0 0 8px;display:flex;align-items:baseline;gap:8px;border-bottom:1.5px solid #111827;padding-bottom:5px}h2 i{font-style:normal;color:#2F6FE4;font-size:10.5pt}h3{font:700 9pt Inter,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#6B7280;margin:10px 0 4px}
+  .top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;padding-bottom:12px;border-bottom:3px solid #2F6FE4}.brand{text-align:right;color:#6B7280;font-size:9pt}.brand b{display:block;color:#2F6FE4;font-size:13pt;letter-spacing:.02em}
+  .who{display:grid;grid-template-columns:repeat(4,1fr);gap:6px 16px;margin:12px 0 4px;font-size:9.5pt}.who div small{display:block;color:#6B7280;font-size:8pt;text-transform:uppercase;letter-spacing:.06em;font-weight:700}.who div b{font-weight:600}
+  .note{font-size:8.5pt;color:#6B7280;margin:6px 0 14px}.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 16px}.kpi{border:1px solid #E5E7EB;border-radius:8px;padding:8px 10px;background:#F8FAFC}.kpi small{display:block;font-size:8pt;color:#6B7280;text-transform:uppercase;letter-spacing:.06em;font-weight:700}.kpi b{display:block;font-size:15pt;font-weight:700;margin-top:2px;letter-spacing:-.01em}.kpi span{font-size:8.5pt;color:#374151}
+  section{margin:0 0 16px;break-inside:avoid}table{width:100%;border-collapse:collapse;font-size:9.5pt;margin:4px 0 6px}th{text-align:left;font-size:8pt;text-transform:uppercase;letter-spacing:.05em;color:#6B7280;font-weight:700;border-bottom:1px solid #D1D5DB;padding:5px 6px}td{border-bottom:1px solid #EEF0F3;padding:5px 6px;vertical-align:top}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.sub{font-size:9pt;color:#374151;margin:2px 0 6px}.flag{color:#C26A0A;font-weight:600}.good{color:#0F7F6E;font-weight:600}
+  .q{border:1.5px solid #D1D5DB;border-radius:8px;padding:10px 12px;min-height:60px;white-space:pre-wrap;font-size:10pt}.foot{font-size:8pt;color:#9CA3AF;margin-top:14px;border-top:1px solid #E5E7EB;padding-top:6px}
+  .key{display:flex;gap:14px;font-size:8pt;color:#6B7280;margin:2px 0 0}.key i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+  .diary{break-inside:auto}.dday{break-inside:avoid;margin:0 0 8px}.dday h4{display:flex;justify-content:space-between;font:700 9pt Inter,sans-serif;margin:0;padding:4px 6px;background:#F3F4F6;border-radius:5px}.dday h4 span{font-weight:500;color:#374151;font-variant-numeric:tabular-nums}.dday table{font-size:8.2pt;margin:1px 0 0}.dday td{padding:2px 6px;line-height:1.3}.dday td.m{color:#6B7280;width:64px;white-space:nowrap}.dday td.tm{color:#6B7280;width:60px;white-space:nowrap;font-variant-numeric:tabular-nums}.dday td.n{width:52px}
+  .pb{break-before:page}`;
+  const out = []; let secN = 0; const num = () => `<i>${++secN}</i>`;
+  const A = D.all, T = D.T, gkg = A.protein != null && D.kgNow ? A.protein / D.kgNow : null;
+  out.push(`<div class="top"><div><h1>Nutrition report</h1><div class="sub" style="margin-top:4px">${R.label} · ${dd(R.from)} – ${dd(R.to)} · ${D.days.length} days</div></div><div class="brand"><b>FERA</b>Generated ${dd(todayStr())}</div></div>
+    <div class="who"><div><small>Name</small><b>${coachEsc(p.name || '—')}</b></div><div><small>Age · sex</small><b>${age != null ? age : '—'} · ${p.sex === 'f' || p.sex === 'female' ? 'Female' : p.sex === 'm' || p.sex === 'male' ? 'Male' : '—'}</b></div><div><small>Height · weight</small><b>${ht} · ${D.w1 != null ? f1(D.w1) + ' ' + u : '—'}</b></div><div><small>Goal</small><b>${goal}${goal2}</b></div></div>
+    <p class="note">Logged by the client in the Fera app (food photos, menus, barcodes or typed, estimated by AI and checked by them), weigh-ins and Apple Health. Calories and macros are estimates.${D.glp ? ` ${D.glp.off ? `GLP-1 (${coachEsc(D.glp.name)}) ${D.glp.off}.` : `Takes ${coachEsc(D.glp.name)}${D.glp.mg != null ? ' ' + D.glp.mg + ' mg' : ''} (GLP-1).`}` : ''}</p>
+    <div class="kpis">${kpi('Calories', A.cal != null ? n0(A.cal) + ' /day' : '—', T.cal ? `target ${n0(T.cal)} · ${D.near} of ${A.n} days within 10%` : '')}${kpi('Protein', A.protein != null ? n0(A.protein) + ' g/day' : '—', [gkg ? gkg.toFixed(2) + ' g/kg' : '', T.protein ? 'target ' + n0(T.protein) + ' g' : ''].filter(Boolean).join(' · '))}${kpi('Weight', D.wChange != null ? `${sg(D.wChange)} ${u}` : '—', D.wPerWeek != null ? `${sg(D.wPerWeek)} ${u} a week · ${D.wIns} weigh-ins` : D.wIns ? `${D.wIns} weigh-in${D.wIns > 1 ? 's' : ''}` : 'no weigh-ins')}${kpi('Days logged', `${A.n} / ${D.days.length}`, D.act.steps != null ? `${n0(D.act.steps)} steps a day` : '')}</div>`);
+  if((opts.questions || '').trim()) out.push(`<section><h2>Questions and notes for this session</h2><div class="q">${coachEsc((opts.questions || '').trim())}</div></section>`);
+  if(on.avg){
+    const cell = (v, tgt, g) => v == null ? '—' : `${n0(v)}${g ? ' g' : ''}${tgt ? ` <span class="${Math.abs(v - tgt) <= tgt * 0.1 ? 'good' : 'flag'}" style="font-weight:500">(${v >= tgt ? '+' : '−'}${n0(Math.abs(v - tgt))})</span>` : ''}`;
+    const C = coachChartsSVG(D);
+    out.push(`<section><h2>${num()}Eating against targets</h2>
+      <table>${row(['Daily average', 'Target', `All days (${A.n})`, `Weekdays (${D.wk.n})`, `Weekends (${D.we.n})`], true)}
+      ${[['Calories', 'cal', false], ['Protein', 'protein', true], ['Carbs', 'carbs', true], ['Fat', 'fat', true]].map(([lab, k, g]) => row([lab, T[k] ? n0(T[k]) + (g ? ' g' : '') : '—', cell(A[k], T[k], g), cell(D.wk[k], T[k], g), cell(D.we[k], T[k], g)])).join('')}
+      ${A.cal ? row(['Split of calories', '', ['protein', 'carbs', 'fat'].map((k) => A[k] != null ? Math.round(A[k] * MACRO_INFO[k].kcal / A.cal * 100) + '%' : '—').join(' · ') + ' <span style="color:#6B7280">P · C · F</span>', '', '']) : ''}</table>
+      <h3>Calories each day</h3>${C.cal}<div class="key"><span><i style="background:#2F6FE4"></i>weekday</span><span><i style="background:#93B4F5"></i>weekend</span><span><i style="background:#F59E0B"></i>over target by more than 10%</span>${D.days.length - A.n ? `<span>gaps: ${D.days.length - A.n} day${D.days.length - A.n > 1 ? 's' : ''} not logged</span>` : ''}</div></section>`);
+  }
+  if(on.weight){
+    const C = coachChartsSVG(D);
+    out.push(`<section><h2>${num()}Weight and energy balance</h2>
+      ${C.weight ? C.weight + `<div class="key"><span><i style="background:#2F6FE4"></i>7-day average</span><span>○ weigh-ins</span></div>` : '<p class="sub">Fewer than two weigh-ins in this period.</p>'}
+      <table>${row(['', 'Per day', 'Over the period'], true)}
+      ${row(['Eaten', n0(A.cal) + ' kcal', A.cal != null ? n0(A.cal * A.n) + ' kcal (' + A.n + ' days)' : '—'])}
+      ${row(['Burned (resting, steps, workouts, digestion)', n0(D.act.burn) + ' kcal', D.burnSum != null ? n0(D.burnSum) + ' kcal' : '—'])}
+      ${D.bal != null ? row([`Balance${D.both < A.n ? ` (${D.both} days with both)` : ''}`, `${D.bal / D.both >= 0 ? '+' : '−'}${n0(Math.abs(D.bal / D.both))} kcal`, D.expected != null ? `≈ ${sg(D.expected)} ${u} expected` : '']) : ''}
+      ${row(['Weight change (smoothed)', D.wPerWeek != null ? `${sg(D.wPerWeek)} ${u} a week` : '—', D.wChange != null ? `${sg(D.wChange)} ${u} actual` : '—'])}</table>
+      <p class="sub">Expected change uses ${u === 'kg' ? '7,700 kcal per kg' : '3,500 kcal per lb'}. A gap between expected and actual usually means water, unlogged food, or burn over- or under-estimated.</p></section>`);
+  }
+  if(on.meals && D.meals.length){
+    const hm = (m) => m == null ? '—' : new Date(2000, 0, 1, Math.floor(m / 60), m % 60).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    out.push(`<section><h2>${num()}Meals</h2><table>${row(['Meal', 'Usual time', 'Calories / day', 'Share', 'Protein / day', 'Days'], true)}
+      ${D.meals.map((m) => row([m.label, hm(m.time), n0(m.cal), pct(m.share), n0(m.p) + ' g', `${m.days} / ${D.mealDays}`])).join('')}</table></section>`);
+  }
+  if(on.foods && D.topFreq.length){
+    const tl = (list, f) => `<table>${list.map((x) => row([coachEsc(x.name), f(x)])).join('')}</table>`;
+    out.push(`<section><h2>${num()}Top foods</h2><div class="two"><div><h3>Most logged</h3>${tl(D.topFreq, (x) => `${x.n}× · ${n0(x.avgCal)} kcal`)}</div>
+      <div><h3>Most calories</h3>${tl(D.topCal, (x) => `${pct(x.share)} · ${n0(x.cal)} kcal`)}<h3>Main protein sources</h3>${tl(D.topP.slice(0, 6), (x) => `${pct(x.share)} · ${n0(x.p)} g`)}</div></div></section>`);
+  }
+  if(on.act){
+    out.push(`<section><h2>${num()}Activity</h2><table>${row(['', 'Average'], true)}${row(['Steps a day', n0(D.act.steps)])}${row(['Burned a day', n0(D.act.burn) + ' kcal'])}${row(['Workouts', D.act.workouts ? `${D.act.workouts} (${f1(D.act.perWeek)} a week)` : 'None logged'])}</table>
+      ${D.act.by.length ? `<table>${row(['Workout', 'Times', 'Minutes', 'kcal'], true)}${D.act.by.map(([n, a]) => row([coachEsc(n), a.n, n0(a.min), n0(a.kcal)])).join('')}</table>` : ''}</section>`);
+  }
+  if(on.diary){
+    const ML = (it) => { const k = itemMealKey(it), g = k && MEAL_GROUPS.find((x) => x.keys.includes(k)); return g ? g.label : ''; };
+    const days = D.logged.filter((r) => r.e && r.e.mode === 'items');
+    out.push(`<section class="diary pb"><h2>${num()}Food diary</h2><p class="sub" style="margin-bottom:8px">Calories and protein for each item; the day's line has calories, protein, carbs and fat.</p>${days.map((r) => {
+      const items = (r.e.items || []).slice().sort((a, b) => (a.ts || 0) - (b.ts || 0));
+      return `<div class="dday"><h4>${coachDay(r.d, { weekday: 'short' })}<span>${n0(r.cal)} kcal · P ${n0(r.m.protein)} · C ${n0(r.m.carbs)} · F ${n0(r.m.fat)}</span></h4><table>${items.map((it) => `<tr><td class="tm">${itemTime(it, r.d) || ''}</td><td class="m">${ML(it)}</td><td>${coachEsc(it.desc || 'Item')}</td><td class="n">${n0(it.cal)}</td><td class="n">${it.protein != null ? n0(it.protein) + ' g' : ''}</td></tr>`).join('')}</table></div>`;
+    }).join('')}</section>`);
+  }
+  out.push(`<p class="foot">Fera · fera nutrition report${p.name ? ' · ' + coachEsc(p.name) : ''} · targets shown are the client's current Fera targets.</p>`);
+  return `<!doctype html><html><head><meta charset="utf-8"><title>Fera nutrition report</title><style>${css}</style></head><body>${out.join('')}</body></html>`;
+}
+// ---------- the sheet: period, questions, sections, paper → PDF ----------
+let coachS = null;
+function openCoachReport(){
+  if(!coachIsPremium()){ openPremium('coach'); return; }
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem('coachReportPrefs') || '{}'); } catch(e){}
+  coachS = { range: saved.range || '2w', since: saved.since || '', sections: Object.assign({ avg: true, weight: true, meals: true, foods: true, act: true }, saved.sections || {}), diary: null, questions: '', paper: saved.paper || glpDefaultPaper(), busy: false };
+  renderCoachReport();
+}
+function coachDiaryOn(){ const S = coachS; if(S.diary != null) return S.diary; const R = coachRange(S.range, S.since); return coachDiff(R.from, R.to) <= 14; }
+function renderCoachReport(){
+  const S = coachS, R = coachRange(S.range, S.since), D = coachReportData(R), yest = coachAdd(todayStr(), -1);
+  const secs = [['avg', 'Eating against targets', 'Calories and macros, weekdays vs weekends, each day'], ['weight', 'Weight and energy balance', 'Weight trend, eaten vs burned, expected vs actual'], ['meals', 'Meals', 'When you eat and how the day splits'], ['foods', 'Top foods', 'Most logged, most calories, protein sources'], ['act', 'Activity', 'Steps, burn and workouts']];
+  glpSheet('coachReportSheet', `<div class="glp-sh"><span class="glp-ic">${gi('note', 18)}</span><div style="flex:1;min-width:0"><div class="sheet-title">Report for my nutrition coach</div><div class="sheet-sub" style="margin:2px 0 0">A PDF made on your phone, from your own log</div></div></div>
+    <div class="glp-lbl">Period</div>
+    <div class="glp-chips">${[['2w', 'Last 2 weeks'], ['4w', 'Last 4 weeks'], ['3m', 'Last 3 months'], ['since', 'Since a date']].map(([k, n]) => `<button type="button" class="glp-chip ${S.range === k ? 'on' : ''}" data-coach="range:${k}">${n}</button>`).join('')}</div>
+    ${S.range === 'since' ? `<label class="glp-field" style="margin-top:10px"><b class="v">${S.since ? coachDay(S.since, { year: 'numeric' }) : 'Pick the date (e.g. your last session)'}</b><span class="h">from</span><input type="date" max="${yest}" value="${S.since}" data-coach-input="since"></label>` : ''}
+    <p class="glp-xnote" style="margin-top:8px">${coachDay(R.from, { year: 'numeric' })} – ${coachDay(R.to, { year: 'numeric' })} · ${D.all.n} of ${D.days.length} days logged · today isn't included, it's still going</p>
+    <div class="glp-lbl">Questions and notes for this session<small>optional</small></div>
+    <textarea class="glp-text" rows="3" data-coach-input="q" placeholder="They go on the first page, so your coach sees them first.">${coachEsc(S.questions)}</textarea>
+    <div class="glp-lbl">What to include</div>
+    ${secs.map(([k, t, sub]) => `<button type="button" class="glp-sw ${S.sections[k] ? 'on' : ''}" data-coach="sec:${k}" role="switch" aria-checked="${!!S.sections[k]}"><span class="t"><b>${t}</b><small>${sub}</small></span><span class="s"></span></button>`).join('')}
+    <button type="button" class="glp-sw ${coachDiaryOn() ? 'on' : ''}" data-coach="diary" role="switch" aria-checked="${coachDiaryOn()}"><span class="t"><b>Food diary</b><small>Everything you logged, day by day, with times${D.all.n > 14 ? ` · about ${Math.ceil(D.all.n / 6)} pages` : ''}</small></span><span class="s"></span></button>
+    <div class="glp-lbl">Paper</div>
+    <div class="mode-toggle">${[['letter', 'Letter (US)'], ['a4', 'A4']].map(([k, n]) => `<button type="button" class="mode-btn ${S.paper === k ? 'active' : ''}" data-coach="paper:${k}">${n}</button>`).join('')}</div>
+    <button type="button" class="glp-btn pri wide" style="margin-top:18px" data-coach="make" ${S.busy || (S.range === 'since' && !S.since) || !D.all.n ? 'disabled' : ''}>${S.busy ? 'Making your PDF…' : !D.all.n ? 'Nothing logged in this period' : (IS_NATIVE ? 'Create PDF' : 'Create PDF to print or save')}</button>`);
+}
+async function coachReportMake(){
+  const S = coachS; if(!S || S.busy) return;
+  try { localStorage.setItem('coachReportPrefs', JSON.stringify({ range: S.range, since: S.since, sections: S.sections, paper: S.paper })); } catch(e){}
+  const html = coachReportHTML({ range: S.range, since: S.since, sections: Object.assign({}, S.sections, { diary: coachDiaryOn() }), questions: S.questions, paper: S.paper });
+  const name = `Fera nutrition report – ${coachDay(todayStr(), { year: 'numeric' })}.pdf`, who = (userProfile && userProfile.name) ? ' · ' + userProfile.name : '';
+  const plug = IS_NATIVE && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.FeraHealth;
+  if(plug && plug.shareReportPDF){
+    S.busy = true; renderCoachReport(); haptic();
+    try { await plug.shareReportPDF({ html, fileName: name, paper: S.paper, footer: 'Fera · nutrition report' + who }); glpCloseSheet('coachReportSheet'); }
+    catch(e){ if(window.feraNote) try { window.feraNote("Couldn't make the PDF. Try again?"); } catch(x){} }
+    S.busy = false; if(document.getElementById('coachReportSheet') && document.getElementById('coachReportSheet').style.display === 'flex') renderCoachReport();
+    return;
+  }
+  let fr = document.getElementById('coachReportFrame'); if(fr) fr.remove();
+  fr = document.createElement('iframe'); fr.id = 'coachReportFrame'; fr.title = 'Nutrition report';
+  fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+  document.body.appendChild(fr); fr.srcdoc = html;
+  fr.onload = () => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch(e){ const w = window.open('', '_blank'); if(w){ w.document.write(html); w.document.close(); } } };
+  glpCloseSheet('coachReportSheet');
+}
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-coach]'); if(!b || b.disabled) return;
+  const [a, x] = b.dataset.coach.split(':');
+  if(a === 'open'){ ev.stopPropagation(); haptic(); openCoachReport(); return; }
+  const S = coachS; if(!S) return;
+  if(a === 'range'){ S.range = x; S.diary = null; renderCoachReport(); return; }
+  if(a === 'sec'){ S.sections[x] = !S.sections[x]; renderCoachReport(); return; }
+  if(a === 'diary'){ S.diary = !coachDiaryOn(); renderCoachReport(); return; }
+  if(a === 'paper'){ S.paper = x; renderCoachReport(); return; }
+  if(a === 'make'){ haptic(); coachReportMake(); return; }
+});
+document.addEventListener('input', (ev) => { const el = ev.target.closest('[data-coach-input]'); if(!el || !coachS) return; if(el.dataset.coachInput === 'q') coachS.questions = el.value; });
+document.addEventListener('change', (ev) => { const el = ev.target.closest('[data-coach-input]'); if(!el || !coachS) return;
+  if(el.dataset.coachInput === 'since'){ const v = el.value, y = coachAdd(todayStr(), -1); if(/^\d{4}-\d{2}-\d{2}$/.test(v) && v <= y){ coachS.since = v; coachS.diary = null; renderCoachReport(); } } });
+// the Trends button: its own row under the period, Premium badge for free users (preview only for now)
+function coachTrendsButton(){
+  const anchor = document.getElementById('trendAsks'); if(!anchor) return;
+  let b = document.getElementById('trendCoachBtn');
+  if(!coachPreviewOn()){ if(b) b.remove(); return; }
+  if(!b){ b = document.createElement('button'); b.type = 'button'; b.className = 'coach-entry'; b.id = 'trendCoachBtn'; b.dataset.coach = 'open'; anchor.insertAdjacentElement('afterend', b); }
+  b.innerHTML = `<span class="ci">${gi('note', 18)}</span><span class="ct"><b>Report for my nutrition coach</b><small>A PDF of your eating, weight and activity</small></span>${coachIsPremium() ? '<span class="cc">›</span>' : '<em class="coach-pro">Premium</em>'}`;
+}
+// ==== /coach report ====
 // ---------- Fera for iPhone: Apple Health read natively ----------
 const IS_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 function nativeHealth(){ return (IS_NATIVE && window.Capacitor.Plugins && window.Capacitor.Plugins.FeraHealth) || null; }
@@ -8212,6 +8477,7 @@ function renderTrendPeriodNav(){
 }
 function renderTrendsAll(){
   renderTrendPeriodNav();
+  try { coachTrendsButton(); } catch(e){}
   renderTrendEmpty();
   renderTrendsRingAndRuler();
   renderConsumedChart();

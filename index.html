@@ -8464,6 +8464,7 @@ function earliestLoggedDate(){
   return cands[0] || todayStr();
 }
 function renderTrendPeriodNav(){
+  try { coachTrendsButton(); } catch(e){}   // Dec 24: the coach report entry, under the period bar
   const label = document.getElementById('trendPeriodLabel');
   if(!label) return;
   label.textContent = trendPeriodLabel(trendHorizon, trendOffset);
@@ -8477,7 +8478,6 @@ function renderTrendPeriodNav(){
 }
 function renderTrendsAll(){
   renderTrendPeriodNav();
-  try { coachTrendsButton(); } catch(e){}
   renderTrendEmpty();
   renderTrendsRingAndRuler();
   renderConsumedChart();

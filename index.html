@@ -7325,10 +7325,8 @@ let healthData = {};
 // targets, weekdays vs weekends, weight against what they ate and burned, meals, top foods, activity, and
 // (optionally) the food diary. Built on the device like the doctor report: no AI, nothing sent anywhere; the
 // share sheet (iPhone) or Save as PDF (browser) decides where it goes. Opened from Trends.
-// Preview (Dec 24): the Trends button shows only with ?coach (remembered in this browser) until it's approved.
-function coachPreviewOn(){
-  try { if(/[?&]coach\b/.test(location.search)) localStorage.setItem('fera-coach-preview', '1'); return localStorage.getItem('fera-coach-preview') === '1'; } catch(e){ return false; }
-}
+// Dec 25: on for everyone (Premium; free members who tap it get the Premium screen). It was a ?coach preview.
+function coachPreviewOn(){ return true; }
 function coachIsPremium(){ try { const p = pwPlan(); return !!p && p.id !== 'free'; } catch(e){ return false; } }
 const coachEsc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const coachAdd = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return toISO(d); };
@@ -7566,7 +7564,7 @@ document.addEventListener('click', (ev) => {
 document.addEventListener('input', (ev) => { const el = ev.target.closest('[data-coach-input]'); if(!el || !coachS) return; if(el.dataset.coachInput === 'q') coachS.questions = el.value; });
 document.addEventListener('change', (ev) => { const el = ev.target.closest('[data-coach-input]'); if(!el || !coachS) return;
   if(el.dataset.coachInput === 'since'){ const v = el.value, y = coachAdd(todayStr(), -1); if(/^\d{4}-\d{2}-\d{2}$/.test(v) && v <= y){ coachS.since = v; coachS.diary = null; renderCoachReport(); } } });
-// the Trends button: its own row under the period, Premium badge for free users (preview only for now)
+// the Trends button: its own row under the period, Premium badge for free users
 function coachTrendsButton(){
   const anchor = document.getElementById('trendAsks'); if(!anchor) return;
   let b = document.getElementById('trendCoachBtn');

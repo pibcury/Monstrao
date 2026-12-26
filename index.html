@@ -1699,6 +1699,20 @@
   .ax-tile:active{background:rgba(76,141,255,.12);}
   .ax-tile svg{width:24px;height:24px;fill:none;stroke:#8DB6FF;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
   .ax-tile small{font:500 10.5px 'Inter',sans-serif;color:var(--muted);margin-top:-3px;white-space:nowrap;}
+  /* Dec 26: "More ways to log" as one row of six icons (was a 3×2 grid of bordered tiles; dashed for the AI ones).
+     The AI ones carry a small sparkle, or the gold crown for free members; the ? says what each one does. */
+  .ax-more-h{text-transform:none;letter-spacing:0;font:600 13px 'Inter',sans-serif;margin:2px 2px 10px;}
+  .ax-tiles.six{display:flex;gap:4px;}
+  .ax-tiles.six .ax-tile{flex:1 1 0;min-width:0;gap:7px;padding:4px 0 2px;border:0;background:none;font:600 11px 'Inter',sans-serif;letter-spacing:-.01em;white-space:nowrap;color:var(--ink);}
+  .ax-tiles.six .ax-tile:active{background:none;transform:scale(.96);}
+  .ax-tiles.six .ax-tile > svg{box-sizing:border-box;width:min(48px,100%);height:auto;aspect-ratio:1;padding:26%;border-radius:15px;background:rgba(76,141,255,.12);stroke:#9CC0FF;transition:background .15s;}
+  .ax-tiles.six .ax-tile:active > svg{background:rgba(76,141,255,.22);}
+  .ax-tiles.six .ax-tile.plain > svg{stroke:#9CC0FF;}
+  .ax-tiles.six .ax-tile small{display:none;}
+  .ax-tiles.six .ax-crown{top:-4px;right:max(0px,calc(50% - 30px));width:18px;height:18px;}
+  .ax-tiles.six .ax-tile.ai::after{content:"";position:absolute;top:-3px;right:max(0px,calc(50% - 29px));width:15px;height:15px;border-radius:50%;background:var(--surface) center/11px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%238DB6FF' d='M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9z'/%3E%3C/svg%3E");}
+  .ax-tiles.six .ax-tile.ai:has(.ax-crown:not([hidden]))::after{display:none;}
+  .ax-more-h .qm{margin-left:2px;}
   .ax-tip{display:flex;gap:9px;align-items:flex-start;margin:10px 2px 0;padding:10px 12px;border-radius:12px;background:rgba(141,182,255,.07);font:500 12.5px/1.4 'Inter',sans-serif;color:var(--muted);} .ax-tip[hidden]{display:none;}
   .ax-tip svg{flex:none;width:17px;height:17px;margin-top:1px;fill:none;stroke:#8DB6FF;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;} .ax-tip b{color:var(--ink);font-weight:600;}
   .ax-share{margin:12px 0 4px;} .ax-share[hidden]{display:none;}
@@ -3840,7 +3854,7 @@
 
         <div class="ax-tip" id="aiTip" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16.5L16.5 3l4.5 4.5L7.5 21z"/><path d="M7 12.5l1.8 1.8M10 9.5l1.8 1.8M13 6.5l1.8 1.8"/></svg><span><b>Tip:</b> keep a fork, a glass or your hand in the shot. It shows Fera the size of the plate. Shared table? Say how much you had.</span></div>
         <div class="ax-more" id="aiMore">
-          <div class="ax-more-h"><span id="aiMoreH">Other ways to log</span><em class="mn-pro" id="menuPro" hidden>Premium</em></div>
+          <div class="ax-more-h"><span id="aiMoreH">More ways to log</span><em class="mn-pro" id="menuPro" hidden>Premium</em></div>
           <div class="ax-tiles six">
             <button type="button" class="ax-tile plain" id="scanBtn" data-ax-tile="scan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M8 8.5v7M11 8.5v7M13.5 8.5v7M16 8.5v7"/></svg>Scan<small>Barcode, label</small></button>
             <button type="button" class="ax-tile plain" id="manualBtn" data-ax-tile="manual"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5l1-4L15.5 5.5a2 2 0 0 1 3 3l-10 10z"/><path d="M13.5 7.5l3 3"/></svg>Manual<small>Type it in</small></button>
@@ -9962,7 +9976,8 @@ function renderAiState(){
   // AI off: the grid keeps Scan and Manual (the only ways to log then); free plan: crowns on the AI ones
   const free = (() => { const pl = pwPlan(); return !!(pl && pl.id === 'free'); })();
   document.querySelectorAll('#aiMore .ax-tile.ai').forEach((t) => { t.hidden = off; const c = t.querySelector('.ax-crown'); if(c) c.hidden = !free; });
-  const mh = document.getElementById('aiMoreH'); if(mh) mh.textContent = off ? 'Ways to log' : 'Other ways to log';
+  const mh = document.getElementById('aiMoreH'); if(mh) mh.textContent = off ? 'Ways to log' : 'More ways to log';
+  if(mh && !mh.parentNode.querySelector('.qm')) mh.insertAdjacentHTML('afterend', qTip('<p><b>Scan</b>: a barcode or a nutrition label.</p><p><b>Manual</b>: type the food and its calories yourself.</p><p><b>Menu</b>: a photo of a restaurant menu; pick what you had.</p><p><b>Delivery</b>: a screenshot of your order.</p><p><b>Recipe</b>: something you cooked, split into portions.</p><p><b>Catch up</b>: log several meals at once from your photos.</p><p>The ones with a <b>✦</b> are read by Fera AI.</p>', 'More ways to log'));
   const mp = document.getElementById('menuPro'); if(mp) mp.hidden = true;
   if(window.syncAiMore) window.syncAiMore();
   const st = document.getElementById('chatAiState');

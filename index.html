@@ -3280,6 +3280,21 @@
   .ins-wk-more{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--rule);font:800 11px/1 Inter,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);}
   .ins-wk-more + .ins-card{border-top:0;padding-top:12px;}
   .ins-k{font:800 11px/1 Inter,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);}
+  /* Dec 26: Fera AI's six sections (fiber, fruit and veg, added sugar, processing, protein sources, alcohol) */
+  .alc-chips{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 14px}.alc-chips span{padding:5px 10px;border-radius:999px;background:rgba(244,245,250,.06);font:500 12px Inter,sans-serif;color:var(--muted)}.alc-chips b{color:var(--ink);font-weight:700}.alc-chips .ok{color:#5EE0B0;background:rgba(94,224,176,.1)}.alc-chips .up{color:#FFB46B;background:rgba(255,180,107,.1)}
+  .alc-bars{display:flex;align-items:flex-end;gap:8px;height:104px;margin:0 0 16px}.alc-bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%}.alc-bars i{display:block;width:100%;max-width:38px;border-radius:6px 6px 3px 3px;background:linear-gradient(#C084FC,#9F67F0)}.alc-bars i.z{background:rgba(244,245,250,.08)}.alc-bars b{font:700 11.5px Inter,sans-serif;color:var(--ink);order:-1}.alc-bars span{font:500 10.5px Inter,sans-serif;color:var(--muted)}
+  .alc-row{margin:0 0 14px}.alc-l{display:block;font:600 12.5px Inter,sans-serif;color:var(--muted);margin-bottom:7px}.alc-mix{display:flex;height:10px;border-radius:999px;overflow:hidden;gap:2px}.alc-mix i{display:block}.alc-leg{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;font:500 12.5px Inter,sans-serif;color:var(--muted)}.alc-leg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}.alc-leg b{color:var(--ink)}
+  .alc-stats{display:grid;gap:1px;border-radius:12px;overflow:hidden;background:var(--rule)}.alc-stats div{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:11px 12px;background:var(--surface)}.alc-stats span{font:500 13px Inter,sans-serif;color:var(--muted)}.alc-stats b{font:700 15px Sora,sans-serif;color:var(--ink);text-align:right}.alc-stats small{grid-column:1/-1;font:500 11.5px Inter,sans-serif;color:var(--muted)}
+  .alc-hide{display:block;margin:12px auto 0;background:none;border:0;color:var(--muted);font:500 12px Inter,sans-serif;text-decoration:underline;text-underline-offset:3px}
+  .tg-meter{position:relative;height:10px;border-radius:999px;background:rgba(244,245,250,.08);overflow:visible;margin:2px 0 6px}.tg-meter i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#5B8CFF,#8DB6FF)}.tg-meter em{position:absolute;top:-4px;width:2px;height:18px;background:var(--ink);opacity:.5;transform:translateX(-1px)}
+  .tg-ml{display:flex;justify-content:space-between;font:500 11px Inter,sans-serif;color:var(--muted);margin:0 0 14px}
+  .tg-key{display:inline-flex;align-items:center;gap:5px}.tg-key i{display:inline-block;width:8px;height:8px;border-radius:50%;background:rgba(244,245,250,.18);margin-left:6px}.tg-key i.m{background:rgba(94,224,176,.45)}.tg-key i.f{background:#5EE0B0}
+  .tg-sub{font:600 12.5px Inter,sans-serif;color:var(--muted);margin:0 0 7px}
+  .tg-list{border-radius:12px;overflow:hidden;display:grid;gap:1px;background:var(--rule)}.tg-list div{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;background:var(--surface);font:500 13px Inter,sans-serif;color:var(--ink)}.tg-list b{font-weight:700;color:var(--muted);white-space:nowrap}
+  .tg-dots{display:grid;grid-template-columns:repeat(14,1fr);gap:5px;margin:2px 0 8px}.tg-dots i{aspect-ratio:1;border-radius:50%;background:rgba(244,245,250,.1)}.tg-dots i.m{background:rgba(94,224,176,.45)}.tg-dots i.f{background:#5EE0B0}
+  .tg-chipset{display:flex;flex-wrap:wrap;gap:6px}.tg-chipset span{padding:6px 11px;border-radius:999px;border:1px solid rgba(141,182,255,.3);background:rgba(76,141,255,.08);font:600 12.5px Inter,sans-serif;color:var(--ink)}
+  .tg-cta{display:block;width:100%;margin-top:14px;height:46px;border:0;border-radius:14px;background:linear-gradient(135deg,#5B8CFF,#3E6FF0);color:#fff;font:700 15px Inter,sans-serif}
+  .tg-hidden{text-align:center}.tg-hidden button{background:none;border:0;color:var(--accent);font:600 12.5px Inter,sans-serif;padding:4px}
   .ins-h{margin:8px 0 14px;font:600 18px/1.3 'Sora',sans-serif;letter-spacing:-.01em;color:var(--ink);text-wrap:balance;}
   .ins-h b{color:#8DB6FF;font-weight:700;}
   .ins-foot{margin:12px 0 0;font-size:12.5px;line-height:1.45;color:var(--muted);} .ins-foot b{color:var(--ink);}
@@ -12662,6 +12677,7 @@ async function init(){
   await loadGoals();
   await loadGlp();
   await loadHealth();
+  await loadFoodTags();
   await keepWearableHistory();
   if(bmrLearnState()) learnBmr();       // re-check the learned resting burn with the latest days
   syncDerivedBurns();
@@ -12809,6 +12825,7 @@ async function startSession(user){
     if(window.feraWidgetSync) window.feraWidgetSync();
     await init();
     if(window.__feraReady) window.__feraReady();
+    setTimeout(() => { try { tagSync(); } catch(e){} }, 6000);   // Dec 26: Fera AI food tags (Premium)
     afterAppStart();
     setTimeout(() => { maybeStartOnboarding(); maybeShowLearnedMoment(); }, 400);
   }
@@ -12997,52 +13014,152 @@ const GLP_FX_NAME = Object.fromEntries(GLP_FX);
 const GLP_SITES = [['abd-r', 'Stomach, right', 84, 134], ['abd-l', 'Stomach, left', 116, 134], ['thigh-r', 'Thigh, right', 85, 192], ['thigh-l', 'Thigh, left', 115, 192], ['arm-r', 'Arm, right', 64, 98], ['arm-l', 'Arm, left', 136, 98]];
 const GLP_SITE_NAME = Object.fromEntries(GLP_SITES.map((s) => [s[0], s[1]]));
 const GLP_APPETITE = ['Very low', 'Low', 'Normal', 'High', 'Very high'], GLP_ENERGY = ['Drained', 'Low', 'OK', 'Good', 'Great'];
-// ---------- what counts as a drink (Dec 26) ----------
-// One rule for Insights, GLP-1 and the AI chat (server/functions/chat.js has the same code): food first
-// ("vodka sauce rigatoni", "wine-braised short rib", "beer-battered fish" are food), then alcohol by real drink
-// names (wine and its grapes, beer and its styles and brands, cocktails, spirits; English and Portuguese), then
-// other drinks (coffee, tea, juice, soda, shakes). alcohol = standard drinks (14 g of alcohol; a 5 oz glass of
-// wine, a 12 oz beer, 1.5 oz of spirits), from the amount in the name when there is one. An item the AI tagged
-// (it.alc, standard drinks) uses that instead.
-// Word edges that know accented letters (\b doesn't: "guaraná", "rosé", "água de coco").
-const W = (re) => new RegExp(re.source.replace(/\\b/g, '(?:(?<![\\p{L}\\d])(?=[\\p{L}\\d])|(?<=[\\p{L}\\d])(?![\\p{L}\\d]))'), 'iu');
-const DRINK_FOOD_RE = W(/\b(sauce|pasta|rigatoni|penne|spaghetti|linguine|fettuccine|tagliatelle|pappardelle|gnocchi|ravioli|tortellini|lasagna|risotto|pizza|chicken|beef|steak|short ribs?|ribs|pork|lamb|veal|duck|shrimp|prawns?|salmon|tuna|cod|fish|mussels|clams|scallops|lobster|burgers?|sandwich|wraps?|tacos?|burrito|braised|battered|glazed?|marinated|poached|flamb[eé]|reduction|vinaigrette|dressing|marinade|gravy|stew|soup|chili|curry|cake|cupcakes?|tiramisu|truffles?|chocolates?|bonbons?|cookies?|biscuits?|brownies?|muffins?|bread|loaf|pie|tart|pudding|ice cream|gelato|sorbet|jell?y|jello|gummies|gums|candy|vinegar|mustard|bbq|rub|cheesecake|fondue|mussel|onion rings|fries|wings|brigadeiro|bolo|molho|frango|carne|peixe|massa)\b/i);
-const DRINK_NOALC_RE = W(/\b(non-?alcoholic|alcohol-?free|n\/a|na beer|0\.0%?|zero alcohol|0% alcohol|mocktails?|virgin|root beer|ginger beer|ginger ale|butterbeer|apple cider|hot cider|cider vinegar|sem [aá]lcool|zero [aá]lcool)\b/i);
-const DRINK_STRONG_RE = W(/\b(moscow mule|dark (and|&|n) stormy|long island|cuba libre|gin (and|&|n) tonic|g&t|rum (and|&) coke|whisk(e)?y (and|&) (coke|soda)|vodka (soda|tonic|cranberry|martini)|aperol spritz)\b/i);
-const DRINK_ALC = [
-  [W(/\b(bottle of (red |white |ros[eé] )?wine)\b/i), 'wine', 5],
-  [W(/\b(wines?|vinhos?|ros[eé]|cabernet|merlot|pinot( noir| grigio| gris)?|chardonnay|sauvignon( blanc)?|malbec|riesling|rioja|chianti|zinfandel|syrah|shiraz|tempranillo|sangiovese|barolo|bordeaux|burgundy|sancerre|albari[nñ]o|moscato|lambrusco|port wine|sherry|vermouth|mulled wine)\b/i), 'wine', 1],
-  [W(/\b(champagnes?|prosecco|cava|cr[eé]mant|espumante|sparkling wine|mimosas?|bellinis?|kir royale)\b/i), 'wine', 1],
-  [W(/\b(beers?|cervejas?|chopps?|ipas?|lagers?|pilsners?|pils|stouts?|pale ales?|ales?|wheat beer|hefeweizen|saison|sours? beer|guinness|heineken|corona|stella( artois)?|modelo|budweiser|bud light|michelob|coors|miller lite|peroni|asahi|sapporo|brahma|skol|antarctica|original|amstel|blue moon|lagunitas|hard ciders?|ciders?|hard seltzers?|hard kombucha|hard lemonade|white claw|truly)\b/i), 'beer', 1],
-  [W(/\b(cocktails?|martinis?|negronis?|spritz(es)?|aperol|campari|margaritas?|mojitos?|caipirinhas?|caipiroskas?|caipis?|sangrias?|bloody marys?|old fashioneds?|manhattans?|daiquiris?|palomas?|cosmopolitans?|cosmos|mai tais?|pi[nñ]a coladas?|mules?|sours?|gimlets?|sidecars?|spritzers?|highballs?|boulevardiers?|espresso martinis?|irish coffee)\b/i), 'cocktail', 1.5],
-  [W(/\b(vodka|gin|rum|tequila|mezcal|whisk(e)?y|bourbon|scotch|rye|cognac|brandy|cacha[cç]a|pisco|sake|soju|limoncello|amaro|grappa|absinthe|liqueur|baileys|kahl[uú]a|j[aä]germeister|fireball|shots? of|doses? de)\b/i), 'spirits', 1]
-];
-const DRINK_BEV_RE = W(/\b(lattes?|cappuccinos?|flat whites?|americanos?|espressos?|macchiatos?|cortados?|mochas?|frappuccinos?|frapp[eé]s?|coffees?|caf[eé]s?|cold brew|teas?|ch[aá]s?|matcha|chai|juices?|sucos?|smoothies?|vitaminas?|sodas?|soft drinks?|cokes?|coca-?cola|colas?|pepsi|sprite|fanta|guaran[aá]|lemonades?|limonadas?|iced tea|kombucha|milkshakes?|shakes?|protein shakes?|sports? drinks?|gatorade|powerade|energy drinks?|red bull|monster energy|celsius|hot chocolate|chocolate quente|coconut water|[aá]gua de coco|milk|leite|kefir|ayran|horchata|boba|bubble tea|tonic water|ginger ale|ginger beer|root beer|mocktails?)\b/i);
-function drinkInfo(it){
-  const t = String((it && (it.desc || it.label)) || '').trim();
-  if(it && typeof it.alc === 'number') return { alc: Math.max(0, it.alc), kind: it.alc > 0 ? (it.alcKind || 'alcohol') : (DRINK_BEV_RE.test(t) ? 'drink' : null) };
-  if(!t) return { alc: 0, kind: null };
-  const strong = DRINK_STRONG_RE.test(t);
-  if(!strong && DRINK_FOOD_RE.test(t)) return { alc: 0, kind: null };   // food with alcohol in it, or a drink named in a dish
-  if(!strong && DRINK_NOALC_RE.test(t)) return { alc: 0, kind: DRINK_BEV_RE.test(t) || DRINK_ALC.some(([re]) => re.test(t)) ? 'drink' : null };
-  let hit = strong ? ['cocktail', 1.5] : null;
-  if(!hit) for(const [re, k, std] of DRINK_ALC){ if(re.test(t)){ hit = [k, std]; break; } }
-  // "gin", "rum", "sours", "original", "mules", "port" and "cava" only count when nothing says it's something else
-  if(hit && /^(spirits|cocktail|beer)$/.test(hit[0]) && DRINK_BEV_RE.test(t) && !/\b(irish coffee|espresso martini|rum (and|&) coke|whisk(e)?y (and|&) (coke|soda)|vodka (soda|tonic|cranberry)|hard (cider|seltzer|kombucha|lemonade))\b/i.test(t) && !strong) hit = null;
-  if(!hit) return { alc: 0, kind: DRINK_BEV_RE.test(t) ? 'drink' : null };
-  // how many: "2 beers", "3 glasses of wine", "a double", "pint", "bottle"
-  let n = 1; const m = t.match(/^\s*(\d+(?:[.,]\d+)?|one|two|three|four|five|six|a couple of|couple of|um|uma|dois|duas|tr[eê]s|quatro)\b/i);
-  if(m){ const w = m[1].toLowerCase().replace(',', '.'); n = ({ one: 1, um: 1, uma: 1, two: 2, dois: 2, duas: 2, 'a couple of': 2, 'couple of': 2, three: 3, 'tr\u00eas': 3, tres: 3, four: 4, quatro: 4, five: 5, six: 6 })[w] || parseFloat(w) || 1; }
-  let std = hit[1];
-  if(/\bdouble\b|\bdupla\b/i.test(t) && hit[0] === 'spirits') std = 2;
-  if(/\bpints?\b|\b16 ?oz\b|\b500 ?ml\b|\btall\b/i.test(t) && hit[0] === 'beer') std = 1.3;
-  if(/\bhalf (a )?bottle\b|\bmeia garrafa\b/i.test(t) && hit[0] === 'wine') std = 2.5;
-  if(/\blong island\b/i.test(t)) std = 2.5;
-  if(it && typeof it.qty === 'number' && it.qty > 1 && n === 1) n = it.qty;
-  return { alc: Math.round(Math.min(n * std, 20) * 10) / 10, kind: hit[0] };
+// ---------- Fera AI food tags (Dec 26, Premium) ----------
+// Fera AI reads the foods a Premium member logs for six things Insights shows (server/functions/tags.js): alcohol
+// in standard drinks (alc, ak), drinks without alcohol (bev), fiber and added sugar (g), how processed (upf: NOVA
+// 1 whole, 2 processed, 3 ultra), fruit and vegetable portions (fv) and protein by source (ps, g). They're kept by
+// the food's name in users/{uid}/data/foodTags with the calories they were read at; a new portion of the same food
+// is scaled by calories. Nothing changes when logging: tagging runs in the background, in batches, a few times a
+// day at most (tagSync). Free members get none, and Insights offers Premium instead. (Replaces the word rule.)
+let foodTags = {};
+async function loadFoodTags(){ try { await ensureAuth(); const s = await userDoc('foodTags').get(); foodTags = s.exists ? JSON.parse(s.data().json || '{}') : {}; } catch(e){ foodTags = {}; } }
+const tagKey = (s) => String(s || '').toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N}%.,/ ]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+function tagsFor(it){
+  if(!it || typeof it.cal !== 'number') return null;
+  const x = foodTags[tagKey(it.desc || it.label)]; if(!x || !x.tg) return null;
+  const f = it.cal > 0 && x.c > 0 ? Math.max(0.25, Math.min(4, it.cal / x.c)) : 1, t = x.tg, ps = {};
+  Object.entries(t.ps || {}).forEach(([k, v]) => { ps[k] = v * f; });
+  return { alc: Math.round((t.alc || 0) * f * 2) / 2, ak: t.ak, bev: t.bev, fib: (t.fib || 0) * f, sug: (t.sug || 0) * f, upf: t.upf || 2, fv: (t.fv || 0) * f, ps };
 }
+function drinkInfo(it){ const t = tagsFor(it); return t ? { alc: t.alc || 0, kind: t.alc ? (t.ak || 'alcohol') : t.bev ? 'drink' : null } : { alc: 0, kind: null, untagged: true }; }
 const isAlcohol = (it) => drinkInfo(it).alc > 0;
 const isOtherDrink = (it) => drinkInfo(it).kind === 'drink';
+function tagsPremium(){ try { const p = pwPlan(); return !!p && p.id !== 'free'; } catch(e){ return false; } }
+let tagBusy = false;
+async function tagSync(force){
+  // only with AI features allowed (the privacy policy: nothing goes to Anthropic before you allow it, or while they're off)
+  if(tagBusy || !tagsPremium() || !aiConsented() || (typeof navigator !== 'undefined' && navigator.onLine === false)) return 0;
+  let st = {}; try { st = JSON.parse(localStorage.getItem('fera-tag-sync') || '{}'); } catch(e){}
+  const full = !userProfile.tagsHistoryDone, since = wtAddDays(todayStr(), full ? -400 : -21), want = new Map();
+  Object.keys(entries).forEach((d) => { if(d < since) return; const e = entries[d]; if(!e || e.mode !== 'items') return;
+    (e.items || []).forEach((it) => { if(typeof it.cal !== 'number') return; const n = it.desc || it.label, k = tagKey(n);
+      if(!k || foodTags[k] || want.has(k)) return; want.set(k, { n, c: Math.round(it.cal), p: Math.round(it.protein || 0), cb: Math.round(it.carbs || 0), f: Math.round(it.fat || 0) }); }); });
+  if(!want.size){ if(full){ userProfile.tagsHistoryDone = true; try { persistProfile(); } catch(e){} } return 0; }
+  // a few times a day at most: wait 3 hours between runs unless there's a pile (15+) or the history is still to read
+  if(!force && !full && want.size < 15 && st.at && Date.now() - st.at < 3 * 3600e3) return 0;
+  tagBusy = true; let n = 0, got = 0;
+  try {
+    const list = [...want.values()];
+    for(let i = 0; i < list.length && n < (full ? 8 : 2); i += 60){
+      const r = await callApi('food.tags', { foods: list.slice(i, i + 60) }); n++;
+      const t = (r && r.tags) || {}; got += Object.keys(t).length; Object.assign(foodTags, t);
+      if(!r || r.limited || r.error) break;
+    }
+    try { localStorage.setItem('fera-tag-sync', JSON.stringify({ at: Date.now() })); } catch(e){}
+    if(full && list.every((x) => foodTags[tagKey(x.n)])){ userProfile.tagsHistoryDone = true; try { persistProfile(); } catch(e){} }
+  } catch(e){} finally { tagBusy = false; }
+  if(got){ try { renderInsights(); } catch(e){} }
+  return got;
+}
+// ---------- the six sections in Insights (and Alcohol), or Premium for free members ----------
+function insTagsHTML(N){
+  if(!tagsPremium()) return insTagUpsellHTML();
+  if(!aiConsented()) return `<section class="ins-card"><div class="ins-kr"><div class="ins-k">✦ Fera AI</div></div><h3 class="ins-h">Fiber, sugar, processing, protein and alcohol need AI features</h3><p class="ins-foot">Fera AI reads the foods you log for these. Turn AI features on to see them.</p><button type="button" class="tg-cta" data-tg="ai">Turn on AI features</button></section>`;
+  const end = todayStr(), mk = (off) => { const out = []; for(let i = N - 1; i >= 0; i--){ const d = wtAddDays(end, -(i + off)), e = entries[d], its = e && e.mode === 'items' ? (e.items || []).filter((it) => typeof it.cal === 'number') : [];
+    out.push({ d, e, logged: consumedTotal(e) != null, its, tg: its.map((it) => ({ it, t: tagsFor(it) })) }); } return out; };
+  const D = mk(0), P = mk(N), L = D.filter((x) => x.logged);
+  if(L.length < 3) return '';
+  const all = D.reduce((a, x) => a + x.its.length, 0), tagged = D.reduce((a, x) => a + x.tg.filter((y) => y.t).length, 0);
+  if(!all) return '';
+  if(tagged / all < 0.6){ setTimeout(() => tagSync(true), 400);
+    return `<section class="ins-card"><div class="ins-kr"><div class="ins-k">✦ Fera AI</div></div><h3 class="ins-h">Reading your foods for fiber, sugar, processing, protein and alcohol…</h3><p class="ins-foot">${tagged} of ${all} foods in this period so far. This happens once; new foods are read in the background.</p></section>`; }
+  const hasP = P.filter((x) => x.logged).length >= N / 2, PL_ = P.filter((x) => x.logged);
+  const sum = (days, f) => days.reduce((a, x) => a + x.tg.reduce((s, y) => s + (y.t ? f(y.t, y.it) || 0 : 0), 0), 0);
+  const avg = (days, f) => { const l = days.filter((x) => x.logged); return l.length ? sum(l, f) / l.length : 0; };
+  const top = (f, n) => { const m = {}; D.forEach((x) => x.tg.forEach((y) => { if(!y.t) return; const v = f(y.t, y.it) || 0; if(v > 0){ const k = y.it.desc || y.it.label; m[k] = (m[k] || 0) + v; } })); const tot = Object.values(m).reduce((a, b) => a + b, 0); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => ({ k, v, share: tot ? v / tot : 0 })); };
+  const r1 = (v) => (Math.round(v * 10) / 10).toString();
+  const trend = (now, before, unit, goodDown) => { if(before == null) return ''; const d = now - before; if(Math.abs(d) < 0.5) return `<span>same as ${insBefore(N)}</span>`; const good = goodDown ? d < 0 : d > 0; return `<span class="${good ? 'ok' : 'up'}">${d > 0 ? '↑' : '↓'} ${Math.abs(d) < 10 ? r1(Math.abs(d)).replace(/\.0$/, '') : fmtN(Math.abs(d))}${unit} vs ${insBefore(N)}</span>`; };
+  const list = (rows, fmt) => rows.length ? `<div class="tg-list">${rows.map((r) => `<div><span>${escapeHtml(r.k)}</span><b>${fmt(r)}</b></div>`).join('')}</div>` : '';
+  const meter = (v, goal, lab) => `<div class="tg-meter"><i style="width:${Math.min(100, v / goal * 100)}%"></i><em style="left:100%"></em></div><div class="tg-ml"><span>0</span><span>${lab}</span></div>`;
+  const kcal = L.reduce((a, x) => a + consumedTotal(x.e), 0) / L.length, wk = N / 7, out = [];
+  // fiber
+  const fib = avg(D, (t) => t.fib), fibGoal = Math.max(18, Math.round(kcal / 1000 * 14)), fibP = hasP ? avg(P, (t) => t.fib) : null;
+  out.push(insCard('Fiber', `${insB(Math.round(fib) + ' g')} of fiber a day`,
+    `<div class="alc-chips"><span><b>${Math.round(fib / fibGoal * 100)}%</b> of about ${fibGoal} g for what you eat</span>${trend(fib, fibP, ' g', false)}</div>${meter(fib, fibGoal, fibGoal + ' g')}<div class="tg-sub">Where it comes from</div>${list(top((t) => t.fib, 4), (r) => Math.round(r.share * 100) + '%')}`,
+    '<p>A common guide is about <b>14 g of fiber per 1,000 kcal</b> you eat (US National Academies). Fera AI estimates the fiber in each food you log.</p>'));
+  // fruit and vegetables
+  const fvd = L.map((x) => x.tg.reduce((s, y) => s + (y.t ? y.t.fv : 0), 0)), fv = fvd.reduce((a, b) => a + b, 0) / fvd.length, five = fvd.filter((v) => v >= 5).length;
+  const fvP = hasP ? PL_.reduce((a, x) => a + x.tg.reduce((s, y) => s + (y.t ? y.t.fv : 0), 0), 0) / PL_.length : null;
+  out.push(insCard('Fruit and vegetables', `${insB(r1(fv).replace(/\.0$/, '') + ' portions')} a day`,
+    `<div class="alc-chips"><span><b>${five}</b> of ${fvd.length} days with 5 or more</span>${trend(fv, fvP, '', false)}</div><div class="tg-dots">${fvd.slice(-28).map((v) => `<i class="${v >= 5 ? 'f' : v >= 3 ? 'm' : ''}"></i>`).join('')}</div><div class="tg-ml"><span>${N > 28 ? 'last 4 weeks' : insDl(L[Math.max(0, L.length - 28)].d)}</span><span class="tg-key"><i class="f"></i>5+ <i class="m"></i>3–4 <i></i>under 3</span></div>`,
+    '<p>WHO suggests at least <b>400 g of fruit and vegetables a day</b>, about five portions of 80 g. Potatoes don\'t count, and juice counts once at most.</p>'));
+  // added sugar
+  const sug = avg(D, (t) => t.sug), sugPct = sug * 4 / kcal * 100, sugP = hasP ? avg(P, (t) => t.sug) : null;
+  out.push(insCard('Added sugar', `${insB(Math.round(sug) + ' g')} of added sugar a day`,
+    `<div class="alc-chips"><span class="${sugPct < 10 ? 'ok' : 'up'}"><b>${Math.round(sugPct)}%</b> of your calories</span>${trend(sug, sugP, ' g', true)}</div>${meter(sugPct, 10, '10% of calories')}<div class="tg-sub">Biggest sources</div>${list(top((t) => t.sug, 4), (r) => fmtN(r.v / wk) + ' g a week')}`,
+    '<p>WHO suggests keeping added sugar <b>under 10% of calories</b>, ideally under 5%. Sugar that comes naturally in whole fruit and plain milk isn\'t counted; juice is.</p>'));
+  // how processed
+  const kc = { 1: 0, 2: 0, 3: 0 }, kp = { 1: 0, 2: 0, 3: 0 };
+  D.forEach((x) => x.tg.forEach((y) => { if(y.t) kc[y.t.upf] += y.it.cal; })); P.forEach((x) => x.tg.forEach((y) => { if(y.t) kp[y.t.upf] += y.it.cal; }));
+  const kt = kc[1] + kc[2] + kc[3] || 1, kpt = kp[1] + kp[2] + kp[3], upf = kc[3] / kt * 100;
+  out.push(insCard('How processed', `${insB(Math.round(upf) + '%')} of calories from ultra-processed food`,
+    `<div class="alc-chips">${hasP && kpt ? trend(upf, kp[3] / kpt * 100, ' pts', true) : ''}</div><div class="alc-mix" style="height:12px"><i style="flex-basis:${kc[1] / kt * 100}%;background:#5EE0B0"></i><i style="flex-basis:${kc[2] / kt * 100}%;background:#8DB6FF"></i><i style="flex-basis:${kc[3] / kt * 100}%;background:#FFB46B"></i></div>
+     <div class="alc-leg"><span><i style="background:#5EE0B0"></i>Whole or lightly processed <b>${Math.round(kc[1] / kt * 100)}%</b></span><span><i style="background:#8DB6FF"></i>Processed <b>${Math.round(kc[2] / kt * 100)}%</b></span><span><i style="background:#FFB46B"></i>Ultra-processed <b>${Math.round(upf)}%</b></span></div>
+     ${kc[3] ? `<div class="tg-sub" style="margin-top:14px">Most ultra-processed calories</div>${list(top((t, it) => t.upf === 3 ? it.cal : 0, 4), (r) => Math.round(r.share * 100) + '%')}` : ''}`,
+    '<p>Using the <b>NOVA</b> groups researchers use: whole or lightly processed (fruit, eggs, plain yogurt, meals cooked from scratch), processed (bread, cheese, cured foods, wine and beer), and ultra-processed (soft drinks, packaged snacks and sweets, most protein bars, most fast food).</p>'));
+  // protein sources
+  const ps = {}; D.forEach((x) => x.tg.forEach((y) => { if(y.t) Object.entries(y.t.ps).forEach(([k, v]) => { ps[k] = (ps[k] || 0) + v; }); }));
+  const pt = Object.values(ps).reduce((a, b) => a + b, 0), ord = Object.entries(ps).filter(([, v]) => v / (pt || 1) >= 0.01).sort((a, b) => b[1] - a[1]);
+  const PL = { poultry: ['Poultry', '#F7C873'], fish: ['Fish and seafood', '#7DD3FC'], meat: ['Red meat', '#F87171'], dairy: ['Dairy and eggs', '#E5E7EB'], plant: ['Plants', '#5EE0B0'] };
+  if(pt > 0 && ord.length){
+    const redDays = L.filter((x) => x.tg.some((y) => y.t && (y.t.ps.meat || 0) >= 5)).length;
+    out.push(insCard('Protein sources', ord.length > 1 ? `Most of your protein comes from ${insB(PL[ord[0][0]][0].toLowerCase())}, then ${insB(PL[ord[1][0]][0].toLowerCase())}` : `Most of your protein comes from ${insB(PL[ord[0][0]][0].toLowerCase())}`,
+      `<div class="alc-mix" style="height:12px">${ord.map(([k, v]) => `<i style="flex-basis:${v / pt * 100}%;background:${PL[k][1]}"></i>`).join('')}</div><div class="alc-leg">${ord.map(([k, v]) => `<span><i style="background:${PL[k][1]}"></i>${PL[k][0]} <b>${Math.round(v / pt * 100)}%</b></span>`).join('')}</div>
+       <div class="alc-stats" style="margin-top:14px"><div><span>Plant protein</span><b>${fmtN((ps.plant || 0) / wk)} g a week</b><small>${Math.round((ps.plant || 0) / pt * 100)}% of your protein</small></div><div><span>Red meat</span><b>${redDays} ${redDays === 1 ? 'day' : 'days'}</b><small>out of ${L.length} logged</small></div></div>`,
+      '<p>The protein in each food you log, split by where it comes from. Mixed dishes are split too (a burrito bowl: chicken and beans).</p>'));
+  }
+  // alcohol
+  if(!userProfile.hideAlcohol){ const a = insAlcoholHTML(N, D, P, L); if(a) out.push(a); }
+  else out.push(`<p class="ins-foot tg-hidden">Alcohol is hidden in Insights. <button type="button" data-tg="showalc">Show it</button></p>`);
+  return out.join('');
+}
+function insAlcoholHTML(N, D, P, L){
+  const per = D.map((x) => { let std = 0, kc = 0, food = 0; const kinds = {}; x.tg.forEach((y) => { if(y.t && y.t.alc > 0){ std += y.t.alc; kc += y.it.cal; kinds[y.t.ak || 'alcohol'] = (kinds[y.t.ak || 'alcohol'] || 0) + y.t.alc; } else food += y.it.cal; }); return { d: x.d, std, kc, food, kinds, logged: x.logged, wd: parseISO(x.d).getDay() }; });
+  const tot = per.reduce((a, x) => a + x.std, 0); if(tot < 1) return '';
+  const wk = N / 7, perWeek = tot / wk, dd = per.filter((x) => x.std > 0), free = per.filter((x) => x.logged && !x.std).length;
+  const pl = P.filter((x) => x.logged), prev = pl.length >= N / 2 ? P.reduce((a, x) => a + x.tg.reduce((s, y) => s + (y.t ? y.t.alc : 0), 0), 0) / wk : null;
+  const kinds = {}; per.forEach((x) => Object.entries(x.kinds).forEach(([k, v]) => { kinds[k] = (kinds[k] || 0) + v; })); const kt = Object.values(kinds).reduce((a, b) => a + b, 0);
+  const KL = { wine: ['Wine', '#C084FC'], beer: ['Beer', '#F7C873'], cocktail: ['Cocktails', '#F472B6'], spirits: ['Spirits', '#7DD3FC'], alcohol: ['Other', '#9CA3AF'] };
+  const kc = per.reduce((a, x) => a + x.kc, 0), eaten = L.reduce((a, x) => a + consumedTotal(x.e), 0);
+  const on = per.filter((x) => x.logged && x.std), off = per.filter((x) => x.logged && !x.std), av = (l) => l.reduce((a, x) => a + x.food, 0) / l.length;
+  const diff = on.length >= 2 && off.length >= 2 ? av(on) - av(off) : null;
+  const byWd = [0, 0, 0, 0, 0, 0, 0]; per.forEach((x) => { byWd[x.wd] += x.std; });
+  const WD = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
+  const topWd = dd.length >= 4 ? byWd.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]).filter(([v]) => v >= tot * 0.25).slice(0, 2).sort((a, b) => (a[1] + 6) % 7 - (b[1] + 6) % 7).map(([, i]) => WD[i]) : [];
+  const big = per.slice().sort((a, b) => b.std - a.std)[0], h = (v) => (Math.round(v * 2) / 2).toString(), dr = (v) => v < 0.75 ? 'under 1 drink' : `${h(v)} ${h(v) === '1' ? 'drink' : 'drinks'}`;
+  const groups = N <= 7 ? per.map((x) => ({ v: x.std, l: parseISO(x.d).toLocaleDateString(undefined, { weekday: 'narrow' }) }))
+    : (() => { const nW = Math.round(wk), step = Math.ceil(nW / 12); return Array.from({ length: Math.ceil(nW / step) }, (_, w) => { const sl = per.slice(w * step * 7, (w + 1) * step * 7); return { v: sl.length ? sl.reduce((a, x) => a + x.std, 0) / (sl.length / 7) : 0, l: sl.length ? parseISO(sl[0].d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '' }; }); })();   // a week each (two at 24 weeks), drinks a week
+  const mx = Math.max(...groups.map((g) => g.v), 1);
+  return insCard('Alcohol', `${insB(dr(perWeek))} a week${topWd.length ? `, mostly ${topWd.join(' and ')}` : ''}`,
+    `<div class="alc-chips"><span><b>${dd.length}</b> of ${per.length} days with a drink</span><span><b>${free}</b> alcohol-free days logged</span>${prev != null ? `<span class="${perWeek <= prev ? 'ok' : 'up'}">${perWeek <= prev ? '↓' : '↑'} ${h(Math.abs(perWeek - prev))} a week vs ${insBefore(N)}</span>` : ''}</div>
+     <div class="alc-bars">${groups.map((g) => `<div><i style="height:${Math.max(3, g.v / mx * 64)}px" class="${g.v ? '' : 'z'}"></i><b>${g.v ? h(g.v) : ''}</b><span>${g.l}</span></div>`).join('')}</div>
+     <div class="alc-row"><span class="alc-l">What you drink</span><div class="alc-mix">${Object.entries(kinds).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<i style="flex-basis:${v / kt * 100}%;background:${(KL[k] || KL.alcohol)[1]}"></i>`).join('')}</div><div class="alc-leg">${Object.entries(kinds).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<span><i style="background:${(KL[k] || KL.alcohol)[1]}"></i>${(KL[k] || KL.alcohol)[0]} <b>${h(v)}</b></span>`).join('')}</div></div>
+     <div class="alc-stats"><div><span>Calories from alcohol</span><b>${fmtN(kc)} kcal</b><small>${eaten ? Math.round(kc / eaten * 100) : 0}% of what you ate · ${fmtN(kc / wk)} a week</small></div>
+     ${diff != null ? `<div><span>On days you drink</span><b>${diff >= 0 ? '+' : '−'}${fmtN(Math.abs(diff))} kcal</b><small>${diff >= 0 ? 'more' : 'less'} food than on other days${diff >= 150 ? ', on top of the drinks' : ''}</small></div>` : ''}
+     <div><span>Biggest day</span><b>${dr(big.std)}</b><small>${insDl(big.d)}</small></div></div>
+     <button type="button" class="alc-hide" data-tg="hidealc">Don’t show alcohol in Insights</button>`,
+    '<p>Counted in <b>standard drinks</b>: 14 g of alcohol, about a 5 oz glass of wine, a 12 oz beer or 1.5 oz of spirits. Cocktails often count as 1.5, a bottle of wine as 5.</p><p>Fera AI counts drinks you log, never dishes cooked with wine or spirits.</p><p><b>On days you drink</b> compares the food you ate (drinks left out) on days with a drink against days without.</p>');
+}
+function insTagUpsellHTML(){
+  return `<section class="ins-card tg-up"><div class="ins-kr"><div class="ins-k">✦ Premium</div></div><h3 class="ins-h">See what's ${insB('in')} your food, not just how much</h3>
+    <div class="tg-chipset">${['Fiber', 'Fruit and vegetables', 'Added sugar', 'How processed', 'Protein sources', 'Alcohol'].map((t) => `<span>${t}</span>`).join('')}</div>
+    <p class="ins-foot" style="margin-top:10px">Fera AI reads every food you log for these, including what you've already logged. Nothing extra to enter.</p><button type="button" class="tg-cta" data-tg="upgrade">Upgrade to Premium</button></section>`;
+}
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') try { tagSync(); } catch(e){} });   // new foods are read when the app goes to the background
+document.addEventListener('click', (ev) => { const b = ev.target.closest('[data-tg]'); if(!b) return; const a = b.dataset.tg;
+  if(a === 'upgrade'){ haptic(); openPremium('insights'); return; }
+  if(a === 'ai'){ haptic(); Promise.resolve(ensureAiConsent()).then(() => { if(aiConsented()){ tagSync(true); renderInsights(); } }).catch(() => {}); return; }
+  if(a === 'hidealc' || a === 'showalc'){ haptic(); userProfile.hideAlcohol = a === 'hidealc' ? true : undefined; if(!userProfile.hideAlcohol) delete userProfile.hideAlcohol; try { persistProfile(); } catch(e){} renderInsights(); } });
 
 // ---------- dates ----------
 const glpAdd = (iso, n) => { const d = parseISO(iso); d.setDate(d.getDate() + n); return toISO(d); };
@@ -17268,6 +17385,8 @@ function insightsHTML(N, opts){
     out.push(insCard('Weight goal', head, gi && gap ? `<div class="ins-wb ${gap > 0 ? 'mid' : 'ok'}">${Math.abs(gap)} week${Math.abs(gap) === 1 ? '' : 's'} ${gap > 0 ? 'behind' : 'ahead of'} plan<span>Plan date ${whenPlan}</span></div>` : '',
       `${detail}<p style="margin-top:12px">Fera measures weight with the <b>7-day average</b> of your weigh-ins, so one salty dinner or a glass of water doesn’t move it.</p><p>The change is today’s 7-day average minus the one from ${insDl(D.w.from)}. <b>Your pace</b> is that change per week${gi ? ', and the goal date assumes the pace holds' : ''}.</p>`));
   }
+  // Dec 26: Fera AI's six (Premium), or Premium for free members
+  try { const tgs = insTagsHTML(N); if(tgs) out.push(tgs); } catch(e){}
   // 3. meals
   const ms = D.meals.filter((m) => m.days >= 3);
   if(ms.length){

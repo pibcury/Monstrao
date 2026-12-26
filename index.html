@@ -11314,8 +11314,7 @@ async function init(){
     haptic(); mn.meal = currentFoodMeal() || mealForTime(new Date());
     if(!isPremiumPlan()){ mn.step = 'locked'; menuOpen(); return; }
     const v = menuSaved(); if(v){ mn.saved = v; mn.step = 'resume'; menuOpen(); return; }   // before the intro: a saved menu means it's been used
-    if(!axSeen('menu')){ mn.step = 'intro'; menuOpen(); return; }
-    menuInput.click();
+    mn.step = 'intro'; menuOpen();   // Dec 26: the card before the camera, every time (it used to show only until the first menu read)
   });
   menuInput.addEventListener('change', async () => {
     const file = menuInput.files && menuInput.files[0]; menuInput.value = '';
@@ -11592,8 +11591,7 @@ async function init(){
     Object.assign(ax, { kind, photo: null, photos: [], data: null, error: null, more: 0, meal: currentFoodMeal() || mealForTime(new Date()) });
     if(!isPremiumPlan()){ ax.step = 'locked'; axOpen(); return; }
     if(kind === 'recipe'){ ax.step = 'input'; ax.text = ''; ax.servings = 4; axOpen(); return; }
-    if(!axSeen(kind)){ ax.step = 'intro'; axOpen(); return; }
-    axInputs[kind].click();
+    ax.step = 'intro'; axOpen();   // Dec 26: the card before the photo, every time (it used to show only until first use)
   });
   const readPhoto = async (file, edge) => { try { return await resizeImageToJpeg(file, edge); } catch(e){ const u = await readFileAsDataUrl(file); return { dataUrl: u, base64: u.split(',')[1], mediaType: file.type || 'image/jpeg' }; } };
   axInputs.delivery.addEventListener('change', async () => {

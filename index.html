@@ -12982,8 +12982,52 @@ const GLP_FX_NAME = Object.fromEntries(GLP_FX);
 const GLP_SITES = [['abd-r', 'Stomach, right', 84, 134], ['abd-l', 'Stomach, left', 116, 134], ['thigh-r', 'Thigh, right', 85, 192], ['thigh-l', 'Thigh, left', 115, 192], ['arm-r', 'Arm, right', 64, 98], ['arm-l', 'Arm, left', 136, 98]];
 const GLP_SITE_NAME = Object.fromEntries(GLP_SITES.map((s) => [s[0], s[1]]));
 const GLP_APPETITE = ['Very low', 'Low', 'Normal', 'High', 'Very high'], GLP_ENERGY = ['Drained', 'Low', 'OK', 'Good', 'Great'];
-const GLP_DRINK_RE = /\b(wine|vinho|beer|cerveja|chopp|ipa|lager|pilsner|stout|ale|cider|cocktail|drink|martini|negroni|spritz|aperol|margarita|mojito|caipirinha|caipiroska|sangria|vodka|gin|tonic|whisk(e)?y|bourbon|scotch|rum|tequila|mezcal|sake|soju|champagne|prosecco|cava|ros[eé]|cabernet|merlot|pinot|chardonnay|sauvignon|malbec|riesling|old fashioned|manhattan|daiquiri|paloma|highball|seltzer)\b/i;
-const GLP_NOT_DRINK_RE = /\b(non-?alcoholic|alcohol-?free|zero|0\.0|vinegar|sauce|braised|cooked in|risotto|ginger|gingerbread|rum cake|tonic water|kombucha)\b/i;
+// ---------- what counts as a drink (Dec 26) ----------
+// One rule for Insights, GLP-1 and the AI chat (server/functions/chat.js has the same code): food first
+// ("vodka sauce rigatoni", "wine-braised short rib", "beer-battered fish" are food), then alcohol by real drink
+// names (wine and its grapes, beer and its styles and brands, cocktails, spirits; English and Portuguese), then
+// other drinks (coffee, tea, juice, soda, shakes). alcohol = standard drinks (14 g of alcohol; a 5 oz glass of
+// wine, a 12 oz beer, 1.5 oz of spirits), from the amount in the name when there is one. An item the AI tagged
+// (it.alc, standard drinks) uses that instead.
+// Word edges that know accented letters (\b doesn't: "guaraná", "rosé", "água de coco").
+const W = (re) => new RegExp(re.source.replace(/\\b/g, '(?:(?<![\\p{L}\\d])(?=[\\p{L}\\d])|(?<=[\\p{L}\\d])(?![\\p{L}\\d]))'), 'iu');
+const DRINK_FOOD_RE = W(/\b(sauce|pasta|rigatoni|penne|spaghetti|linguine|fettuccine|tagliatelle|pappardelle|gnocchi|ravioli|tortellini|lasagna|risotto|pizza|chicken|beef|steak|short ribs?|ribs|pork|lamb|veal|duck|shrimp|prawns?|salmon|tuna|cod|fish|mussels|clams|scallops|lobster|burgers?|sandwich|wraps?|tacos?|burrito|braised|battered|glazed?|marinated|poached|flamb[eé]|reduction|vinaigrette|dressing|marinade|gravy|stew|soup|chili|curry|cake|cupcakes?|tiramisu|truffles?|chocolates?|bonbons?|cookies?|biscuits?|brownies?|muffins?|bread|loaf|pie|tart|pudding|ice cream|gelato|sorbet|jell?y|jello|gummies|gums|candy|vinegar|mustard|bbq|rub|cheesecake|fondue|mussel|onion rings|fries|wings|brigadeiro|bolo|molho|frango|carne|peixe|massa)\b/i);
+const DRINK_NOALC_RE = W(/\b(non-?alcoholic|alcohol-?free|n\/a|na beer|0\.0%?|zero alcohol|0% alcohol|mocktails?|virgin|root beer|ginger beer|ginger ale|butterbeer|apple cider|hot cider|cider vinegar|sem [aá]lcool|zero [aá]lcool)\b/i);
+const DRINK_STRONG_RE = W(/\b(moscow mule|dark (and|&|n) stormy|long island|cuba libre|gin (and|&|n) tonic|g&t|rum (and|&) coke|whisk(e)?y (and|&) (coke|soda)|vodka (soda|tonic|cranberry|martini)|aperol spritz)\b/i);
+const DRINK_ALC = [
+  [W(/\b(bottle of (red |white |ros[eé] )?wine)\b/i), 'wine', 5],
+  [W(/\b(wines?|vinhos?|ros[eé]|cabernet|merlot|pinot( noir| grigio| gris)?|chardonnay|sauvignon( blanc)?|malbec|riesling|rioja|chianti|zinfandel|syrah|shiraz|tempranillo|sangiovese|barolo|bordeaux|burgundy|sancerre|albari[nñ]o|moscato|lambrusco|port wine|sherry|vermouth|mulled wine)\b/i), 'wine', 1],
+  [W(/\b(champagnes?|prosecco|cava|cr[eé]mant|espumante|sparkling wine|mimosas?|bellinis?|kir royale)\b/i), 'wine', 1],
+  [W(/\b(beers?|cervejas?|chopps?|ipas?|lagers?|pilsners?|pils|stouts?|pale ales?|ales?|wheat beer|hefeweizen|saison|sours? beer|guinness|heineken|corona|stella( artois)?|modelo|budweiser|bud light|michelob|coors|miller lite|peroni|asahi|sapporo|brahma|skol|antarctica|original|amstel|blue moon|lagunitas|hard ciders?|ciders?|hard seltzers?|hard kombucha|hard lemonade|white claw|truly)\b/i), 'beer', 1],
+  [W(/\b(cocktails?|martinis?|negronis?|spritz(es)?|aperol|campari|margaritas?|mojitos?|caipirinhas?|caipiroskas?|caipis?|sangrias?|bloody marys?|old fashioneds?|manhattans?|daiquiris?|palomas?|cosmopolitans?|cosmos|mai tais?|pi[nñ]a coladas?|mules?|sours?|gimlets?|sidecars?|spritzers?|highballs?|boulevardiers?|espresso martinis?|irish coffee)\b/i), 'cocktail', 1.5],
+  [W(/\b(vodka|gin|rum|tequila|mezcal|whisk(e)?y|bourbon|scotch|rye|cognac|brandy|cacha[cç]a|pisco|sake|soju|limoncello|amaro|grappa|absinthe|liqueur|baileys|kahl[uú]a|j[aä]germeister|fireball|shots? of|doses? de)\b/i), 'spirits', 1]
+];
+const DRINK_BEV_RE = W(/\b(lattes?|cappuccinos?|flat whites?|americanos?|espressos?|macchiatos?|cortados?|mochas?|frappuccinos?|frapp[eé]s?|coffees?|caf[eé]s?|cold brew|teas?|ch[aá]s?|matcha|chai|juices?|sucos?|smoothies?|vitaminas?|sodas?|soft drinks?|cokes?|coca-?cola|colas?|pepsi|sprite|fanta|guaran[aá]|lemonades?|limonadas?|iced tea|kombucha|milkshakes?|shakes?|protein shakes?|sports? drinks?|gatorade|powerade|energy drinks?|red bull|monster energy|celsius|hot chocolate|chocolate quente|coconut water|[aá]gua de coco|milk|leite|kefir|ayran|horchata|boba|bubble tea|tonic water|ginger ale|ginger beer|root beer|mocktails?)\b/i);
+function drinkInfo(it){
+  const t = String((it && (it.desc || it.label)) || '').trim();
+  if(it && typeof it.alc === 'number') return { alc: Math.max(0, it.alc), kind: it.alc > 0 ? (it.alcKind || 'alcohol') : (DRINK_BEV_RE.test(t) ? 'drink' : null) };
+  if(!t) return { alc: 0, kind: null };
+  const strong = DRINK_STRONG_RE.test(t);
+  if(!strong && DRINK_FOOD_RE.test(t)) return { alc: 0, kind: null };   // food with alcohol in it, or a drink named in a dish
+  if(!strong && DRINK_NOALC_RE.test(t)) return { alc: 0, kind: DRINK_BEV_RE.test(t) || DRINK_ALC.some(([re]) => re.test(t)) ? 'drink' : null };
+  let hit = strong ? ['cocktail', 1.5] : null;
+  if(!hit) for(const [re, k, std] of DRINK_ALC){ if(re.test(t)){ hit = [k, std]; break; } }
+  // "gin", "rum", "sours", "original", "mules", "port" and "cava" only count when nothing says it's something else
+  if(hit && /^(spirits|cocktail|beer)$/.test(hit[0]) && DRINK_BEV_RE.test(t) && !/\b(irish coffee|espresso martini|rum (and|&) coke|whisk(e)?y (and|&) (coke|soda)|vodka (soda|tonic|cranberry)|hard (cider|seltzer|kombucha|lemonade))\b/i.test(t) && !strong) hit = null;
+  if(!hit) return { alc: 0, kind: DRINK_BEV_RE.test(t) ? 'drink' : null };
+  // how many: "2 beers", "3 glasses of wine", "a double", "pint", "bottle"
+  let n = 1; const m = t.match(/^\s*(\d+(?:[.,]\d+)?|one|two|three|four|five|six|a couple of|couple of|um|uma|dois|duas|tr[eê]s|quatro)\b/i);
+  if(m){ const w = m[1].toLowerCase().replace(',', '.'); n = ({ one: 1, um: 1, uma: 1, two: 2, dois: 2, duas: 2, 'a couple of': 2, 'couple of': 2, three: 3, 'tr\u00eas': 3, tres: 3, four: 4, quatro: 4, five: 5, six: 6 })[w] || parseFloat(w) || 1; }
+  let std = hit[1];
+  if(/\bdouble\b|\bdupla\b/i.test(t) && hit[0] === 'spirits') std = 2;
+  if(/\bpints?\b|\b16 ?oz\b|\b500 ?ml\b|\btall\b/i.test(t) && hit[0] === 'beer') std = 1.3;
+  if(/\bhalf (a )?bottle\b|\bmeia garrafa\b/i.test(t) && hit[0] === 'wine') std = 2.5;
+  if(/\blong island\b/i.test(t)) std = 2.5;
+  if(it && typeof it.qty === 'number' && it.qty > 1 && n === 1) n = it.qty;
+  return { alc: Math.round(Math.min(n * std, 20) * 10) / 10, kind: hit[0] };
+}
+const isAlcohol = (it) => drinkInfo(it).alc > 0;
+const isOtherDrink = (it) => drinkInfo(it).kind === 'drink';
 
 // ---------- dates ----------
 const glpAdd = (iso, n) => { const d = parseISO(iso); d.setDate(d.getDate() + n); return toISO(d); };
@@ -13217,7 +13261,7 @@ function glpRangeStats(a, b){
     (e.items || []).forEach((it) => {
       const h = it.ts ? new Date(it.ts) : null;
       if(it.meal === 'late' || (h && toISO(h) === d && h.getHours() >= 21)) lateN = true;
-      const txt = (it.desc || it.label || '') + ''; if(GLP_DRINK_RE.test(txt) && !GLP_NOT_DRINK_RE.test(txt)) dr += typeof it.drinks === 'number' ? it.drinks : 1;
+      dr += drinkInfo(it).alc;   // Dec 26: standard drinks, by the shared rule
     });
     late.push(lateN ? 1 : 0); drinks.push(dr);
   });
@@ -17610,8 +17654,7 @@ function weekBits(){
   // ---- the six ----
   // ---- more cards (Dec 1): habits, rhythms, drinks and sweets, streaks, energy balance, fun equivalents ----
   const kw = (re) => (it) => re.test(String(it.desc || ''));
-  const isDrink = kw(/\b(latte|cappuccino|mocha|frappuccino|macchiato|coffee|tea|juice|smoothie|soda|coke|cola|pepsi|sprite|lemonade|beer|ipa|lager|wine|prosecco|champagne|cocktail|margarita|mojito|spritz|whiskey|whisky|vodka|gin|rum|tequila|sake|kombucha|milkshake|shake)\b/i);
-  const isBooze = kw(/\b(beer|ipa|lager|wine|prosecco|champagne|cocktail|margarita|mojito|spritz|whiskey|whisky|vodka|gin|rum|tequila|sake)\b/i);
+  const isDrink = (it) => isOtherDrink(it), isBooze = (it) => isAlcohol(it);   // Dec 26: the shared drink rule
   const isSweet = kw(/\b(cake|cookies?|ice cream|gelato|chocolate|candy|donuts?|doughnuts?|brownies?|pastr(y|ies)|croissants?|muffins?|cupcakes?|pie|tart|pudding|cheesecake|churros?|waffles?|pancakes?|dessert|sweets?|m&m'?s|skittles|nutella)\b/i);
   const isPlant = kw(/\b(salad|spinach|kale|broccoli|carrots?|tomato(es)?|cucumber|peppers?|zucchini|asparagus|green beans|beans|lentils|chickpeas|veg(etables?|gies)?|cauliflower|cabbage|mushrooms?|apples?|bananas?|berr(y|ies)|blueberr(y|ies)|strawberr(y|ies)|raspberr(y|ies)|oranges?|grapes?|mango|pineapple|kiwi|pears?|peach(es)?|melon|watermelon|avocado|fruit)\b/i);
   const itemsOf = (pred) => items.filter(({ it }) => pred(it));
@@ -17622,13 +17665,14 @@ function weekBits(){
   const dr = itemsOf(isDrink), drCal = dr.reduce((s, o) => s + o.it.cal, 0);
   if(dr.length >= 3 && drCal >= 300){
     const top = Object.entries(dr.reduce((m, o) => { const k = short(o.it.desc, 18); m[k] = (m[k] || 0) + 1; return m; }, {})).sort((a, c) => c[1] - a[1]).slice(0, 2).map(([k, n]) => `${esc(k)} ×${n}`).join(', ');
-    add({ id: 'drinks', cat: 'food', tone: drCal / 7 >= 250 ? 'w' : 'n', score: 26 + Math.min(30, drCal / 60), icon: 'spark', kicker: 'In your glass',
-      head: `Drinks added ${b(fmtN(drCal) + ' kcal')}`, sub: top, viz: bars(cal7.map((d) => dr.filter((o) => o.d === d).reduce((s, o) => s + o.it.cal, 0))) });
+    add({ id: 'drinks', cat: 'food', tone: drCal / 7 >= 250 ? 'w' : 'n', score: 26 + Math.min(30, drCal / 60), icon: 'spark', kicker: 'Coffee, juice and co',
+      head: `Drinks without alcohol added ${b(fmtN(drCal) + ' kcal')}`, sub: top, viz: bars(cal7.map((d) => dr.filter((o) => o.d === d).reduce((s, o) => s + o.it.cal, 0))) });
   }
   const bz = itemsOf(isBooze);
-  if(bz.length >= 3){ const c = bz.reduce((s, o) => s + o.it.cal, 0), days = new Set(bz.map((o) => o.d)).size;
-    add({ id: 'booze', cat: 'food', tone: bz.length >= 7 ? 'w' : 'n', score: 24 + bz.length * 3, icon: 'late', kicker: 'Cheers',
-      head: `${b(bz.length + ' drinks')} on ${days} ${days === 1 ? 'day' : 'days'}`, sub: `${fmtN(c)} kcal, about ${(c / 285).toFixed(1)} slices of pizza' worth`, viz: dots(cal7.map((d) => (bz.some((o) => o.d === d) ? 'n' : ''))) }); }
+  const bzStd = bz.reduce((s, o) => s + drinkInfo(o.it).alc, 0), bzN = Math.round(bzStd * 2) / 2;
+  if(bzStd >= 3){ const c = bz.reduce((s, o) => s + o.it.cal, 0), days = new Set(bz.map((o) => o.d)).size;
+    add({ id: 'booze', cat: 'food', tone: bzStd >= 7 ? 'w' : 'n', score: 24 + bzStd * 3, icon: 'late', kicker: 'Alcohol',
+      head: `${b((bzN % 1 ? bzN.toFixed(1) : bzN) + ' drinks')} on ${days} ${days === 1 ? 'day' : 'days'}`, sub: `${fmtN(c)} kcal, about ${(c / 285).toFixed(1)} slices of pizza' worth`, viz: dots(cal7.map((d) => (bz.some((o) => o.d === d) ? 'n' : ''))) }); }
   // sweets
   const sw = itemsOf(isSweet);
   if(sw.length >= 3){ const c = sw.reduce((s, o) => s + o.it.cal, 0), days = new Set(sw.map((o) => o.d)).size;

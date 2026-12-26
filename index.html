@@ -1964,6 +1964,7 @@
   .coach-entry{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0 2px;padding:11px 12px;border-radius:14px;border:1px solid var(--rule);background:rgba(244,245,250,.04);color:var(--ink);text-align:left;cursor:pointer;font:inherit;}
   .coach-entry .ci{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:rgba(76,141,255,.14);color:#8FB4FF;flex-shrink:0;}
   .coach-entry .ct{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;}.coach-entry .ct b{font-size:14.5px;font-weight:600;}.coach-entry .ct small{font-size:12.5px;color:var(--muted);}
+  .menu-pro{margin-left:6px;vertical-align:1px;font-style:normal;}
   .coach-entry .cc{color:var(--muted);font-size:20px;line-height:1;}
   .coach-pro{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#F7C873;background:rgba(247,200,115,.12);border:1px solid rgba(247,200,115,.3);padding:3px 7px;border-radius:999px;}
   /* ==== /coach report css ==== */
@@ -3263,6 +3264,14 @@
   .tip-pop.down::before{top:-7px;border-right:0;border-bottom:0;} .tip-pop.up::before{bottom:-7px;border-left:0;border-top:0;}
   @keyframes tipIn{from{opacity:0;transform:translateY(-3px);}to{opacity:1;transform:none;}}
   .ins-kr{display:flex;align-items:center;}
+  .ins-fold > .ins-kr, .ins-fold > .ins-h{cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .ins-chev{margin-left:auto;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;color:var(--muted);transition:transform .2s ease, color .2s;}
+  .ins-fold.open .ins-chev{transform:rotate(180deg);color:var(--ink);}
+  .ins-fold:not(.open){padding-bottom:4px;}
+  .ins-fold:not(.open) > .ins-h{margin-bottom:12px;}
+  .ins-fold:not(.open) > .ins-body{display:none;}
+  .ins-fold.open > .ins-body{animation:insOpen .22s ease;}
+  @keyframes insOpen{from{opacity:0;transform:translateY(-4px);}to{opacity:1;transform:none;}}
   .ins-card{padding:18px 0 16px;border-top:1px solid var(--rule);}
   .ins-bar + .ins-card{border-top:0;}
   /* the period stays in view: pinned to the top of the screen while the page scrolls under it */
@@ -3528,6 +3537,7 @@
 .glp-cmp .a{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;}
 .glp-cmp .ar{color:var(--muted);text-align:center;font-size:12px;}
 .glp-cmp .b{font:700 14px 'Sora',sans-serif;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;} .glp-cmp .b small{font:500 10.5px Inter,sans-serif;color:var(--muted);}
+.glp-cmp1{grid-template-columns:1fr auto;} .glp-cmp1 > div:nth-child(-n+4){border-top:1px solid var(--rule);} .glp-cmp1 > div:nth-child(-n+2){border-top:0;}
 .glp-cmp .b.g{color:var(--teal5);} .glp-cmp .b.w{color:var(--amber);}
 .glp-hm{display:grid;grid-template-columns:92px repeat(7,1fr);gap:5px;align-items:center;font-size:12px;color:var(--muted);font-weight:600;}
 .glp-hm i{aspect-ratio:1;display:grid;place-items:center;border-radius:9px;background:rgba(255,255,255,.03);} .glp-hm i b{display:block;border-radius:50%;background:var(--amber);}
@@ -3674,6 +3684,7 @@
       <button class="app-menu-item" id="openLearnBtn" type="button"><span class="app-menu-ico"><svg class="menu-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-5 4 3 8-8"/><path d="M15 7h5v5"/><circle cx="8" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="15" r="1" fill="currentColor"/></svg></span><span><b>Learning</b><small>Your real burn and plan check</small></span></button>
       <button class="app-menu-item" id="openWearablesBtn" type="button"><span class="app-menu-ico"><svg class="menu-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10Z"/><path d="M4.5 12.5h4l1.5-2.5 2.5 5 1.5-2.5h5.5"/></svg></span><span><b>Apple Health data</b><small>What Apple Health sent</small></span></button>
       <button class="app-menu-item" id="openDataBtn" type="button"><span class="app-menu-ico"><svg class="menu-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7.5" ry="2.8"/><path d="M4.5 6v6c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V6"/><path d="M4.5 12v6c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-6"/></svg></span><span><b>Your Data</b><small>Export, and every day you’ve logged</small></span></button>
+      <button class="app-menu-item" id="openCoachBtn" type="button" data-coach="open"><span class="app-menu-ico"><svg class="menu-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12l-4 4H4z"/><path d="M16 20v-4h4"/><path d="M8 9h8M8 13h5"/></svg></span><span><b>Nutrition coach report <em class="coach-pro menu-pro" id="coachMenuPro" hidden>Premium</em></b><small>A PDF of your eating, weight and activity</small></span></button>
       <button class="app-menu-item" id="openPremiumBtn" type="button"><span class="app-menu-ico pw-menu-ico"><svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><use href="#icoSpark"/></svg></span><span><b>Premium</b><small id="menuPlanLine">Plans and AI limits</small></span></button>
       <button class="app-menu-item" id="openAdminBtn" type="button" style="display:none;"><span class="app-menu-ico"><svg class="menu-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></span><span><b>Admin console</b><small>Owner only · opens in its own page</small></span></button>
       <button class="app-menu-item app-menu-signout" id="signOutBtn" type="button"><span class="app-menu-ico"><svg class="menu-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/></svg></span><span><b>Sign out</b></span></button>
@@ -7582,7 +7593,7 @@ async function coachReportMake(){
 document.addEventListener('click', (ev) => {
   const b = ev.target.closest('[data-coach]'); if(!b || b.disabled) return;
   const [a, x] = b.dataset.coach.split(':');
-  if(a === 'open'){ ev.stopPropagation(); haptic(); openCoachReport(); return; }
+  if(a === 'open'){ ev.stopPropagation(); haptic(); if(b.id === 'openCoachBtn'){ if(window.setMenuOpen) window.setMenuOpen(false); coachTrendsButton(); } openCoachReport(); return; }
   const S = coachS; if(!S) return;
   if(a === 'range'){ S.range = x; S.diary = null; renderCoachReport(); return; }
   if(a === 'sec'){ S.sections[x] = !S.sections[x]; renderCoachReport(); return; }
@@ -7594,12 +7605,10 @@ document.addEventListener('input', (ev) => { const el = ev.target.closest('[data
 document.addEventListener('change', (ev) => { const el = ev.target.closest('[data-coach-input]'); if(!el || !coachS) return;
   if(el.dataset.coachInput === 'since'){ const v = el.value, y = coachAdd(todayStr(), -1); if(/^\d{4}-\d{2}-\d{2}$/.test(v) && v <= y){ coachS.since = v; coachS.diary = null; renderCoachReport(); } } });
 // the Trends button: its own row under the period, Premium badge for free users
+// Dec 26: the entry moved from Trends to the main menu, under Your Data; this keeps its Premium badge current
 function coachTrendsButton(){
-  const anchor = document.getElementById('trendAsks'); if(!anchor) return;
-  let b = document.getElementById('trendCoachBtn');
-  if(!coachPreviewOn()){ if(b) b.remove(); return; }
-  if(!b){ b = document.createElement('button'); b.type = 'button'; b.className = 'coach-entry'; b.id = 'trendCoachBtn'; b.dataset.coach = 'open'; anchor.insertAdjacentElement('afterend', b); }
-  b.innerHTML = `<span class="ci">${gi('note', 18)}</span><span class="ct"><b>Report for my nutrition coach</b><small>A PDF of your eating, weight and activity</small></span>${coachIsPremium() ? '<span class="cc">›</span>' : '<em class="coach-pro">Premium</em>'}`;
+  const old = document.getElementById('trendCoachBtn'); if(old) old.remove();
+  const pro = document.getElementById('coachMenuPro'); if(pro) pro.hidden = coachIsPremium();
 }
 // ==== /coach report ====
 // ---------- Fera for iPhone: Apple Health read natively ----------
@@ -13418,6 +13427,7 @@ const GI = {
   pill: '<rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="m9.5 8.4 5 7.2"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', chev: '<path d="m9 6 6 6-6 6"/>', plus: '<path d="M12 5v14M5 12h14"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  glass: '<path d="M7 3h10l-1 8a4 4 0 0 1-8 0z"/><path d="M12 15v6M8.5 21h7"/>',
   flag: '<path d="M4 22V4"/><path d="M4 4h12l-2 4 2 4H4"/>', note: '<path d="M4 4h16v12l-4 4H4z"/><path d="M16 20v-4h4"/><path d="M8 9h8M8 13h5"/>',
   feel: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5s1.2 1.5 3.5 1.5 3.5-1.5 3.5-1.5"/><path d="M9 9.5h.01M15 9.5h.01"/>',
   alert: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>', trend: '<path d="m3 7 6 6 4-4 8 8"/><path d="M21 11v6h-6"/>',
@@ -13957,6 +13967,40 @@ function glpFxMap(){
   const top = rows[0][0], recent = cyc.filter((c) => c.dose.date >= glpAdd(todayStr(), -28));
   return { rows, top, n: withFx(top, cyc), of: cyc.length, recent: withFx(top, recent), recentOf: recent.length };
 }
+// Dec 26: alcohol on GLP-1. "Since your first dose" needs a week logged in the 4 weeks before the first dose, and
+// most people start Fera already on GLP-1, so it rarely showed. This card needs only the last 4 weeks; it compares
+// them with the 4 weeks before when those were on GLP-1 too, and splits the dose week for weekly shots.
+// Premium (the drinks are read by Fera AI from the food log), and only once most of the foods are read.
+function glpAlcoholHTML(){
+  if(!tagsPremium() || !aiConsented() || userProfile.hideAlcohol) return '';
+  const y = glpAdd(todayStr(), -1), first = glpFirst();
+  const dayAlc = (d) => { const e = entries[d]; if(consumedTotal(e) == null) return null; return (e && e.mode === 'items' ? e.items || [] : []).reduce((s, it) => s + drinkInfo(it).alc, 0); };
+  const win = (a, b) => { let days = 0, its = 0, tg = 0, std = 0, kcal = 0, dd = 0;
+    for(let d = a; d <= b; d = glpAdd(d, 1)){ const e = entries[d]; if(consumedTotal(e) == null) continue; days++; let x = 0;
+      (e.mode === 'items' ? e.items || [] : []).forEach((it) => { if(typeof it.cal !== 'number') return; its++; if(tagsFor(it)) tg++; const a = drinkInfo(it).alc; if(a > 0){ x += a; kcal += it.cal; } });
+      std += x; if(x > 0) dd++; }
+    const w = days ? 7 / days : 0; return { days, cover: its ? tg / its : 0, wk: std * w, kcal: kcal * w, dd: dd * w }; };
+  const now = win(glpAdd(y, -27), y); if(now.days < 10 || now.cover < 0.6) return '';
+  const pFrom = glpAdd(y, -55), p0 = first && first <= pFrom ? win(pFrom, glpAdd(y, -28)) : null, pv = p0 && p0.days >= 10 && p0.cover >= 0.6 ? p0 : null;
+  if(now.wk < 0.25 && !(pv && pv.wk >= 1)) return '';
+  const r1 = (v) => (Math.round(v * 10) / 10).toString(), dr = (v) => v < 0.75 ? 'under 1 drink' : `${r1(v)} drink${r1(v) === '1' ? '' : 's'}`;
+  const down = pv && pv.wk >= 1 && now.wk <= pv.wk * .7, up = pv && now.wk >= 1 && now.wk >= pv.wk * 1.3;
+  const head = down ? `Down to <em>${dr(now.wk)} a week</em>, from ${r1(pv.wk)}` : up ? `Up to <em class="a">${dr(now.wk)} a week</em>, from ${r1(pv.wk)}` : `<em>${dr(now.wk)}</em> a week over the last 4 weeks`;
+  const rows = [['Drinks', 'wk', 'a week', 1], ['Drinking days', 'dd', 'a week', 1], ['Calories from alcohol', 'kcal', 'kcal/wk', 0]];
+  const fmt = (v, dec) => dec ? r1(v) : fmtN(Math.round(v / 10) * 10);
+  const table = pv
+    ? `<div class="glp-cmp-h"><span></span><span>4 wks before</span><span></span><span>Last 4 wks</span></div><div class="glp-cmp">${rows.map(([m, k, unit, dec]) => { const a = pv[k], b = now[k], better = b < a * .97, worse = b > a * 1.03 && b >= .5;
+        return `<div class="m"><i style="background:#A78BFA"></i>${m}</div><div class="a">${fmt(a, dec)}</div><div class="ar">→</div><div class="b ${better ? 'g' : worse ? 'w' : ''}">${fmt(b, dec)} <small>${unit}</small></div>`; }).join('')}</div>`
+    : `<div class="glp-cmp glp-cmp1">${rows.map(([m, k, unit, dec]) => `<div class="m"><i style="background:#A78BFA"></i>${m}</div><div class="b">${fmt(now[k], dec)} <small>${unit}</small></div>`).join('')}</div>`;
+  let wkLine = '';
+  if(glpIsShot()){
+    const R = glpRhythm(dayAlc, null, glpAdd(y, -83)), A = R.slice(0, 3).filter((v) => v != null), B = R.slice(3).filter((v) => v != null);
+    if(A.length >= 2 && B.length >= 2){ const a = A.reduce((s, x) => s + x, 0) / A.length * 3, b = B.reduce((s, x) => s + x, 0) / B.length * 4;
+      if(a + b >= 1 && Math.abs(a / 3 - b / 4) >= .15) wkLine = `<div class="glp-sub" style="margin-top:12px">${a / 3 < b / 4 ? 'You drink less in the 3 days after your shot' : 'You drink more in the 3 days after your shot'}: about <b>${r1(a)}</b> in those 3 days, <b>${r1(b)}</b> in the other 4.</div>`; }
+  }
+  return `<div class="glp-card"><div class="glp-k">${gi('glass', 13)}Alcohol</div><div class="glp-big">${head}</div>${table}${wkLine}
+    <div style="display:flex;align-items:center;margin-top:10px"><span class="glp-sub">Standard drinks from your food log${now.kcal >= 50 ? ` · ${fmtN(Math.round(now.kcal / 10) * 10)} kcal a week` : ''}</span><span style="margin-left:auto">${glpQ('<p>Fera AI reads each food you log and counts <b>standard drinks</b> (about 14 g of alcohol: a 150 ml glass of wine, a 350 ml beer, a 45 ml shot).</p><p>On GLP-1, alcohol can make nausea worse and adds calories with nothing to show for them. Ask your prescriber what is safe for you.</p><p>To hide alcohol, tap <b>Don’t show alcohol in Insights</b> at the end of the Alcohol card in Insights.</p>', 'alcohol')}</span></div></div>`;
+}
 function glpInsightsHTML(){
   const out = [], B = glpBeforeNow(), u = glpUnit();
   if(B){
@@ -13980,6 +14024,7 @@ function glpInsightsHTML(){
     out.push(`<div class="glp-card"><div class="glp-k">${gi('alert', 13)}Protein</div><div class="glp-big">${low < goal * .85 ? `Protein dips to <em class="a">${Math.round(low)} g</em> on ${minI === 0 ? 'shot days' : 'day ' + (minI + 1)}, under your ${goal} g goal` : `Protein holds near your <em class="t">${goal} g</em> goal all week`}</div>${glpProteinSVG(pr, goal)}
       ${low < goal * .85 ? `<div class="glp-alert w"><span class="ic">${gi('spark', 15)}</span><div class="tx"><b>Front-load protein on low-appetite days</b><span class="s">A shake or Greek yogurt when you're not hungry closes most of the gap.</span></div><span>${glpQ('<p>When weight comes off quickly, some of it can be muscle. Reaching your protein goal and strength training help keep it. Your goal comes from Goals.</p>', 'protein')}</span></div>` : ''}${lowDays.d >= 7 ? `<p class="glp-sub" style="margin-top:10px">Under goal on ${lowDays.n} of your last ${lowDays.d} logged days.</p>` : ''}</div>`);
   }
+  try { const alc = glpAlcoholHTML(); if(alc) out.push(alc); } catch(e){}
   const fx = glpFxMap();
   if(fx){
     const nm = GLP_FX_NAME[fx.top] || fx.top;
@@ -17383,8 +17428,6 @@ function insightsHTML(N, opts){
     out.push(insCard('Weight goal', head, gi && gap ? `<div class="ins-wb ${gap > 0 ? 'mid' : 'ok'}">${Math.abs(gap)} week${Math.abs(gap) === 1 ? '' : 's'} ${gap > 0 ? 'behind' : 'ahead of'} plan<span>Plan date ${whenPlan}</span></div>` : '',
       `${detail}<p style="margin-top:12px">Fera measures weight with the <b>7-day average</b> of your weigh-ins, so one salty dinner or a glass of water doesn’t move it.</p><p>The change is today’s 7-day average minus the one from ${insDl(D.w.from)}. <b>Your pace</b> is that change per week${gi ? ', and the goal date assumes the pace holds' : ''}.</p>`));
   }
-  // Dec 26: Fera AI's six (Premium), or Premium for free members
-  try { const tgs = insTagsHTML(N); if(tgs) out.push(tgs); } catch(e){}
   // 3. meals
   const ms = D.meals.filter((m) => m.days >= 3);
   if(ms.length){
@@ -17428,6 +17471,8 @@ function insightsHTML(N, opts){
       <div class="ins-badge ${detract ? 'bad' : 'good'}">${detract ? 'Detractor' : 'Supporter'}<span>${detract ? (dP <= -0.015 ? `Snacks pull your protein share down ${Math.max(1, Math.round(-dP * 100))} point${Math.round(-dP * 100) > 1 ? 's' : ''}` : '') + (dF >= 0.02 ? `${dP <= -0.015 ? ' and' : 'Snacks'} push fat up ${Math.round(dF * 100)} point${Math.round(dF * 100) > 1 ? 's' : ''}` : '') : 'Snacks keep your mix balanced'}</span></div>` : ''}`,
       '<p>Snacks are anything logged as a morning, afternoon or late-night snack. Each line is the average on the days you had that snack, week by week.</p><p>The two bars compare your protein, carbs and fat on snack days with the same days minus the snacks. Snacks are a <b>Detractor</b> when they lower your protein share by 1.5 points or more, or raise fat by 2 points or more; otherwise a <b>Supporter</b>.</p>'));
   }
+  // Dec 26: Fera AI's six (Premium), or Premium for free members, right after Snacking
+  try { const tgs = insTagsHTML(N); if(tgs) out.push(tgs); } catch(e){}
   // 6. week rhythm. Dec 16: a one-week window shows its own days in date order ("W 9"), and says "was";
   // longer windows show the average Monday to Sunday
   const oneWeek = N <= 7 && D.cur && D.cur.length;
@@ -17576,8 +17621,33 @@ function insWorkouts(N, D){
     `<p class="ins-wsub">${sub}</p>${cal}<div class="ins-wts">${rows}</div><div class="ins-tiles four ins-wst">${t.join('')}</div>`,
     '<p>Every workout in this window: the ones you logged in Fera and the ones Apple Health recorded (Apple Watch, WHOOP, apps). When two apps recorded the same session, it counts once.</p><p>The calendar shades each day by the calories its workouts burned. <b>Active burn</b> is everything you burned moving: steps plus workouts.</p>');
 }
+// Dec 26: every card closed to its headline; tap it to open. Short cards (the Premium and AI notes) stay as they are.
+// What's open stays open while the app is open, across period changes.
+const insOpen = new Set();
+function insFold(box){
+  box.querySelectorAll('.ins-card').forEach((c) => {
+    const h = c.querySelector(':scope > .ins-h'), k = c.querySelector('.ins-k'); if(!h || !k || c.classList.contains('tg-up')) return;
+    const rest = []; for(let n = h.nextElementSibling; n; n = n.nextElementSibling) rest.push(n);
+    if(!rest.length || rest.every((x) => x.matches('.ins-foot, .tg-cta, .tg-hidden'))) return;
+    const body = document.createElement('div'); body.className = 'ins-body'; rest.forEach((x) => body.appendChild(x)); c.appendChild(body);
+    const key = k.textContent.trim(), on = insOpen.has(key);
+    c.classList.add('ins-fold'); c.classList.toggle('open', on); c.dataset.insKey = key;
+    h.setAttribute('role', 'button'); h.tabIndex = 0; h.setAttribute('aria-expanded', on);
+    c.querySelector('.ins-kr').insertAdjacentHTML('beforeend', '<span class="ins-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>');
+  });
+}
+function insToggle(c, on){
+  on = on == null ? !c.classList.contains('open') : on;
+  c.classList.toggle('open', on); const h = c.querySelector(':scope > .ins-h'); if(h) h.setAttribute('aria-expanded', on);
+  if(on) insOpen.add(c.dataset.insKey); else insOpen.delete(c.dataset.insKey);
+}
+document.addEventListener('click', (ev) => {
+  const t = ev.target.closest('.ins-fold > .ins-kr, .ins-fold > .ins-h'); if(!t || ev.target.closest('.qm')) return;
+  haptic(); insToggle(t.parentNode);
+});
+document.addEventListener('keydown', (ev) => { if((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches && ev.target.matches('.ins-fold > .ins-h')){ ev.preventDefault(); insToggle(ev.target.parentNode); } });
 function renderInsights(){
-  document.querySelectorAll('[data-ins-target]').forEach((box) => { if(!box.getClientRects().length) return; box.innerHTML = insightsHTML(insWindow).html; });
+  document.querySelectorAll('[data-ins-target]').forEach((box) => { if(!box.getClientRects().length) return; box.innerHTML = insightsHTML(insWindow).html; insFold(box); });
   renderInsightsTeaser();
 }
 // Today's row of headlines: swipe through them; each opens the Insights tab at that insight.
@@ -17962,9 +18032,16 @@ function insShowWeekCard(id){
   row.scrollLeft = c.offsetLeft - row.offsetLeft - 18;
   window.scrollTo({ top: g.getBoundingClientRect().top + scrollY - (bar ? bar.offsetHeight : 0) - 12, behavior: 'smooth' });
 }
+// Dec 26: from an insight notification: Insights at one week, with that card open
+function openInsightsCard(key){
+  insWindow = 7; openInsightsPage(0);
+  if(!key) return;
+  requestAnimationFrame(() => requestAnimationFrame(() => { const c = [...document.querySelectorAll('#insightsTabBox .ins-card')].find((x) => x.dataset.insKey === key || ((x.querySelector('.ins-k') || {}).textContent || '').trim() === key);
+    if(!c) return; if(c.classList.contains('ins-fold')) insToggle(c, true); const bar = document.querySelector('#insightsTabBox .ins-bar'); window.scrollTo({ top: c.getBoundingClientRect().top + scrollY - (bar ? bar.offsetHeight : 0) - 8, behavior: 'smooth' }); }));
+}
 function openInsightsPage(i){
   if(window.setView) window.setView('insights');
-  requestAnimationFrame(() => { const c = document.querySelectorAll('#insightsTabBox .ins-card')[i || 0]; if(c && i) window.scrollTo({ top: c.getBoundingClientRect().top + scrollY - 70, behavior: 'smooth' }); });
+  requestAnimationFrame(() => { const c = document.querySelectorAll('#insightsTabBox .ins-card')[i || 0]; if(c && i && c.classList.contains('ins-fold')) insToggle(c, true); if(c && i) window.scrollTo({ top: c.getBoundingClientRect().top + scrollY - 70, behavior: 'smooth' }); });
 }
 document.addEventListener('click', (ev) => {
   const w = ev.target.closest('[data-ins-win]'); if(w){ haptic(); insWindow = +w.dataset.insWin; renderInsights(); return; }
@@ -18103,6 +18180,7 @@ window.addEventListener('scroll', () => {
     } else if(/^fera:\/\/weight/.test(u)){ if(typeof openWeighIn === 'function') openWeighIn(); }
     else if(/^fera:\/\/learning/.test(u)){ if(typeof openLearnPage === 'function') openLearnPage(); }
     else if(/^fera:\/\/premium/.test(u)){ if(typeof openPremium === 'function') openPremium(); }
+    else if(/^fera:\/\/insights/.test(u)){ const key = decodeURIComponent(u.replace(/^fera:\/\/insights\/?/, '')); if(typeof openInsightsCard === 'function') openInsightsCard(key); }
     else if(/^fera:\/\/chat/.test(u)){ const f = document.getElementById('aiFab'); if(f) f.click(); }
     else if(/^fera:\/\/burn/.test(u)){ if(window.setView) window.setView('burn'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
     else { if(window.setView) window.setView('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
@@ -18404,7 +18482,7 @@ const NOTIFY_KINDS = [
   ['weigh', 'Weigh-in reminder', 'In the morning when Fera needs one to keep learning'],
   ['recap', 'Recaps ready', 'Yesterday’s recap in the morning, your week on Mondays'],
   ['learn', 'Learning', 'The evening before Fera can learn your burn, if today still needs logging'],
-  ['pattern', 'Patterns', 'A weekly pattern from your logs · Premium'],
+  ['pattern', 'Insights', 'Now and then, a new pattern in your logs (3 or 4 a week at most)'],
   ['trial', 'Trial ending', 'Two days before a free trial ends']
 ];
 const NOTIFY_ID_BASE = 4100, NOTIFY_MAX_A_DAY = 2;
@@ -18440,7 +18518,7 @@ function planNotifications(now, usedToday){
   const today = todayStr(), tomorrow = isoPlus(today, 1);
   const t = computeTargets();
   const list = [];
-  const add = (kind, at, title, body, link, prio) => { if(P[kind] && at > now) list.push({ kind, at, title, body, link, prio }); };
+  const add = (kind, at, title, body, link, prio, id) => { if(P[kind] && at > now) list.push({ kind, at, title, body, link, prio, id }); };
   const MEAL_N = { breakfast: 'breakfast', lunch: 'lunch', dinner: 'dinner' };
   const learned = learnedMealTimes();
   const active7 = [1, 2, 3, 4, 5, 6, 7].filter(i => consumedTotal(entries[isoPlus(today, -i)]) != null).length;
@@ -18478,13 +18556,11 @@ function planNotifications(now, usedToday){
   }
   // learning: the evening before the first update could run, if today is still missing food
   if(ls && ls.state === 'learning' && ls.toGo === 1 && items < 3) add('learn', atTime(today, 20 * 60 + 30), 'One more complete day', 'Log the rest of today and Fera learns your real burn tomorrow.', 'fera://log', 4);
-  // a pattern from the logs (Premium): Sunday evening, worked out on the phone
+  // Dec 26: an insight, now and then (insightNote): a pattern that's new this week. For everyone; Premium also gets
+  // the ones from Fera AI's food reading. It replaces the Premium weekend pattern on Sunday evenings.
   const plan = typeof pwPlan === 'function' ? pwPlan() : null;
-  if(plan && plan.id === 'premium'){
-    const sunday = [today, tomorrow].find(d => parseISO(d).getDay() === 0);
-    const pat = sunday ? weekendPattern() : null;
-    if(pat) add('pattern', atTime(sunday, 18 * 60), pat.title, pat.body, 'fera://chat', 6);
-  }
+  // It leads the day's two on the days it goes out (prio 1), or the recap and weigh-in would always fill them.
+  [today, tomorrow].some(d => { if(atTime(d, INS_NOTE_AT) <= now) return false; const n = insightNote(d, now); if(!n) return false; add('pattern', atTime(d, INS_NOTE_AT), n.title, n.body, n.link, 1, n.id); return true; });
   // trial ending: two days before (doesn't count toward the daily cap)
   const sub = plan && plan.subscription;
   if(sub && sub.periodType === 'trial' && sub.expiresAt){
@@ -18502,6 +18578,102 @@ function planNotifications(now, usedToday){
       out.push(n);
     });
   return out.sort((a, b) => a.at - b.at);
+}
+// ---------- Dec 26: insight notifications ----------
+// Now and then, one thing that's new: the last 7 days (to yesterday) against the 3 weeks before, for calories, protein,
+// snacking, late-night eating, steps and active energy; a new low in weight; a logging streak; weekends against
+// weekdays. Premium adds fiber, added sugar, how processed, fruit and vegetables and alcohol (Fera AI's tags).
+// Each candidate scores how far past its threshold it is; the best one whose subject hasn't gone out in 3 weeks wins.
+// The pace: never two days running and at most 4 in any 7 days (so 3 to 4 a week when there's something to say),
+// at 12:40, as one of the day's two. What went out is kept on the phone (fera-ins-notes).
+const INS_NOTE_AT = 12 * 60 + 40, INS_NOTE_COOL = 21;
+function insNoteLog(){ try { const a = JSON.parse(localStorage.getItem('fera-ins-notes') || '[]'); return Array.isArray(a) ? a : []; } catch(e){ return []; } }
+// the ones whose time has passed went out; the ones still ahead are scheduled again (or not) each time
+function insNoteRemember(plan){
+  const now = Date.now(), cut = now - 60 * 864e5;
+  const log = insNoteLog().filter(x => x.at <= now && x.at > cut).concat(plan.filter(n => n.kind === 'pattern' && n.id).map(n => ({ id: n.id, at: +n.at })));
+  try { localStorage.setItem('fera-ins-notes', JSON.stringify(log)); } catch(e){}
+}
+function insNoteCandidates(){
+  const y = isoPlus(todayStr(), -1), R = [], B = [];
+  for(let i = 0; i < 7; i++) R.push(isoPlus(y, -i));
+  for(let i = 7; i < 28; i++) B.push(isoPlus(y, -i));
+  const logged = (ds) => ds.filter(d => consumedTotal(entries[d]) != null);
+  const r = logged(R), b = logged(B), out = [];
+  const avg = (ds, f) => { const v = ds.map(f).filter(x => typeof x === 'number' && !isNaN(x)); return v.length ? v.reduce((a, x) => a + x, 0) / v.length : null; };
+  const push = (id, sub, score, title, body, link) => { if(score >= 1) out.push({ id, sub, score, title, body, link: link || 'fera://insights' }); };
+  const vs = 'Your last 7 days against the 3 weeks before';
+  if(r.length >= 5 && b.length >= 10){
+    const k1 = avg(r, d => consumedTotal(entries[d])), k0 = avg(b, d => consumedTotal(entries[d])), dk = k1 - k0;
+    if(Math.abs(dk) >= k0 * .1) push('kcal:' + (dk < 0 ? 'down' : 'up'), 'kcal', Math.abs(dk) / 200,
+      dk < 0 ? `${fmtN(Math.round(-dk / 10) * 10)} kcal a day less than usual this week` : `This week ran ${fmtN(Math.round(dk / 10) * 10)} kcal a day over your usual`,
+      `${vs}: ${fmtN(Math.round(k1 / 10) * 10)} vs ${fmtN(Math.round(k0 / 10) * 10)} kcal a day.`, 'fera://insights/Overview');
+    const p1 = avg(r, d => consumedMacro(entries[d], 'protein')), p0 = avg(b, d => consumedMacro(entries[d], 'protein'));
+    if(p1 != null && p0 != null && Math.abs(p1 - p0) >= p0 * .12){ const g = typeof glpProteinGoal === 'function' ? glpProteinGoal() : null;
+      push('prot:' + (p1 < p0 ? 'down' : 'up'), 'prot', Math.abs(p1 - p0) / 15, p1 > p0 ? `Protein is up ${fmtN(Math.round(p1 - p0))} g a day this week` : `Protein slipped ${fmtN(Math.round(p0 - p1))} g a day this week`,
+        `${vs}: ${fmtN(Math.round(p1))} g vs ${fmtN(Math.round(p0))} g a day.${g ? ` Your target is ${fmtN(g)} g.` : ''}`, 'fera://insights/Macros vs targets'); }
+    const snk = (d) => { const e = entries[d]; return e && e.mode === 'items' ? (e.items || []).filter(it => ['amsnack', 'pmsnack', 'late'].includes(it.meal)).reduce((a, it) => a + (it.cal || 0), 0) : null; };
+    const s1 = avg(r, snk), s0 = avg(b, snk);
+    if(s1 != null && s0 != null && Math.abs(s1 - s0) >= Math.max(s0, s1) * .35) push('snack:' + (s1 < s0 ? 'down' : 'up'), 'snack', Math.abs(s1 - s0) / 120,
+      s1 < s0 ? `Snacking is down to ${fmtN(Math.round(s1 / 10) * 10)} kcal a day` : `Snacks added ${fmtN(Math.round((s1 - s0) / 10) * 10)} kcal a day this week`,
+      `${vs}: ${fmtN(Math.round(s1 / 10) * 10)} vs ${fmtN(Math.round(s0 / 10) * 10)} kcal a day from snacks.`, 'fera://insights/Snacking');
+    const late = (d) => { const e = entries[d]; return (e && e.items || []).some(it => it.meal === 'late' || (it.ts && toISO(new Date(it.ts)) === d && new Date(it.ts).getHours() >= 21)) ? 1 : 0; };
+    const l1 = r.reduce((a, d) => a + late(d), 0) / r.length * 7, l0 = b.reduce((a, d) => a + late(d), 0) / b.length * 7;
+    if(l1 >= 3 && l1 >= l0 + 2) push('late:up', 'late', (l1 - l0) / 2, `Late-night eating on ${Math.round(l1)} nights this week`, `Up from about ${Math.round(l0)} a week before. That's food after 9 PM.`);
+    else if(l0 >= 3 && l1 <= l0 - 2.5) push('late:down', 'late', (l0 - l1) / 2, Math.round(l1) ? `Late-night eating down to ${Math.round(l1)} night${Math.round(l1) === 1 ? '' : 's'} this week` : 'No late-night eating this week', `Down from about ${Math.round(l0)} nights a week before.`);
+  }
+  // movement (Apple Health days)
+  const hd = (ds, k) => ds.map(d => { const h = healthFor(d); return h && typeof h[k] === 'number' ? h[k] : null; }).filter(v => v != null);
+  const st1 = hd(R, 'steps'), st0 = hd(B, 'steps');
+  if(st1.length >= 5 && st0.length >= 10){ const a = st1.reduce((x, v) => x + v, 0) / st1.length, c = st0.reduce((x, v) => x + v, 0) / st0.length;
+    if(Math.abs(a - c) >= c * .2) push('steps:' + (a < c ? 'down' : 'up'), 'move', Math.abs(a - c) / 1500, a > c ? `${fmtN(Math.round((a - c) / 100) * 100)} more steps a day this week` : `Steps dipped to ${fmtN(Math.round(a / 100) * 100)} a day this week`,
+      `${vs}: ${fmtN(Math.round(a / 100) * 100)} vs ${fmtN(Math.round(c / 100) * 100)} steps a day.`, 'fera://burn'); }
+  const ac1 = hd(R, 'active'), ac0 = hd(B, 'active');
+  if(ac1.length >= 5 && ac0.length >= 10){ const a = ac1.reduce((x, v) => x + v, 0) / ac1.length, c = ac0.reduce((x, v) => x + v, 0) / ac0.length;
+    if(Math.abs(a - c) >= c * .2) push('active:' + (a < c ? 'down' : 'up'), 'move', Math.abs(a - c) / 120, a > c ? `You burned ${fmtN(Math.round((a - c) / 10) * 10)} kcal a day more moving this week` : `Active energy is down ${fmtN(Math.round((c - a) / 10) * 10)} kcal a day this week`,
+      `${vs}: ${fmtN(Math.round(a / 10) * 10)} vs ${fmtN(Math.round(c / 10) * 10)} kcal a day of active energy.`, 'fera://burn'); }
+  // weight: the lowest 7-day average in a long while (losing), or the highest (gaining)
+  const goal = userGoals && userGoals.weightGoal;
+  if(goal === 'lose' || goal === 'gain' || !goal){
+    const W = dailyWeightMap(), lb = (d) => W[d] ? (W[d].unit === 'kg' ? W[d].avg * WT_KG : W[d].avg) : null;
+    const w7 = (end) => { const v = []; for(let i = 0; i < 7; i++){ const x = lb(isoPlus(end, -i)); if(x != null) v.push(x); } return v.length >= 3 ? v.reduce((a, x) => a + x, 0) / v.length : null; };
+    const now7 = w7(y), dir = goal === 'gain' ? 1 : -1;
+    if(now7 != null){ let n = 0, best = null, firstD = null;
+      for(let i = 7; i <= 120; i++){ const d = isoPlus(y, -i), v = w7(d); if(v == null) continue; n++; firstD = d; if(best == null || v * dir > best * dir) best = v; }
+      if(n >= 30 && best != null && (now7 - best) * dir > 0.2){ const days = Math.round((parseISO(y) - parseISO(firstD)) / 864e5), u = weightUnit();
+        const span = days >= 100 ? 'in 4 months' : days >= 75 ? 'in 3 months' : days >= 55 ? 'in 2 months' : 'since you started weighing in';
+        push('weight:' + (dir < 0 ? 'low' : 'high'), 'weight', 1.6, dir < 0 ? `Your lowest weight ${span}` : `Your highest weight ${span}`,
+          `Your 7-day average is ${wtFmt(wtUnitFromLb(now7))} ${u}, ${wtFmt(wtUnitFromLb(Math.abs(best - now7)))} ${u} ${dir < 0 ? 'below your previous low' : 'above your previous high'}.`, 'fera://insights/Weight goal'); } }
+  }
+  // a logging streak, the day it reaches a milestone
+  let streak = 0; for(let i = 0; i < 400 && consumedTotal(entries[isoPlus(y, -i)]) != null; i++) streak++;
+  if([14, 30, 60, 100, 150, 200, 365].includes(streak)) push('streak:' + streak, 'streak:' + streak, 1.3, `${streak} days logged in a row`, 'Every complete day makes what Fera learns about your burn more accurate.', 'fera://today');
+  // weekends against weekdays
+  const wp = weekendPattern(); if(wp) push('weekend', 'weekend', 1.05, wp.title, wp.body, 'fera://chat');
+  // Premium: what's in the food (Fera AI's tags), when most of it has been read
+  if(tagsPremium() && aiConsented() && r.length >= 5 && b.length >= 10){
+    const rd = (ds) => { let items = 0, tg = 0, fib = 0, sug = 0, fv = 0, alc = 0, upfK = 0, kc = 0;
+      ds.forEach(d => { const e = entries[d]; (e && e.mode === 'items' ? e.items || [] : []).forEach(it => { if(typeof it.cal !== 'number') return; items++; const t = tagsFor(it); if(!t) return; tg++; fib += t.fib || 0; sug += t.sug || 0; fv += t.fv || 0; alc += t.alc || 0; kc += it.cal; if(t.upf === 3) upfK += it.cal; }); });
+      const n = ds.length; return { ok: items && tg / items >= .6, fib: fib / n, sug: sug / n, fv: fv / n, alc: alc / n * 7, upf: kc ? upfK / kc * 100 : 0 }; };
+    const a = rd(r), c = rd(b);
+    if(a.ok && c.ok){
+      if(Math.abs(a.fib - c.fib) >= Math.max(3, c.fib * .25)) push('fib:' + (a.fib < c.fib ? 'down' : 'up'), 'fib', Math.abs(a.fib - c.fib) / 5, a.fib > c.fib ? `Fiber is up to ${Math.round(a.fib)} g a day` : `Fiber fell to ${Math.round(a.fib)} g a day this week`, `${vs}: ${Math.round(a.fib)} g vs ${Math.round(c.fib)} g a day.`, 'fera://insights/Fiber');
+      if(Math.abs(a.sug - c.sug) >= Math.max(8, c.sug * .3)) push('sug:' + (a.sug < c.sug ? 'down' : 'up'), 'sug', Math.abs(a.sug - c.sug) / 10, a.sug < c.sug ? `Added sugar is down to ${Math.round(a.sug)} g a day` : `Added sugar climbed to ${Math.round(a.sug)} g a day this week`, `${vs}: ${Math.round(a.sug)} g vs ${Math.round(c.sug)} g a day.`, 'fera://insights/Added sugar');
+      if(Math.abs(a.upf - c.upf) >= 8) push('upf:' + (a.upf < c.upf ? 'down' : 'up'), 'upf', Math.abs(a.upf - c.upf) / 8, a.upf < c.upf ? `Less ultra-processed food this week: ${Math.round(a.upf)}% of calories` : `Ultra-processed food rose to ${Math.round(a.upf)}% of calories`, `${vs}: ${Math.round(a.upf)}% vs ${Math.round(c.upf)}%.`, 'fera://insights/How processed');
+      if(Math.abs(a.fv - c.fv) >= Math.max(1, c.fv * .3)) push('fv:' + (a.fv < c.fv ? 'down' : 'up'), 'fv', Math.abs(a.fv - c.fv), a.fv > c.fv ? `${(Math.round(a.fv * 10) / 10)} portions of fruit and veg a day this week` : `Fruit and vegetables dipped to ${(Math.round(a.fv * 10) / 10)} portions a day`, `${vs}: ${(Math.round(a.fv * 10) / 10)} vs ${(Math.round(c.fv * 10) / 10)} portions a day. Five is the WHO guide.`, 'fera://insights/Fruit and vegetables');
+      if(!userProfile.hideAlcohol && Math.abs(a.alc - c.alc) >= Math.max(2, c.alc * .4)) push('alc:' + (a.alc < c.alc ? 'down' : 'up'), 'alc', Math.abs(a.alc - c.alc) / 2, a.alc < c.alc ? `Fewer drinks this week: ${Math.round(a.alc * 10) / 10}` : `${Math.round(a.alc * 10) / 10} drinks this week, more than usual`, `Against about ${Math.round(c.alc * 10) / 10} a week in the 3 weeks before. Standard drinks, from your food log.`, 'fera://insights/Alcohol');
+    }
+  }
+  return out.sort((p, q) => q.score - p.score);
+}
+// the insight for day d, or null: the pace rules, then the best candidate not sent lately
+function insightNote(d, now){
+  const t0 = parseISO(d).getTime(), log = insNoteLog().filter(x => x.at <= (now ? +now : Date.now()));
+  if(log.some(x => Math.abs(parseISO(toISO(new Date(x.at))).getTime() - t0) < 1.5 * 864e5)) return null;   // not the day before or the same day
+  if(log.filter(x => x.at > t0 - 6 * 864e5 && x.at < t0 + 864e5).length >= 4) return null;
+  const recent = new Set(log.filter(x => x.at > t0 - INS_NOTE_COOL * 864e5).map(x => String(x.id).split(':')[0]));
+  const c = insNoteCandidates().find(x => !recent.has(String(x.id).split(':')[0]));
+  return c || null;
 }
 // Weekends against weekdays over the last 4 complete weeks, when the gap is big enough to matter.
 function weekendPattern(){
@@ -18556,6 +18728,7 @@ function weekendPattern(){
     return x.fired.length + wo;
   }
   function notifyRemember(plan){
+    insNoteRemember(plan);
     const x = notifyRead(); x.sched = plan.filter(n => n.kind !== 'trial').map(n => +n.at);
     try { localStorage.setItem('fera-notify-sent', JSON.stringify(x)); } catch(e){}
   }

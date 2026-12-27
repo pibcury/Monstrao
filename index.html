@@ -8682,6 +8682,7 @@ function ensureWeekendPlugin(){
     id: 'weekendShading',
     beforeDatasetsDraw(c){
       const dates = c.$dates;
+      c.$shaded = dates;   // what the last frame shaded (checks read it)
       if(!dates || !dates.length) return;
       const { ctx, chartArea, scales } = c;
       if(!chartArea || !scales.x) return;
@@ -9068,9 +9069,9 @@ function renderHealthCharts(){
                title: { display: false } } } };
       const hold = { titleEl, baseHTML: null, labels, series: [{ color, decimals: 0, suffix: k === 'steps' ? ' steps' : ' kcal', vals }], note: srcNote };
       let c = healthCharts[k];
-      if(c){ c.data = data; c.options = options; c.update(); }
-      else c = healthCharts[k] = new Chart(document.getElementById(k + 'Chart'), { type: 'bar', data, options });
-      c.$dates = dates; c.$avgSegments = null; c.$holdInfo = hold;
+      // Dec 27: the dates go on before the chart draws (the weekend shading reads them), not after
+      if(c){ c.data = data; c.options = options; c.$dates = dates; c.$avgSegments = null; c.$holdInfo = hold; c.update(); }
+      else { c = healthCharts[k] = new Chart(document.getElementById(k + 'Chart'), { type: 'bar', data, options }); c.$dates = dates; c.$avgSegments = null; c.$holdInfo = hold; c.draw(); }
     }catch(e){ /* charts failed; rest of the app still works */ }
   });
 }
@@ -9303,9 +9304,9 @@ function renderMealChart(g){
           title: { display: false } } } };
     const holdInfo = { titleEl, baseHTML: null, labels, series: [ { color: g.c, decimals: 0, suffix: ' kcal', vals } ] };
     let ch = mealCharts[g.k];
-    if(ch){ ch.data = data; ch.options = options; ch.update(); }
-    else ch = mealCharts[g.k] = new Chart(document.getElementById('meal' + K + 'Chart'), { type: 'bar', data, options });
-    ch.$dates = dates; ch.$avgSegments = segGroups; ch.$holdInfo = holdInfo;
+    // Dec 27: the dates go on before the chart draws (the weekend shading reads them), not after
+    if(ch){ ch.data = data; ch.options = options; ch.$dates = dates; ch.$avgSegments = segGroups; ch.$holdInfo = holdInfo; ch.update(); }
+    else { ch = mealCharts[g.k] = new Chart(document.getElementById('meal' + K + 'Chart'), { type: 'bar', data, options }); ch.$dates = dates; ch.$avgSegments = segGroups; ch.$holdInfo = holdInfo; ch.draw(); }
   }catch(e){ /* charts failed; rest of the app still works */ }
 }
 
@@ -9368,9 +9369,9 @@ function renderTagChart(k, dates, v, titleEl){
           ticks: { color: '#8D90A8', font: { family: 'Inter', size: 11 }, precision: 0 }, grid: { color: '#2E3040' }, title: { display: false } } } };
     const holdInfo = { titleEl, baseHTML: null, labels, series: [ { color: g.c, decimals: g.dec, suffix: k === 'fv' ? ' portions' : k === 'alc' ? ' drinks' : g.suf, vals: v } ] };
     let ch = tagCharts[k];
-    if(ch){ ch.data = data; ch.options = options; ch.update(); }
-    else ch = tagCharts[k] = new Chart(document.getElementById('tg' + k + 'Chart'), { type: 'bar', data, options });
-    ch.$dates = dates; ch.$avgSegments = segGroups; ch.$holdInfo = holdInfo;
+    // Dec 27: the dates go on before the chart draws (the weekend shading reads them), not after
+    if(ch){ ch.data = data; ch.options = options; ch.$dates = dates; ch.$avgSegments = segGroups; ch.$holdInfo = holdInfo; ch.update(); }
+    else { ch = tagCharts[k] = new Chart(document.getElementById('tg' + k + 'Chart'), { type: 'bar', data, options }); ch.$dates = dates; ch.$avgSegments = segGroups; ch.$holdInfo = holdInfo; ch.draw(); }
   }catch(e){ /* charts failed; rest of the app still works */ }
 }
 
@@ -12322,9 +12323,10 @@ async function init(){
       document.getElementById(wrapId).style.display = chartBlockState[key] ? '' : 'none';
       document.getElementById(toggleBtnId).closest('.trend-chart-block').classList.toggle('open', chartBlockState[key]);
       document.getElementById(chevronId).classList.toggle('open', chartBlockState[key]);
-      // rendered while hidden at zero size — re-measure now that it's visible
+      // rendered while hidden at zero size — re-measure now that it's visible, and draw it afresh: on the iPhone a
+      // closed chart can keep the picture from its last draw (the old period's weekend shading) until it's touched (Dec 27)
       const c = chartByKey[key] && chartByKey[key]();
-      if(chartBlockState[key] && c && typeof c.resize === 'function') c.resize();
+      if(chartBlockState[key] && c && typeof c.resize === 'function'){ c.resize(); c.update('none'); }
     });
   }
   wireChartBlockToggle('toggleConsumedBtn', 'consumedChevron', 'consumedChartWrap', 'consumed');

@@ -18255,14 +18255,13 @@ window.addEventListener('scroll', () => {
     }, 800);
   };
   // Dec 21: "Workout spotted". The iPhone app watches Apple Health for new workouts in the background and
-  // posts the note itself (AppDelegate.swift, FeraWorkoutNote). It needs to know whether to, and which of
-  // Fera's reminders are planned or went out today, so the day's two include it (it cancels a later one).
+  // posts the note itself (AppDelegate.swift, FeraWorkoutNote). It needs to know whether to.
+  // Dec 27: it's outside the day's two reminders (news about your own workout, not a nudge), with its own cap.
+  const WORKOUT_NOTES_A_DAY = 2;
   function workoutNoteConfig(){
     const P = notifyPrefs(), t = todayStr();
     let on = false; try { on = P.on && nativeHealthOn(); } catch(e){}
-    const x = (() => { try { const v = JSON.parse(localStorage.getItem('fera-notify-sent') || '{}'); return v.d === t ? v : {}; } catch(e){ return {}; } })();
-    const day = [...new Set([...(x.fired || []), ...(x.sched || [])])].filter((at) => toISO(new Date(at)) === t);
-    return { on, day: t, max: NOTIFY_MAX_A_DAY, reminders: day.sort((a, b) => a - b) };
+    return { on, day: t, woMax: WORKOUT_NOTES_A_DAY };
   }
   window.__workoutNoteConfig = workoutNoteConfig;   // for checks
   // the sign-in "Log food in Fera" uses (kept in the iPhone's Keychain)
@@ -18638,8 +18637,7 @@ function learnedMealTimes(){
 }
 function mealLogged(iso, m){ const e = entries[iso]; return !!(e && e.mode === 'items' && (e.items || []).some(x => x.meal === m)); }
 // Pure: what to schedule for today and tomorrow, newest data first. -> [{ kind, at: Date, title, body, link }]
-// usedToday: notifications that already went out today (reminders that fired, workouts spotted), so the
-// day's two include them.
+// usedToday: reminders that already went out today, so the day's two include them (workouts spotted don't, Dec 27).
 function planNotifications(now, usedToday){
   now = now || new Date();
   const P = notifyPrefs();
@@ -18829,7 +18827,7 @@ function weekendPattern(){
     const P = notifyPrefs();
     let perm = null; try { perm = await N.checkPermissions(); } catch(e){}
     const granted = perm && perm.display === 'granted';
-    // the "Workout spotted" notes the iPhone app posted today count toward the two
+    // the "Workout spotted" notes the iPhone app posted today (kept for checks; they don't count toward the two, Dec 27)
     try { const H = window.Capacitor.Plugins.FeraHealth, r = H && typeof H.workoutNotes === 'function' ? await H.workoutNotes() : null;
       if(r && r.woDay) localStorage.setItem('fera-wo-notes', JSON.stringify({ d: r.woDay, n: r.woN || 0 })); } catch(e){}
     const plan = granted && P.on ? planNotifications(new Date(), notifyUsedToday()) : [];
@@ -18852,9 +18850,8 @@ function weekendPattern(){
   function notifyUsedToday(){
     const x = notifyRead(), now = Date.now(), t = todayStr();
     const fired = new Set(x.fired || []); (x.sched || []).forEach((at) => { if(at <= now && toISO(new Date(at)) === t) fired.add(at); });
-    let wo = 0; try { const w = JSON.parse(localStorage.getItem('fera-wo-notes') || '{}'); if(w.d === t) wo = w.n || 0; } catch(e){}
     x.fired = [...fired]; try { localStorage.setItem('fera-notify-sent', JSON.stringify(x)); } catch(e){}
-    return x.fired.length + wo;
+    return x.fired.length;   // Dec 27: workouts spotted don't count toward the two
   }
   function notifyRemember(plan){
     insNoteRemember(plan);
@@ -18907,7 +18904,7 @@ function renderIphoneCard(){
   if(!native) return;
   const P = notifyPrefs();
   const sw = (key, val, title, sub, extra) => `<button type="button" class="pb-tg${val ? ' on' : ''}${extra || ''}" data-ip="${key}" role="switch" aria-checked="${val}"><span class="pb-tg-t"><b>${title}</b><small>${sub}</small></span><span class="pb-sw"><i></i></span></button>`;
-  let h = sw('on', P.on, 'Notifications', P.on ? 'At most two a day, never at night.' : 'Off. Turn on for reminders, recaps and workouts spotted.');
+  let h = sw('on', P.on, 'Notifications', P.on ? 'At most two reminders a day, never at night. Workouts spotted come on top.' : 'Off. Turn on for reminders, recaps and workouts spotted.');
   const show = !(userProfile && userProfile.widgetHide);
   h += sw('widgets', show, 'Numbers in widgets and Siri', show ? 'Calories and protein show on your Home and Lock Screen widgets, and Siri can tell you what’s left.' : 'Hidden. Widgets show only the Fera logo, and Siri won’t read your numbers.');
   document.getElementById('iphoneBody').innerHTML = h;

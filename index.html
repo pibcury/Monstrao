@@ -581,6 +581,8 @@
   }
   .chart-collapse-btn .chart-title{margin:8px 0;flex:1;}
   .chart-collapse-btn .burn-chevron{flex-shrink:0;}
+  .trend-chart-block:not(.open) .hold-hint{display:none;}   /* Dec 27: closed charts show just their name */
+  .tg-on-hint{font-size:12px;color:var(--teal5, #5EE0B0);font-weight:600;}
   .chart-title:first-child{margin-top:0;}
 
   .empty{color:var(--muted);font-size:14px;text-align:center;padding:20px 0;}
@@ -1933,6 +1935,7 @@
   body.tabs .pv:not([data-pv="home"]) .app-header-inner > .date-selector{margin-bottom:2px;}
   body.tabs .pv:not([data-pv="home"]) [data-view-card] .burn-summary-row{pointer-events:none;}
   body.tabs .pv:not([data-pv="home"]) [data-view-card] .burn-chevron{display:none;}
+  body.tabs .pv .trend-chart-block .chart-collapse-btn .burn-chevron{display:inline-block;}   /* Dec 27: Trends charts start closed, so they show they open */
   /* ---- Fera AI: floating button, chat page ---- */
   .ai-fab{position:fixed;z-index:70;right:max(16px, calc((100vw - 460px) / 2 + 2px));bottom:calc(env(safe-area-inset-bottom, 0px) + 16px);
     display:flex;align-items:center;gap:0;height:52px;padding:0 15px;border-radius:26px;border:1px solid rgba(255,255,255,0.16);
@@ -4268,6 +4271,52 @@
         <div id="fatChartWrap" style="display:none;"><canvas id="fatChart"></canvas></div>
       </div>
 
+      <!-- Dec 27: Fera AI's food reading, by day (Premium) -->
+      <div class="trend-chart-block" id="blockTgfib" data-tg-chart="fib">
+        <button class="chart-collapse-btn" id="toggleTgfibBtn" type="button">
+          <span class="chart-name">Fiber <span class="chart-unit">(g)</span></span>
+          <span class="chart-stats" id="trendTgfibChartTitle"></span>
+          <span class="burn-chevron" id="tgfibChevron">›</span>
+        </button>
+        <div id="tgfibChartWrap" style="display:none;"><canvas id="tgfibChart"></canvas></div>
+      </div>
+
+      <div class="trend-chart-block" id="blockTgsug" data-tg-chart="sug">
+        <button class="chart-collapse-btn" id="toggleTgsugBtn" type="button">
+          <span class="chart-name">Added Sugar <span class="chart-unit">(g)</span></span>
+          <span class="chart-stats" id="trendTgsugChartTitle"></span>
+          <span class="burn-chevron" id="tgsugChevron">›</span>
+        </button>
+        <div id="tgsugChartWrap" style="display:none;"><canvas id="tgsugChart"></canvas></div>
+      </div>
+
+      <div class="trend-chart-block" id="blockTgupf" data-tg-chart="upf">
+        <button class="chart-collapse-btn" id="toggleTgupfBtn" type="button">
+          <span class="chart-name">Ultra-processed <span class="chart-unit">(% of kcal)</span></span>
+          <span class="chart-stats" id="trendTgupfChartTitle"></span>
+          <span class="burn-chevron" id="tgupfChevron">›</span>
+        </button>
+        <div id="tgupfChartWrap" style="display:none;"><canvas id="tgupfChart"></canvas></div>
+      </div>
+
+      <div class="trend-chart-block" id="blockTgfv" data-tg-chart="fv">
+        <button class="chart-collapse-btn" id="toggleTgfvBtn" type="button">
+          <span class="chart-name">Fruit &amp; Vegetables <span class="chart-unit">(portions)</span></span>
+          <span class="chart-stats" id="trendTgfvChartTitle"></span>
+          <span class="burn-chevron" id="tgfvChevron">›</span>
+        </button>
+        <div id="tgfvChartWrap" style="display:none;"><canvas id="tgfvChart"></canvas></div>
+      </div>
+
+      <div class="trend-chart-block" id="blockTgalc" data-tg-chart="alc">
+        <button class="chart-collapse-btn" id="toggleTgalcBtn" type="button">
+          <span class="chart-name">Alcohol <span class="chart-unit">(drinks)</span></span>
+          <span class="chart-stats" id="trendTgalcChartTitle"></span>
+          <span class="burn-chevron" id="tgalcChevron">›</span>
+        </button>
+        <div id="tgalcChartWrap" style="display:none;"><canvas id="tgalcChart"></canvas></div>
+      </div>
+
       <div class="trend-chart-block" id="blockSteps" style="display:none;">
         <button class="chart-collapse-btn" id="toggleStepsBtn" type="button">
           <span class="chart-name">Steps</span>
@@ -6382,7 +6431,8 @@ let weightInputMode = 'manual'; // 'manual'|'csv'
 
 // ---------- collapsible "The Trends" card + its individual charts ----------
 let trendsExpanded = false;
-let chartBlockState = { consumed:true, burned:true, net:true, protein:true, carbs:true, fat:true, weight:true, steps:true, active:true, mealbreakfast:true, meallunch:true, mealdinner:true, mealsnacks:true }; // all open until closed
+// Dec 27: every chart starts closed, tap its name to open (there are too many to show at once). Open stays open while the app is open.
+let chartBlockState = { consumed:false, burned:false, net:false, protein:false, carbs:false, fat:false, weight:false, steps:false, active:false, mealbreakfast:false, meallunch:false, mealdinner:false, mealsnacks:false, tgfib:false, tgsug:false, tgupf:false, tgfv:false, tgalc:false };
 
 // "14:05" -> "2:05 PM" (readings are keyed "YYYY-MM-DDTHH:MM[:SS]")
 function weightTimeLabel(ts){
@@ -8522,6 +8572,7 @@ function renderTrendsAll(){
   renderHealthCharts();
   renderProteinChart();
   renderMealCharts();
+  try { renderTagCharts(); } catch(e){}
   renderWeightChart();
 }
 // Nothing finished in this period yet (no food, burn or weigh-in on a past day): one empty state in place
@@ -9258,6 +9309,71 @@ function renderMealChart(g){
   }catch(e){ /* charts failed; rest of the app still works */ }
 }
 
+// ---------- Dec 27: Fera AI's food reading, by day (Premium) ----------
+// Fiber, added sugar, ultra-processed share, fruit and veg portions and standard drinks, with the same bars, period
+// averages, horizon and hold-to-read as the macro charts. A day counts once most of its foods are read (60%);
+// before that it's a gap. The dashed lines are the guides Insights uses: fiber 14 g per 1,000 kcal of the day's
+// calorie target (18 g at least), added sugar 10% of it, five portions of fruit and veg.
+const tagCharts = { fib: null, sug: null, upf: null, fv: null, alc: null };
+const TAG_CHART = {
+  fib: { label: 'Fiber', c: '#5EE0B0', dec: 0, suf: ' g', goal: (t) => t && t.calorieTarget ? Math.max(18, Math.round(t.calorieTarget / 1000 * 14)) : null },
+  sug: { label: 'Added sugar', c: '#F9A8D4', dec: 0, suf: ' g', goal: (t) => t && t.calorieTarget ? Math.round(t.calorieTarget * .1 / 4) : null },
+  upf: { label: 'Ultra-processed', c: '#FB923C', dec: 0, suf: '%', goal: null },
+  fv: { label: 'Fruit and vegetables', c: '#86EFAC', dec: 1, suf: '', goal: () => 5 },
+  alc: { label: 'Alcohol', c: '#A78BFA', dec: 1, suf: '', goal: null }
+};
+function tagDayValues(iso){
+  const e = entries[iso], its = e && e.mode === 'items' ? (e.items || []).filter((it) => typeof it.cal === 'number') : [];
+  if(!its.length) return null;
+  let tg = 0, fib = 0, sug = 0, fv = 0, alc = 0, kc = 0, uk = 0;
+  its.forEach((it) => { const t = tagsFor(it); if(!t) return; tg++; fib += t.fib || 0; sug += t.sug || 0; fv += t.fv || 0; alc += t.alc || 0; kc += it.cal; if(t.upf === 3) uk += it.cal; });
+  if(tg / its.length < .6) return null;
+  return { fib: Math.round(fib), sug: Math.round(sug), upf: kc ? Math.round(uk / kc * 100) : 0, fv: Math.round(fv * 10) / 10, alc: Math.round(alc * 10) / 10 };
+}
+function renderTagCharts(){
+  const on = tagsPremium() && aiConsented();
+  const dates = filterDatesByHorizon(sortedDates(), trendHorizon), vals = on ? dates.map(tagDayValues) : [];
+  Object.keys(TAG_CHART).forEach((k) => {
+    const blk = document.getElementById('blockTg' + k); if(!blk) return;
+    blk.hidden = k === 'alc' && !!userProfile.hideAlcohol;
+    const titleEl = document.getElementById('trendTg' + k + 'ChartTitle');
+    if(!on){
+      if(titleEl) titleEl.innerHTML = tagsPremium() ? '<span class="tg-on-hint">Turn on Fera AI</span>' : '<em class="coach-pro">Premium</em>';
+      if(chartBlockState['tg' + k]){ chartBlockState['tg' + k] = false; document.getElementById('tg' + k + 'ChartWrap').style.display = 'none'; blk.classList.remove('open'); document.getElementById('tg' + k + 'Chevron').classList.remove('open'); }
+      return;
+    }
+    renderTagChart(k, dates, vals.map((v) => v ? v[k] : null), titleEl);
+  });
+}
+function renderTagChart(k, dates, v, titleEl){
+  const g = TAG_CHART[k];
+  try{
+    if(typeof Chart === 'undefined'){ const el = document.getElementById('tg' + k + 'Chart'); if(el) el.style.display = 'none'; return; }
+    ensureWeekendPlugin(); ensureAvgLabelPlugin();
+    const bucketType = HORIZON_BUCKET[trendHorizon], labels = dates.map(trendLabel), tickFn = horizonXTicks(trendHorizon, dates);
+    if(titleEl) titleEl.innerHTML = chartStatsHTML();
+    let overlayDatasets = [], segs = [];
+    if(bucketType){ const o = buildAvgOverlay(dates, bucketType, v, '#FFFFFF', g.dec, g.suf.trim()); overlayDatasets = o.datasets; segs = o.segments; }
+    const t = g.goal ? computeTargets() : null;
+    const targetDs = g.goal ? buildTargetOverlay(dates, (iso) => g.goal(dayTargetsFrom(t, iso)), '#F4F5FA') : null;
+    const datasets = [{ type: 'bar', label: g.label, data: v, backgroundColor: g.c + 'CC', borderRadius: 3,
+      maxBarThickness: trendHorizon === 'week' ? 22 : (trendHorizon === 'month' ? 14 : 6) }, ...overlayDatasets.map((ds) => ({ ...ds, type: 'line' }))];
+    if(targetDs) datasets.push(targetDs);
+    const segGroups = bucketType ? segs.map((x) => [x]) : null;
+    const data = { labels, datasets };
+    const options = { responsive: true, maintainAspectRatio: false, events: [], interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false }, tooltip: { enabled: false } },
+      scales: { x: { ticks: tickFn, grid: { display: false } },
+        y: { beginAtZero: true, suggestedMax: k === 'upf' ? 100 : (k === 'fv' ? 6 : (k === 'alc' ? 3 : undefined)), max: k === 'upf' ? 100 : undefined,
+          ticks: { color: '#8D90A8', font: { family: 'Inter', size: 11 }, precision: 0 }, grid: { color: '#2E3040' }, title: { display: false } } } };
+    const holdInfo = { titleEl, baseHTML: null, labels, series: [ { color: g.c, decimals: g.dec, suffix: k === 'fv' ? ' portions' : k === 'alc' ? ' drinks' : g.suf, vals: v } ] };
+    let ch = tagCharts[k];
+    if(ch){ ch.data = data; ch.options = options; ch.update(); }
+    else ch = tagCharts[k] = new Chart(document.getElementById('tg' + k + 'Chart'), { type: 'bar', data, options });
+    ch.$dates = dates; ch.$avgSegments = segGroups; ch.$holdInfo = holdInfo;
+  }catch(e){ /* charts failed; rest of the app still works */ }
+}
+
 // ---------- rendering: weight vs balance ----------
 // One weight chart for Trends and the Weight card: daily weigh-ins as dots, the 7-day average as the line,
 // the goal weight as a dashed line when it's in view. Press and hold to read a day: the row above the chart
@@ -9722,6 +9838,7 @@ function renderAll(){
   renderWeightChart();
   renderProteinChart();
   renderMealCharts();
+  try { renderTagCharts(); } catch(e){}
   renderTable();
   renderDateSelector();
   renderRing();
@@ -12196,6 +12313,7 @@ async function init(){
 
   const chartByKey = { consumed:()=>consumedChart, burned:()=>burnedChart, net:()=>netChart, steps:()=>healthCharts.steps, active:()=>healthCharts.active,
                        protein:()=>macroCharts.protein, carbs:()=>macroCharts.carbs, fat:()=>macroCharts.fat, weight:()=>weightChart,
+                       tgfib:()=>tagCharts.fib, tgsug:()=>tagCharts.sug, tgupf:()=>tagCharts.upf, tgfv:()=>tagCharts.fv, tgalc:()=>tagCharts.alc,
                        mealbreakfast:()=>mealCharts.breakfast, meallunch:()=>mealCharts.lunch, mealdinner:()=>mealCharts.dinner, mealsnacks:()=>mealCharts.snacks };
   function wireChartBlockToggle(toggleBtnId, chevronId, wrapId, key){
     document.getElementById(toggleBtnId).addEventListener('click', ()=>{
@@ -12219,7 +12337,15 @@ async function init(){
   wireChartBlockToggle('toggleFatBtn', 'fatChevron', 'fatChartWrap', 'fat');
   wireChartBlockToggle('toggleWeightBtn', 'weightChevronT', 'weightChartOuterWrap', 'weight');
   ['Breakfast', 'Lunch', 'Dinner', 'Snacks'].forEach((K) => wireChartBlockToggle(`toggleMeal${K}Btn`, `meal${K}Chevron`, `meal${K}ChartWrap`, 'meal' + K.toLowerCase()));
-  // start each chart in its saved state (open by default)
+  // the five from Fera AI: Premium, and Fera AI on; otherwise the name opens Premium or asks to turn it on
+  ['fib', 'sug', 'upf', 'fv', 'alc'].forEach((k) => {
+    document.getElementById(`toggleTg${k}Btn`).addEventListener('click', (ev) => {
+      if(!tagsPremium()){ ev.stopImmediatePropagation(); haptic(); openPremium('trends'); return; }
+      if(!aiConsented()){ ev.stopImmediatePropagation(); haptic(); ensureAiConsent().then((ok) => { if(ok){ tagSync(true); renderTagCharts(); } }); return; }
+    });
+    wireChartBlockToggle(`toggleTg${k}Btn`, `tg${k}Chevron`, `tg${k}ChartWrap`, 'tg' + k);
+  });
+  // start each chart in its saved state (closed by default, Dec 27)
   [['toggleConsumedBtn','consumedChevron','consumedChartWrap','consumed'],['toggleBurnedBtn','burnedChevron','burnedChartWrap','burned'],['toggleNetBtn','netChevron','netChartWrap','net'],
    ['toggleStepsBtn','stepsChevron','stepsChartWrap','steps'],['toggleActiveBtn','activeChevron','activeChartWrap','active'],['toggleProteinBtn','proteinChevron','proteinChartWrap','protein'],
    ['toggleCarbsBtn','carbsChevron','carbsChartWrap','carbs'],['toggleFatBtn','fatChevron','fatChartWrap','fat'],['toggleWeightBtn','weightChevronT','weightChartOuterWrap','weight'],
@@ -12708,6 +12834,7 @@ async function init(){
   setupChartTooltip('fatChart', ()=>macroCharts.fat);
   MEAL_GROUPS.forEach((g) => setupChartTooltip('meal' + mealKey(g.k) + 'Chart', () => mealCharts[g.k]));
   setupChartTooltip('weightChart', ()=>weightChart);
+  ['fib', 'sug', 'upf', 'fv', 'alc'].forEach((k) => setupChartTooltip(`tg${k}Chart`, () => tagCharts[k]));
 }
 
 
@@ -13065,7 +13192,7 @@ async function tagSync(force){
     try { localStorage.setItem('fera-tag-sync', JSON.stringify({ at: Date.now() })); } catch(e){}
     if(full && list.every((x) => foodTags[tagKey(x.n)])){ userProfile.tagsHistoryDone = true; try { persistProfile(); } catch(e){} }
   } catch(e){} finally { tagBusy = false; }
-  if(got){ try { renderInsights(); } catch(e){} }
+  if(got){ try { renderInsights(); } catch(e){} try { renderTagCharts(); } catch(e){} }
   return got;
 }
 // ---------- the six sections in Insights (and Alcohol), or Premium for free members ----------

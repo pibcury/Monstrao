@@ -1290,6 +1290,13 @@
   .ah-empty p{margin:0;font-size:13.5px;color:var(--muted);}
   .ah-where{font-size:12.5px;color:var(--muted);margin:4px 2px 0;}
   .bc-wo-x{display:inline-block;align-self:flex-start;width:auto;margin-top:6px;padding:3px 10px;border-radius:999px;border:1px solid var(--rule);background:rgba(244,245,250,.04);color:var(--muted);font:600 11.5px 'Inter',sans-serif;cursor:pointer;}
+  .bc-sw{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;width:auto;margin-top:8px;padding:2px 0;border:0;background:none;color:var(--muted);font:600 12px 'Inter',sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .bc-sw-t{position:relative;width:34px;height:20px;border-radius:999px;background:rgba(244,245,250,.14);transition:background .18s;flex-shrink:0;}
+  .bc-sw-k{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#F4F5FA;box-shadow:0 1px 2px rgba(0,0,0,.35);transition:transform .18s;}
+  .bc-sw.on{color:var(--ink);}
+  .bc-sw.on .bc-sw-t{background:#34C759;}
+  .bc-sw.on .bc-sw-k{transform:translateX(14px);}
+  .bc-wo.off .bc-wo-t small{opacity:.75;}
   .bc-wo-x.on{color:var(--accent);border-color:rgba(76,141,255,.4);background:rgba(76,141,255,.08);}
   .bc-wo.off .bc-wo-t b, .bc-wo.off .bc-wo-k{color:var(--muted);text-decoration:line-through;text-decoration-color:rgba(139,144,160,.6);}
   .bc-wo.off .bc-wo-e{opacity:.5;}
@@ -6019,13 +6026,20 @@ function hkWorkoutsHTML(p, q, opts){
   const sum = list.reduce((s, w) => s + (w.kcal || 0), 0);
   const rest = Math.round(q.value - sum);
   const iso = p.iso || selectedDate, hidden = (p.health && p.health.hiddenWorkouts) || [];
-  const rows = list.map(w => `<div class="bc-wo static"><span class="bc-wo-e" aria-hidden="true">${LI(HK_WO_ICON[w.name] || 'spark')}</span>
+  // Dec 29: one list in time order, counted or not, so a row stays where it is when it's switched on or off;
+  // each has an on/off switch, "Include in burn"
+  const sw = (w, on) => `<button type="button" class="bc-sw${on ? ' on' : ''}" role="switch" aria-checked="${on}" data-hkw="${escapeHtml(w.key || '')}" data-how="${on ? 'off' : 'on'}" data-iso="${iso}"><span class="bc-sw-t" aria-hidden="true"><span class="bc-sw-k"></span></span>Include in burn</button>`;
+  const at = (w) => { const m = hkMinOf(w.start); return m == null ? 1e4 : m; };
+  const all = list.map((w) => ({ w, on: true })).concat(hidden.map((w) => ({ w, on: false })))
+    .sort((a, b) => at(a.w) - at(b.w) || String(a.w.name).localeCompare(String(b.w.name)) || String(a.w.src || '').localeCompare(String(b.w.src || '')));
+  const rows = all.map(({ w, on }) => on
+    ? `<div class="bc-wo static"><span class="bc-wo-e" aria-hidden="true">${LI(HK_WO_ICON[w.name] || 'spark')}</span>
     <span class="bc-wo-t"><b>${escapeHtml(w.name)}</b><small>${w.start ? fmtClock(w.start) + ' · ' : ''}${w.min} min${w.viaSteps ? ` · ${fmtN(w.stepsIn)} steps · counted from your steps (${escapeHtml(w.src || 'watch')}: ${fmtN(w.watchKcal)})` : `${w.src ? ' · ' + escapeHtml(w.src) : ''}${w.restOff ? `: ${fmtN(w.kcalAll)} − ${fmtN(w.restOff)} resting` : ''}`}</small>
-      <button type="button" class="bc-wo-x" data-hkw="${escapeHtml(w.key || '')}" data-how="off" data-iso="${iso}">Don't count</button></span>
-    <span class="bc-wo-k">${w.kcal != null ? '+' + fmtN(w.kcal) + '<small class="bc-u">kcal</small>' : '—'}</span></div>`).join('')
-    + hidden.map(w => `<div class="bc-wo static off"><span class="bc-wo-e" aria-hidden="true">${LI(HK_WO_ICON[w.name] || 'spark')}</span>
-    <span class="bc-wo-t"><b>${escapeHtml(w.name)}</b><small>${w.start ? fmtClock(w.start) + ' · ' : ''}${w.min} min${w.src ? ' · ' + escapeHtml(w.src) : ''} · ${w.why === 'dup' ? `same session as ${escapeHtml(w.ofName || 'another workout')}, counted once` : 'not counted'}</small>
-      <button type="button" class="bc-wo-x on" data-hkw="${escapeHtml(w.key)}" data-how="on" data-iso="${iso}">Count it</button></span>
+      ${sw(w, true)}</span>
+    <span class="bc-wo-k">${w.kcal != null ? '+' + fmtN(w.kcal) + '<small class="bc-u">kcal</small>' : '—'}</span></div>`
+    : `<div class="bc-wo static off"><span class="bc-wo-e" aria-hidden="true">${LI(HK_WO_ICON[w.name] || 'spark')}</span>
+    <span class="bc-wo-t"><b>${escapeHtml(w.name)}</b><small>${w.start ? fmtClock(w.start) + ' · ' : ''}${w.min} min${w.src ? ' · ' + escapeHtml(w.src) : ''}${w.why === 'dup' ? ` · same session as ${escapeHtml(w.ofName || 'another workout')}, counted once` : ''}</small>
+      ${sw(w, false)}</span>
     <span class="bc-wo-k">${w.kcal != null ? fmtN(w.kcal) + '<small class="bc-u">kcal</small>' : '—'}</span></div>`).join('');
   const other = rest > (q.key === 'active' ? 15 : 0) ? `<div class="bc-wo static dim"><span class="bc-wo-e" aria-hidden="true">${LI('steps')}</span><span class="bc-wo-t"><b>${q.key === 'active' ? 'Other movement' : 'Everyday movement'}</b><small>${q.key === 'active' ? 'Recorded by your watch beyond steps and workouts' : 'Walking around, chores, the rest of the day'}</small></span><span class="bc-wo-k">+${fmtN(rest)}<small class="bc-u">kcal</small></span></div>` : '';
   if(opts && opts.inner) return { rows, other };
@@ -8077,7 +8091,11 @@ function hkWorkoutSteps(h){
 const SETTLE_DAYS = 2;
 function settledDay(iso){ const d = new Date(); d.setDate(d.getDate() - SETTLE_DAYS); return iso <= toISO(d); }
 function strHash(str){ let h = 5381; for(let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
-function burnInSig(iso){ const e = entries[iso] || {}; return strHash(JSON.stringify([e.mode || '', e.items || null, e.total == null ? null : e.total, e.workouts || [], e.burnOv || {}, e.activity || ''])); }
+// Dec 29: a workout switched on or off (hkOff / hkOn) counts as an input too, or a settled day kept its burn
+// while its switch moved. Added only when there is one, so other settled days keep the signature they have.
+function burnInSig(iso){ const e = entries[iso] || {}, x = [e.mode || '', e.items || null, e.total == null ? null : e.total, e.workouts || [], e.burnOv || {}, e.activity || ''];
+  if((e.hkOff && Object.keys(e.hkOff).length) || (e.hkOn && Object.keys(e.hkOn).length)) x.push(e.hkOff || {}, e.hkOn || {});
+  return strHash(JSON.stringify(x)); }
 function burnHkSig(iso){ const h = healthData[iso]; if(!h) return ''; const c = Object.assign({}, h); delete c.at; delete c.stepsH; delete c.restored; delete c.tz; return strHash(JSON.stringify(c)); }
 // Dec 23: a travel day isn't 24 hours (New York to São Paulo: 22; the way back: 26). The iPhone app sends the
 // day's length; the day's resting burn (and everyday movement) is in proportion.

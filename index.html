@@ -5887,6 +5887,7 @@ function burnPartTip(p, q, path){
     case 'active': { const H = p.health ? (p.health.active || 0) : 0, W = hkWorkoutKcal(p.health), sp = (p.parts.find((x) => x.key === 'steps') || {}).value || 0;
       return `<p><b>Active energy</b> is what your watch or ring records in Apple Health beyond resting. Some, like WHOOP, record only workouts; others, like Oura and Garmin, record all day, walking included.</p>
       ${p.health && (p.health.workouts || []).some((w) => w.restOff) ? `<p>WHOOP’s workout calories include your resting burn during the workout, which Fera already counts in Resting. So Fera takes it off each WHOOP workout: ${(p.health.workouts || []).filter((w) => w.restOff).map((w) => `${escapeHtml(w.name)} ${fmtN(w.kcalAll)} − ${fmtN(w.restOff)} = <b>${fmtN(w.kcal)} kcal</b>`).join(', ')} (${fmtN(Math.round(p.bmr / 24))} kcal an hour of resting).</p>` : ''}
+      ${p.health && (p.health.workouts || []).some((w) => w.viaSteps) ? `<p>Watches that work out calories from heart rate can see an easy walk as rest. For walks and hikes, Fera counts the larger of the watch’s calories and what the walk’s steps are worth: ${(p.health.workouts || []).filter((w) => w.viaSteps).map((w) => `${escapeHtml(w.name)} ${w.start ? fmtClock(w.start) : ''}: ${fmtN(w.stepsIn)} steps = <b>${fmtN(w.kcal)} kcal</b> (${escapeHtml(w.src || 'watch')}: ${fmtN(w.watchKcal)})`).join(', ')}. The steps come from your hourly steps during the walk.</p>` : ''}
       <p>So walking is never counted twice, Fera takes the larger of your workouts (<b>${fmtN(W)} kcal</b>) and the watch’s all-day total minus your steps line (${fmtN(H)} − ${fmtN(sp)} = <b>${fmtN(Math.max(0, H - sp))} kcal</b>).</p><p>Change your setup in Profile → Daily burn.</p>`; }
     case 'watch': return `<p><b>Apple Watch activity</b> is the active energy your Apple Watch records all day. It already includes your walking and workouts, so nothing is added on top.</p><p>Your watch sends hundreds of small readings a day; Apple Health adds them up into one total, with no double counting between your watch and iPhone.</p>`;
     case 'workouts': return `<p><b>Workouts</b>: each activity has an energy cost (MET) for light, moderate and all-out effort, from the <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10818145/" target="_blank" rel="noopener">2024 Compendium of Physical Activities</a>.</p><p>Calories = (MET − 1) × your weight in kg × hours, minus 1 because resting is already counted.${phoneStepsCount(path) ? ' For walks, runs and hikes, the steps your iPhone already counted are taken off, so they aren’t counted twice.' : ''} Tap a workout to change it.</p>${path === 'watch' || path === 'wearable' ? `<p>Your ${path === 'watch' ? 'Apple Watch' : 'watch or ring'} already counts every workout it recorded. Add one here only when it didn’t: the battery ran out, you weren’t wearing it, or it didn’t sync. It’s added on top of Apple Health’s numbers.</p>` : ''}`;
@@ -6019,7 +6020,7 @@ function hkWorkoutsHTML(p, q, opts){
   const rest = Math.round(q.value - sum);
   const iso = p.iso || selectedDate, hidden = (p.health && p.health.hiddenWorkouts) || [];
   const rows = list.map(w => `<div class="bc-wo static"><span class="bc-wo-e" aria-hidden="true">${LI(HK_WO_ICON[w.name] || 'spark')}</span>
-    <span class="bc-wo-t"><b>${escapeHtml(w.name)}</b><small>${w.start ? fmtClock(w.start) + ' · ' : ''}${w.min} min${w.src ? ' · ' + escapeHtml(w.src) : ''}${w.restOff ? `: ${fmtN(w.kcalAll)} − ${fmtN(w.restOff)} resting` : ''}</small>
+    <span class="bc-wo-t"><b>${escapeHtml(w.name)}</b><small>${w.start ? fmtClock(w.start) + ' · ' : ''}${w.min} min${w.viaSteps ? ` · ${fmtN(w.stepsIn)} steps · counted from your steps (${escapeHtml(w.src || 'watch')}: ${fmtN(w.watchKcal)})` : `${w.src ? ' · ' + escapeHtml(w.src) : ''}${w.restOff ? `: ${fmtN(w.kcalAll)} − ${fmtN(w.restOff)} resting` : ''}`}</small>
       <button type="button" class="bc-wo-x" data-hkw="${escapeHtml(w.key || '')}" data-how="off" data-iso="${iso}">Don't count</button></span>
     <span class="bc-wo-k">${w.kcal != null ? '+' + fmtN(w.kcal) + '<small class="bc-u">kcal</small>' : '—'}</span></div>`).join('')
     + hidden.map(w => `<div class="bc-wo static off"><span class="bc-wo-e" aria-hidden="true">${LI(HK_WO_ICON[w.name] || 'spark')}</span>
@@ -7801,7 +7802,7 @@ function hkNet(h, iso){
   if(!h || !Array.isArray(h.workouts) || !h.workouts.length) return h;
   const e = entries[iso], off = (e && e.hkOff) || {}, keepDup = (e && e.hkOn) || {};
   const bmr = e && typeof e.restLock === 'number' ? e.restLock : bmrNow();
-  const ver = `${bmr == null ? '' : Math.round(bmr)}|${Object.keys(off).join(',')}|${Object.keys(keepDup).join(',')}`;
+  const ver = `${bmr == null ? '' : Math.round(bmr)}|${Object.keys(off).join(',')}|${Object.keys(keepDup).join(',')}|${Math.round(walkKcal(1000) * 10)}`;
   const c = _hkNetCache.get(h); if(c && c.ver === ver) return c.out;
   const dup = hkSort(h.workouts);
   const counted = [], hidden = [];
@@ -7827,14 +7828,22 @@ function hkNet(h, iso){
     counted.push(Object.assign({}, w, { key: k, dupKept: dup.has(k) }));
   });
   // WHOOP: its workout calories include resting during the workout; that part comes off (see above)
-  let restOff = 0;
+  let restOff = 0, lift = 0;
   const workouts = counted.map((w) => {
+    w = Object.assign({}, w, HK_CADENCE[w.name] ? { stepsIn: hkStepsIn(h, w) } : {});
     if(bmr == null || typeof w.kcal !== 'number' || !(w.min > 0) || !HK_TOTAL_SRC.test(w.src || '')) return w;
     const r = Math.min(w.kcal, Math.round(bmr / 1440 * w.min)); restOff += r;
-    return Object.assign({}, w, { kcal: w.kcal - r, kcalAll: w.kcal, restOff: r });
+    return Object.assign(w, { kcal: w.kcal - r, kcalAll: w.kcal, restOff: r });
+  }).map((w) => {
+    // Dec 29: walks count the larger of the watch's calories and what their steps are worth (see hkStepsIn)
+    if(!HK_WALK.test(w.name || '') || HK_APPLE_WATCH.test(w.src || '') || !(w.stepsIn > 0)) return w;
+    const own = typeof w.kcal === 'number' ? w.kcal : 0, sk = Math.round(walkKcal(w.stepsIn));
+    if(sk <= own) return w;
+    lift += sk - own;
+    return Object.assign(w, { kcal: sk, viaSteps: true, watchKcal: own });
   });
   const out = Object.assign({}, h, { workouts, hiddenWorkouts: hidden },
-    typeof h.active === 'number' ? { active: Math.max(0, h.active - restOff - offKcal), activeAll: h.active } : {});
+    typeof h.active === 'number' ? { active: Math.max(0, h.active - restOff - offKcal + lift), activeAll: h.active } : {});
   _hkNetCache.set(h, { ver, out });
   return out;
 }
@@ -8033,10 +8042,32 @@ function dayFractionNow(){ const now = new Date(), mid = new Date(now); mid.setH
 // Apple Health workouts from a watch or ring: their calories, and the steps taken during them (the
 // iPhone app reads those; for older days without them, a typical cadence for walks, runs and hikes)
 const HK_CADENCE = { Walking: 105, Running: 160, Hiking: 100 };
+// Dec 29: walks. A watch that works out calories from heart rate (WHOOP) sees an easy walk as rest: a 38-min
+// beach walk came in at 67 kcal, 17 after resting, while its steps were worth about 100. Steps measure the
+// work of walking directly (distance × body weight), so a walk or hike counts the larger of the two; a hilly
+// hike where the heart-rate figure is higher keeps it. Apple Watch walks stand (it measures walking itself),
+// and running and everything else keep the watch's figure.
+const HK_WALK = /^(walking|hiking)$/i, HK_APPLE_WATCH = /watch/i, HK_MAX_CADENCE = 135;
+// The steps taken during a workout: measured from the day's hourly steps (each hour gives the workout its
+// overlapping minutes' worth, at most 135 a minute, since the steps of that hour fall mostly in the walk),
+// else the workout's own count, else a typical cadence (Walking 105 a minute).
+function hkStepsIn(h, w){
+  if(typeof w.steps === 'number') return w.steps;
+  const s = hkMinOf(w.start);
+  if(h && Array.isArray(h.stepsH) && h.stepsH.length === 24 && s != null && w.min > 0){
+    let n = 0;
+    for(let hr = Math.floor(s / 60); hr < 24 && hr * 60 < s + w.min; hr++){
+      const ov = Math.min(s + w.min, hr * 60 + 60) - Math.max(s, hr * 60);
+      if(ov > 0) n += Math.min(h.stepsH[hr] || 0, HK_MAX_CADENCE * ov);
+    }
+    return Math.round(n);
+  }
+  return Math.round((HK_CADENCE[w.name] || 0) * (w.min || 0));
+}
 function hkWorkoutKcal(h){ return h && Array.isArray(h.workouts) ? h.workouts.reduce((s, w) => s + (w.kcal || 0), 0) : 0; }
 function hkWorkoutSteps(h){
   if(!h || !Array.isArray(h.workouts)) return 0;
-  const n = h.workouts.reduce((s, w) => s + (typeof w.steps === 'number' ? w.steps : (HK_CADENCE[w.name] || 0) * (w.min || 0)), 0);
+  const n = h.workouts.reduce((s, w) => s + (typeof w.stepsIn === 'number' ? w.stepsIn : typeof w.steps === 'number' ? w.steps : (HK_CADENCE[w.name] || 0) * (w.min || 0)), 0);   // Dec 29: measured (stepsIn) when known
   return Math.min(n, h.steps || 0);
 }
 // Settled days (Dec 21): two days after a day ends, its burn is written down part by part (burnLock) and
@@ -8308,6 +8339,10 @@ function syncDerivedBurns(){
     if(!entries[d]) entries[d] = blankEntry();
     entries[d].burned = v;
     entries[d].burnSource = 'calc';
+    // Dec 29: the parts as the app has them, so Fera AI (chat.js) says the same burn: the server's own estimate
+    // can't net WHOOP's resting, steps inside workouts, walks, duplicates or "Don't count". Written when it changes.
+    { const pv = Object.fromEntries(bp.parts.map(q => [q.key, Math.round(q.value)])), old = entries[d].burnApp;
+      if(!old || old.v !== v || JSON.stringify(old.p) !== JSON.stringify(pv)) entries[d].burnApp = { v, p: pv, at: Date.now() }; }
     if(restNow != null && typeof entries[d].restLock !== 'number'){ entries[d].restLock = Math.round(restNow); entries[d].restAdj = adjNow; }
     entries[d].burnFinal = d < today;
     // write a settled day down (or again, after its own inputs changed)

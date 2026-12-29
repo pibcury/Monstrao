@@ -2790,6 +2790,7 @@
   /* ---- Weight section ---- */
   .wt-hero{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:4px 0 12px;}
   .wt-k{font:700 11px 'Inter',sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);}
+  .wt-stale{margin-top:6px;font-size:12px;color:var(--amber, #F5B544);font-weight:600;}
   .wt-big{font:700 46px/1 'Sora',sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin-top:8px;}
   .wt-big small{font:600 15px 'Inter',sans-serif;color:var(--muted);margin-left:5px;letter-spacing:0;}
   .wt-day{text-align:right;padding:9px 12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--rule);min-width:0;display:flex;flex-direction:column;gap:2px;}
@@ -6509,7 +6510,16 @@ function wtDays(){
   Object.keys(b).forEach(d => { const a = b[d].sort((x, y) => x.t < y.t ? -1 : 1); out[d] = { v: a.reduce((s, x) => s + x.v, 0) / a.length, first: a[0].t, n: a.length, src: a[a.length - 1].src }; });
   return out;
 }
-function wtAvg7(W, iso){ const v = []; for(let i = 0; i < 7; i++){ const k = wtAddDays(iso, -i); if(W[k]) v.push(W[k].v); } return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; }
+// Dec 29: the 7-day average needs at least 3 weigh-ins. With fewer in the 7 days, it reaches back for the most
+// recent 3, as far as 14 days; with none in 14 days there's no average. One weigh-in after a quiet week used to
+// be the whole "average", so a single low or high reading showed as the week's change.
+const WT_MIN_N = 3, WT_REACH = 14, WT_STALE_DAYS = 4;
+function wtAvg7(W, iso){ const v = []; for(let i = 0; i < WT_REACH && (i < 7 || v.length < WT_MIN_N); i++){ const k = wtAddDays(iso, -i); if(W[k]) v.push(W[k].v); } return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; }
+// how many days the newest weigh-in on or before iso is old (null: none); 4 or more is stale, and the
+// "this week" numbers give way to "last weigh-in N days ago"
+function wtDaysSince(W, iso){ for(let i = 0; i <= 60; i++) if(W[wtAddDays(iso, -i)]) return i; return null; }
+function wtStale(W, iso){ const n = wtDaysSince(W, iso); return n != null && n >= WT_STALE_DAYS ? n : 0; }
+const wtAgoText = (n) => `last weigh-in ${n} days ago`;
 // ONE way to measure weight change, used everywhere (Weight, Insights, Goals, the recap, Fera AI):
 // the trend weight on a day is the 7-day average (the average of the weigh-ins in the 7 days ending that
 // day), and a change over N days is the trend weight at the end minus the trend weight N days before.
@@ -6862,7 +6872,7 @@ function renderWeightCard(){
   const d = selectedDate;
   const unit = weightUnit();
   const wMap = dailyWeightMap();
-  const avg7 = trailingAvg(iso => wMap[iso] ? wMap[iso].avg : null, 7, 1, d);
+  const a7w = wtAvg7(wtDays(), d), avg7 = a7w != null ? Math.round(a7w * 10) / 10 : null;   // Dec 29: the one rule (wtAvg7)
   const dayLogged = !!wMap[d];
   const dayW = dayLogged ? Math.round(wMap[d].avg*10)/10 : null;
   valEl.innerHTML = summaryGridHTML([
@@ -6899,7 +6909,8 @@ function renderWeightCard(){
       : `<div class="wt-day none"><span>${isToday ? 'Today' : escapeHtml(dayLabel(d))}</span><b>No weigh-in</b><span>${isToday ? 'Add one below' : ''}</span></div>`;
     const chartSvg = typeof Chart === 'undefined' ? wtChartSVG(W, R, info, d) : '<div class="wt-canvas"><canvas id="wtCardChart" aria-label="Weight: daily weigh-ins and the 7-day average"></canvas></div>';
     const ranges = R.avail.length > 1 ? `<div class="wt-ranges" role="tablist">${R.avail.map(k => `<button type="button" data-wt-range="${k}" class="${k === R.r ? 'on' : ''}" role="tab" aria-selected="${k === R.r}">${{ '1m': '1M', '3m': '3M', '6m': '6M', '1y': '1Y', all: 'All' }[k]}</button>`).join('')}</div>` : '';
-    top = `<div class="wt-hero"><div><div class="wt-k">7-day average${isToday ? '' : ' · ' + escapeHtml(dayLabel(d))}</div><div class="wt-big">${wtFmt(a7)}<small>${unit}</small></div></div>${dayBox}</div>
+    const stl = wtStale(W, d);   // Dec 29
+    top = `<div class="wt-hero"><div><div class="wt-k">7-day average${isToday ? '' : ' · ' + escapeHtml(dayLabel(d))}</div><div class="wt-big">${a7 != null ? wtFmt(a7) : '—'}<small>${unit}</small></div>${stl ? `<div class="wt-stale">Last weigh-in ${stl} days ago</div>` : ''}</div>${dayBox}</div>
       ${wtPaceCardHTML(W)}
       <div class="wt-chartbox">${ranges}<div class="wt-read">@@READ@@</div>${chartSvg}</div>`.replace('@@READ@@', wtReadDefault(W, info));
   }
@@ -9770,9 +9781,9 @@ function dayMeals(e){
 // Weight as of a day: its 7-day average, the change over the week before, and the goal's progress.
 function recapWeight(d){
   const W = wtDays(); if(!Object.keys(W).length) return null;
-  const a = wtAvg7(W, d), b = wtAvg7(W, wtAddDays(d, -7));
+  const a = wtAvg7(W, d), b = wtAvg7(W, wtAddDays(d, -7)), stale = wtStale(W, d);
   if(a == null) return null;
-  return { avg: a, week: b != null ? a - b : null, goal: goalInfo(W) };
+  return { avg: a, week: b != null && !stale ? a - b : null, stale, goal: goalInfo(W) };
 }
 // What the recap should remind about: learning for a new user, weigh-ins for everyone, as on Today.
 function recapReminders(){
@@ -14040,7 +14051,7 @@ function glpWeightHTML(){
   if(!L) return `<div class="glp-card"><div class="glp-empty">${gi('trend', 22)}<br>Weigh in (or connect a smart scale) around your first dose and as you go, and your journey shows up here: total loss, milestones and your pace on each dose.</div></div>`;
   const u = glpUnit(), ms = glpMilestones(), goal = goalWeight(), gv = goal ? wtUnitFromLb(goal.lb) : null;
   const head = `<div class="glp-card"><div style="display:flex;align-items:flex-end;gap:10px;margin-bottom:2px"><div style="font:700 34px/1 'Sora',sans-serif;letter-spacing:-.03em;color:var(--ink)">${wtSigned(L.change)}<span style="font-size:17px;color:var(--muted);margin-left:4px">${u}</span></div><span style="margin-bottom:4px;padding:4px 9px;border-radius:9px;background:${L.change <= 0 ? 'rgba(45,212,191,.14);color:#5EEAD4' : 'rgba(255,180,107,.14);color:#FFB46B'};font:800 13px Inter,sans-serif">${wtSigned(L.pct)}%</span><span style="margin-left:auto">${glpQ(`<p><b>% of starting weight</b> is how GLP-1 progress is usually measured: ${wtFmt(Math.abs(L.change))} ${u} of the ${wtFmt(L.start.v)} ${u} you weighed when you started.</p><p>The line is your trend (7-day average); dots are weigh-ins. Shaded bands show each dose; ticks along the bottom are your doses (orange = late).</p>`, 'the weight journey')}</span></div>
-    <p class="glp-sub" style="margin-bottom:12px">since your first dose · ${glpDay(glpFirst())} · ${Math.max(1, Math.round(L.weeks))} weeks</p>
+    <p class="glp-sub" style="margin-bottom:12px">since your first dose · ${glpDay(glpFirst())} · ${Math.max(1, Math.round(L.weeks))} weeks${(() => { const n = wtStale(wtDays(), todayStr()); return n ? ` · <span style="color:var(--amber)">${wtAgoText(n)}</span>` : ''; })()}</p>
     <div class="glp-chips" style="margin-bottom:10px">${[['journey', 'Journey'], ['6m', '6 months'], ['all', 'All']].map(([k, n]) => `<button type="button" class="glp-chip ${glpView.range === k ? 'on' : ''}" data-glp="range:${k}">${n}</button>`).join('')}</div>${glpJourneySVG(glpView.range)}</div>`;
   const shown = ms.filter((m) => m.hit).slice(-1).concat(ms.filter((m) => !m.hit).slice(0, 1));
   const tiles = shown.map((m) => m.hit ? `<div class="glp-tile done"><b>−${m.p}% ✓</b><small>${m.by ? `reached before Fera<br>by ${glpDay(m.hit)}` : `reached ${glpDay(m.hit)}<br>week ${Math.max(1, Math.round(glpDiff(glpFirst(), m.hit) / 7))}`}</small></div>` : `<div class="glp-tile next"><b>−${m.p}%</b><small>${wtFmt(m.toGo)} ${u} to go<br>${wtFmt(m.target)} ${u}</small><div class="glp-bar"><i style="width:${Math.round(Math.max(4, Math.min(100, (1 - m.toGo / (L.start.v * 0.05)) * 100)))}%"></i></div></div>`);
@@ -17236,7 +17247,7 @@ function recapDayCard(x, ins, rem){
   const w = x.weight;
   if(w){
     const gi = w.goal, good = (d) => d == null || !userGoals.weightGoal || userGoals.weightGoal === 'maintain' ? '' : (userGoals.weightGoal === 'lose' ? d < 0 : d > 0) ? 'ok' : 'lo';
-    const wk = w.week != null && Math.abs(w.week) >= 0.05 ? `<b class="${good(w.week)}">${w.week > 0 ? '+' : '−'}${Math.abs(w.week).toFixed(1)} ${unit}</b> this week` : w.week != null ? 'steady this week' : '';
+    const wk = w.stale ? wtAgoText(w.stale) : w.week != null && Math.abs(w.week) >= 0.05 ? `<b class="${good(w.week)}">${w.week > 0 ? '+' : '−'}${Math.abs(w.week).toFixed(1)} ${unit}</b> this week` : w.week != null ? 'steady this week' : '';
     if(gi && (gi.wg === 'lose' || gi.wg === 'gain') && !gi.wrongWay){
       const when = goalWhen(gi.etaPace);
       wHTML = sec('Weight', wk, `<div class="rc-goal"><div class="rc-gt"><i style="--w:${Math.round(gi.pct * 100)}%"></i></div>
@@ -17385,7 +17396,7 @@ function insightsData(N){
   if(!wc){ const a7 = wtAvg7(W, todayStr()); if(a7 != null) for(let i = N; i >= 14; i--){ const from = wtAddDays(todayStr(), -i), b7 = wtAvg7(W, from); if(b7 != null){ wc = { change: a7 - b7, days: i, from, start: b7, end: a7 }; break; } } }
   if(wc){
     const r = weightRate(), pace = wc.change / wc.days * 7;
-    D.w = { pace, change: wc.change, days: wc.days, from: wc.from, startW: wc.start, endW: wc.end, goal: goalInfo(W), unit: weightUnit(),
+    D.w = { pace, change: wc.change, days: wc.days, from: wc.from, startW: wc.start, endW: wc.end, goal: goalInfo(W), unit: weightUnit(), stale: wtStale(W, todayStr()),
       planPace: userGoals.weightGoal === 'lose' ? -wtUnitFromLb(r) : userGoals.weightGoal === 'gain' ? wtUnitFromLb(r) : 0, series: [] };
     for(let i = 0; i < N; i += Math.max(1, Math.round(N / 28))){ const v = wtAvg7(W, wtAddDays(end, -(N - 1) + i)); if(v != null) D.w.series.push(v); }
     let lo = null; Object.keys(W).forEach((k) => { if(k >= wtAddDays(end, -(N - 1)) && k <= end && (lo == null || W[k].v < W[lo].v)) lo = k; });
@@ -17560,8 +17571,9 @@ function insightsHTML(N, opts){
     const head = gi && when ? `On pace for ${wtFmt(gi.goal, 0)} ${unit} by ${insB(when)}` : `${moved} in ${insSpan(D.w.days)}`;
     const detail = `<div class="ins-wrow">${insSpark(D.w.series, 130, 48, '#8DB6FF')}
         <div class="ins-pace"><div><span>Your pace</span><b>${wtSigned(D.w.pace)}</b><small>${unit} a week</small></div><div><span>Plan</span><b>${wtSigned(D.w.planPace)}</b><small>${unit} a week</small></div></div></div>
-      <div class="ins-wfrom"><span>7-day average<b>${wtFmt(D.w.startW)} ${unit}</b><small>${insDl(D.w.from)}</small></span><i>→</i><span>7-day average<b>${wtFmt(D.w.endW)} ${unit}</b><small>today</small></span></div>`;
-    out.push(insCard('Weight goal', head, gi && gap ? `<div class="ins-wb ${gap > 0 ? 'mid' : 'ok'}">${Math.abs(gap)} week${Math.abs(gap) === 1 ? '' : 's'} ${gap > 0 ? 'behind' : 'ahead of'} plan<span>Plan date ${whenPlan}</span></div>` : '',
+      <div class="ins-wfrom"><span>7-day average<b>${wtFmt(D.w.startW)} ${unit}</b><small>${insDl(D.w.from)}</small></span><i>→</i><span>7-day average<b>${wtFmt(D.w.endW)} ${unit}</b><small>today${D.w.stale ? ` · ${wtAgoText(D.w.stale)}` : ''}</small></span></div>`;
+    out.push(insCard('Weight goal', head, (gi && gap ? `<div class="ins-wb ${gap > 0 ? 'mid' : 'ok'}">${Math.abs(gap)} week${Math.abs(gap) === 1 ? '' : 's'} ${gap > 0 ? 'behind' : 'ahead of'} plan<span>Plan date ${whenPlan}</span></div>` : '')
+        + (D.w.stale ? `<p class="ins-foot" style="color:var(--amber)">Last weigh-in ${D.w.stale} days ago, so this is as of then. Weigh in to bring it up to date.</p>` : ''),
       `${detail}<p style="margin-top:12px">Fera measures weight with the <b>7-day average</b> of your weigh-ins, so one salty dinner or a glass of water doesn’t move it.</p><p>The change is today’s 7-day average minus the one from ${insDl(D.w.from)}. <b>Your pace</b> is that change per week${gi ? ', and the goal date assumes the pace holds' : ''}.</p>`));
   }
   // 3. meals
@@ -17943,7 +17955,7 @@ function weekBits(){
 
   // ---- weight ----
   const W = wtDays(), unit = weightUnit(), lb = unit === 'kg' ? 0.4536 : 1;
-  const a7 = wtAvg7(W, end), p7 = wtAvg7(W, wtAddDays(end, -7));
+  const a7 = wtAvg7(W, end), p7 = wtStale(W, end) ? null : wtAvg7(W, wtAddDays(end, -7));   // Dec 29: none from a stale average
   const inWeek = cal7.filter((d) => W[d]), wPrev = Object.keys(W).filter((k) => k < cal7[0] && k >= wtAddDays(cal7[0], -21));
   if(a7 != null && p7 != null && inWeek.length){
     const ch = a7 - p7, toward = gw === 'gain' ? ch : gw === 'maintain' ? -Math.abs(ch) : -ch;
@@ -18769,9 +18781,9 @@ function insNoteCandidates(){
   // weight: the lowest 7-day average in a long while (losing), or the highest (gaining)
   const goal = userGoals && userGoals.weightGoal;
   if(goal === 'lose' || goal === 'gain' || !goal){
-    const W = dailyWeightMap(), lb = (d) => W[d] ? (W[d].unit === 'kg' ? W[d].avg * WT_KG : W[d].avg) : null;
-    const w7 = (end) => { const v = []; for(let i = 0; i < 7; i++){ const x = lb(isoPlus(end, -i)); if(x != null) v.push(x); } return v.length >= 3 ? v.reduce((a, x) => a + x, 0) / v.length : null; };
-    const now7 = w7(y), dir = goal === 'gain' ? 1 : -1;
+    // Dec 29: the app's 7-day average (wtAvg7), and only with a weigh-in in the last 3 days
+    const Wd = wtDays(), toLb = (v) => v == null ? null : weightUnit() === 'kg' ? v * WT_KG : v, w7 = (end) => toLb(wtAvg7(Wd, end));
+    const now7 = wtStale(Wd, y) ? null : w7(y), dir = goal === 'gain' ? 1 : -1;
     if(now7 != null){ let n = 0, best = null, firstD = null;
       for(let i = 7; i <= 120; i++){ const d = isoPlus(y, -i), v = w7(d); if(v == null) continue; n++; firstD = d; if(best == null || v * dir > best * dir) best = v; }
       if(n >= 30 && best != null && (now7 - best) * dir > 0.2){ const days = Math.round((parseISO(y) - parseISO(firstD)) / 864e5), u = weightUnit();

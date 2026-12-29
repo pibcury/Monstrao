@@ -17156,7 +17156,14 @@ function recapTakeaways(x){
   if(offs.length && items.length){
     const q = offs[0], key = q.m === 'protein' ? 'protein' : q.m, top = items.filter((it) => typeof it[key] === 'number' && it[key] > 0).sort((a, b2) => b2[key] - a[key]).slice(0, 2);
     if(q.m !== 'protein' && top.length) out.push({ tone: 'w', html: `Most of the ${MACRO_INFO[q.m].label.toLowerCase()} came from ${top.map((it) => `${escapeHtml(it.desc || 'a food')} (${fmtN(it[key])}\u00a0g)`).join(' and ')}.` });
-    else if(q.m === 'protein') out.push({ tone: 'w', html: `Protein came up ${b(fmtN(q.g - q.v) + ' g')} short; a lean protein at dinner usually closes it.` });
+    // Dec 29: the day is over, so the tip is for next time, and it names the meal that had room
+    else if(q.m === 'protein'){
+      const dn = items.filter((it) => it.meal === 'dinner').reduce((a2, it) => a2 + (it.protein || 0), 0), hasDinner = items.some((it) => it.meal === 'dinner');
+      const gap = b(fmtN(q.g - q.v) + ' g'), past = d < todayStr();
+      out.push({ tone: 'w', html: !past ? `Protein is ${gap} short so far; a lean protein at dinner usually closes it.`
+        : hasDinner && dn < 30 ? `Protein came up ${gap} short, and dinner had ${fmtN(Math.round(dn))} g. Next time, a lean protein there usually closes it.`
+        : `Protein came up ${gap} short. Next time, a lean protein at ${hasDinner ? 'breakfast or lunch' : 'dinner'} usually closes it.` });
+    }
   }
   // 2. against your habits: the same weekday, or your usual day
   if(x.cal != null && past.length >= 7){

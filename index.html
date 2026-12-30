@@ -14517,7 +14517,9 @@ function glpPlanNotifications(now){
       const pend = await n.getPending();
       const ours = ((pend && pend.notifications) || []).filter((x) => x.id >= GLP_NOTIFY_BASE && x.id < GLP_NOTIFY_BASE + 90).map((x) => ({ id: x.id }));
       if(ours.length) await n.cancel({ notifications: ours });
-      if(plan.length) await n.schedule({ notifications: plan.map((x, i) => ({ id: GLP_NOTIFY_BASE + i, title: x.title, body: x.body, actionTypeId: x.type || undefined, schedule: { at: x.at, allowWhileIdle: true }, extra: x.extra })) });
+      // Dec 30: never hand iOS a time that has passed: the plugin delivers those at once (see the reminders below)
+      const live = plan.filter((x) => +x.at > Date.now() + 60e3);
+      if(live.length) await n.schedule({ notifications: live.map((x, i) => ({ id: GLP_NOTIFY_BASE + i, title: x.title, body: x.body, actionTypeId: x.type || undefined, schedule: { at: x.at, allowWhileIdle: true }, extra: x.extra })) });
     } catch(e){ lastKey = ''; }
   }
   window.feraGlpNotifySync = function(ask){ listen(); if(!N()) return; clearTimeout(timer); if(ask) reschedule(true); else timer = setTimeout(() => reschedule(false), 1600); };
@@ -18911,8 +18913,13 @@ function weekendPattern(){
       const pending = await N.getPending();
       const ours = ((pending && pending.notifications) || []).filter(n => n.id >= NOTIFY_ID_BASE && n.id < NOTIFY_ID_BASE + 100).map(n => ({ id: n.id }));
       if(ours.length) await N.cancel({ notifications: ours });
-      if(plan.length) await N.schedule({ notifications: plan.map((n, i) => ({ id: NOTIFY_ID_BASE + i, title: n.title, body: n.body, schedule: { at: n.at, allowWhileIdle: true }, extra: { link: n.link, kind: n.kind } })) });
-      notifyRemember(plan);
+      // Dec 30: a "Logged your dinner?" arrived at 11 AM. The plugin delivers a time that has already passed at
+      // once, and iOS can put the app to sleep between planning and these calls (the plan from last evening then
+      // reaches iOS the next morning). So the times are checked again here, after the waits: past ones are dropped.
+      const live = plan.filter((n) => +n.at > Date.now() + 60e3);
+      if(live.length) await N.schedule({ notifications: live.map((n, i) => ({ id: NOTIFY_ID_BASE + i, title: n.title, body: n.body, schedule: { at: n.at, allowWhileIdle: true }, extra: { link: n.link, kind: n.kind } })) });
+      notifyRemember(live);
+      if(live.length !== plan.length) lastKey = '';   // plan afresh next time
     } catch(e){ lastKey = ''; }
     if(window.feraWidgetSync) window.feraWidgetSync();
   }

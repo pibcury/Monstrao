@@ -13004,14 +13004,44 @@ function showGate(status){
   showAuth('gate');
 }
 
+// Dec 31: the last session the server gave this phone, per account
+function sessionRemember(uid, x){ try { if(x && x.status === 'active') localStorage.setItem('fera-session:' + uid, JSON.stringify(Object.assign({}, x, { offline: undefined }))); } catch(e){} }
+function sessionCached(uid){ try { const x = JSON.parse(localStorage.getItem('fera-session:' + uid) || 'null'); return x && x.status === 'active' ? x : null; } catch(e){ return null; } }
+// After an offline start: ask again after 5 s, 15 s, 1 min, then every 5 min, and at once when the app comes
+// back or the network does, until it answers; then everything that reads the session is drawn again.
+let sessionRetryT = null, sessionRetryN = 0;
+function sessionRetry(uid){
+  if(sessionRetryT) return;
+  const go = async () => {
+    sessionRetryT = null;
+    const cu = firebase.auth().currentUser;
+    if(!sessionInfo || !sessionInfo.offline || !cu || cu.uid !== uid) return;
+    try {
+      const x = await callApi('session', { displayName: authDisplayName() });
+      if(!x || x.status !== 'active'){ sessionInfo = x; showGate(x && x.status); return; }
+      sessionInfo = x; sessionRemember(uid, x);
+      try { applySessionToUI(cu); if(window.refreshChatEntry) refreshChatEntry(); } catch(e){}
+      try { renderPlanLine(); renderPremium(); renderAiState(); } catch(e){}
+      try { renderAll(); } catch(e){}
+      try { if(typeof nativeHealthOn === 'function' && nativeHealthOn()) nativeHealthSync(7); } catch(e){}
+    } catch(e){ sessionRetryN++; sessionRetryT = setTimeout(go, [5e3, 15e3, 60e3][sessionRetryN - 1] || 300e3); }
+  };
+  sessionRetryN = 0; sessionRetryT = setTimeout(go, 5e3);
+  const now = () => { if(sessionInfo && sessionInfo.offline){ clearTimeout(sessionRetryT); sessionRetryT = null; go(); } };
+  window.addEventListener('online', now); document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') now(); });
+}
 async function startSession(user){
   showAuth('loading');
   try{
     sessionInfo = await callApi('session', { displayName: authDisplayName() });
+    sessionRemember(user.uid, sessionInfo);
   }catch(e){
     // Offline or the server is unreachable: let a returning member in with their cached data.
     // (Firestore's security rules still decide what they can actually read and write.)
-    sessionInfo = { status: 'active', role: 'user', isOwner: false, health: {}, offline: true };
+    // Dec 31: with the last session this phone had (Apple Health connected, the plan), not a blank one, which
+    // showed "Connect Apple Health" and the free plan; and it keeps asking the server until it answers.
+    sessionInfo = Object.assign({ status: 'active', role: 'user', isOwner: false, health: {} }, sessionCached(user.uid) || {}, { offline: true });
+    sessionRetry(user.uid);
   }
   if(sessionInfo.status !== 'active'){ showGate(sessionInfo.status); return; }
   namespaceLocalKeys(user.uid);
